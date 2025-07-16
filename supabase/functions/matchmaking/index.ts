@@ -1,0 +1,139 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+// Topics for debates
+const DEBATE_TOPICS = [
+  "Social media has a net positive impact on society",
+  "Artificial intelligence will ultimately benefit humanity more than harm it",
+  "Remote work is better than traditional office work",
+  "Free speech should have limitations to prevent harm",
+  "Economic inequality is primarily caused by personal choices",
+  "Climate change requires immediate government intervention",
+  "Traditional education is becoming obsolete",
+  "Cryptocurrency is the future of money",
+  "Genetic engineering should be used to enhance human capabilities",
+  "Privacy is less important than security in the digital age"
+];
+
+interface QueueEntry {
+  id: string;
+  user_id: string;
+  elo_rating: number;
+  created_at: string;
+}
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+
+    console.log('Starting matchmaking process...');
+
+    // Get all users in queue, ordered by waiting time
+    const { data: queueEntries, error: queueError } = await supabaseClient
+      .from('matchmaking_queue')
+      .select('*')
+      .order('created_at', { ascending: true });
+
+    if (queueError) {
+      console.error('Error fetching queue:', queueError);
+      throw queueError;
+    }
+
+    console.log(`Found ${queueEntries?.length || 0} players in queue`);
+
+    if (!queueEntries || queueEntries.length < 2) {
+      return new Response(
+        JSON.stringify({ message: 'Not enough players in queue' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Simple matchmaking: pair first two players in queue
+    const player1 = queueEntries[0];
+    const player2 = queueEntries[1];
+
+    // Select random topic
+    const topic = DEBATE_TOPICS[Math.floor(Math.random() * DEBATE_TOPICS.length)];
+
+    // Randomly decide who starts
+    const firstPlayer = Math.random() < 0.5 ? player1.user_id : player2.user_id;
+
+    console.log(`Matching ${player1.user_id} vs ${player2.user_id}`);
+
+    // Create debate
+    const { data: debate, error: debateError } = await supabaseClient
+      .from('debates')
+      .insert({
+        topic: topic,
+        player1_id: player1.user_id,
+        player2_id: player2.user_id,
+        current_turn: firstPlayer,
+        status: 'active',
+        started_at: new Date().toISOString()
+      })
+      .select()
+      .single();
+
+    if (debateError) {
+      console.error('Error creating debate:', debateError);
+      throw debateError;
+    }
+
+    // Remove players from queue
+    const { error: removeError } = await supabaseClient
+      .from('matchmaking_queue')
+      .delete()
+      .in('user_id', [player1.user_id, player2.user_id]);
+
+    if (removeError) {
+      console.error('Error removing from queue:', removeError);
+      throw removeError;
+    }
+
+    // Update debate counts for today
+    const { error: updateError } = await supabaseClient
+      .from('profiles')
+      .update({ 
+        debates_today: supabaseClient.sql`debates_today + 1`,
+        total_debates: supabaseClient.sql`total_debates + 1`
+      })
+      .in('user_id', [player1.user_id, player2.user_id]);
+
+    if (updateError) {
+      console.error('Error updating profiles:', updateError);
+    }
+
+    console.log(`Created debate ${debate.id} successfully`);
+
+    return new Response(
+      JSON.stringify({ 
+        success: true, 
+        debate_id: debate.id,
+        message: 'Match created successfully' 
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error) {
+    console.error('Matchmaking error:', error);
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { 
+        status: 500, 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+      }
+    );
+  }
+});

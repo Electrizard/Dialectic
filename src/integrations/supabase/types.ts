@@ -14,13 +14,231 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      debate_messages: {
+        Row: {
+          created_at: string
+          debate_id: string
+          id: string
+          message: string
+          turn_number: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          debate_id: string
+          id?: string
+          message: string
+          turn_number: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          debate_id?: string
+          id?: string
+          message?: string
+          turn_number?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debate_messages_debate_id_fkey"
+            columns: ["debate_id"]
+            isOneToOne: false
+            referencedRelation: "debates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "debate_messages_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      debates: {
+        Row: {
+          ai_judgment: string | null
+          created_at: string
+          current_turn: string | null
+          end_requested_by: string | null
+          ended_at: string | null
+          id: string
+          player1_id: string
+          player1_time_remaining: number
+          player2_id: string
+          player2_time_remaining: number
+          started_at: string | null
+          status: string
+          tie_requested_by: string | null
+          topic: string
+          updated_at: string
+          winner_id: string | null
+        }
+        Insert: {
+          ai_judgment?: string | null
+          created_at?: string
+          current_turn?: string | null
+          end_requested_by?: string | null
+          ended_at?: string | null
+          id?: string
+          player1_id: string
+          player1_time_remaining?: number
+          player2_id: string
+          player2_time_remaining?: number
+          started_at?: string | null
+          status?: string
+          tie_requested_by?: string | null
+          topic: string
+          updated_at?: string
+          winner_id?: string | null
+        }
+        Update: {
+          ai_judgment?: string | null
+          created_at?: string
+          current_turn?: string | null
+          end_requested_by?: string | null
+          ended_at?: string | null
+          id?: string
+          player1_id?: string
+          player1_time_remaining?: number
+          player2_id?: string
+          player2_time_remaining?: number
+          started_at?: string | null
+          status?: string
+          tie_requested_by?: string | null
+          topic?: string
+          updated_at?: string
+          winner_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debates_current_turn_fkey"
+            columns: ["current_turn"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "debates_end_requested_by_fkey"
+            columns: ["end_requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "debates_player1_id_fkey"
+            columns: ["player1_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "debates_player2_id_fkey"
+            columns: ["player2_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "debates_tie_requested_by_fkey"
+            columns: ["tie_requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "debates_winner_id_fkey"
+            columns: ["winner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      matchmaking_queue: {
+        Row: {
+          created_at: string
+          elo_rating: number
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          elo_rating: number
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          elo_rating?: number
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "matchmaking_queue_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          debates_today: number
+          elo_rating: number
+          id: string
+          is_premium: boolean
+          losses: number
+          ties: number
+          total_debates: number
+          updated_at: string
+          user_id: string
+          username: string
+          wins: number
+        }
+        Insert: {
+          created_at?: string
+          debates_today?: number
+          elo_rating?: number
+          id?: string
+          is_premium?: boolean
+          losses?: number
+          ties?: number
+          total_debates?: number
+          updated_at?: string
+          user_id: string
+          username: string
+          wins?: number
+        }
+        Update: {
+          created_at?: string
+          debates_today?: number
+          elo_rating?: number
+          id?: string
+          is_premium?: boolean
+          losses?: number
+          ties?: number
+          total_debates?: number
+          updated_at?: string
+          user_id?: string
+          username?: string
+          wins?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      reset_daily_debates: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

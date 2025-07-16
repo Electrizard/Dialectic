@@ -1,0 +1,244 @@
+import { useEffect, useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
+import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Crown, Zap, Users, Trophy, Star } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+
+interface UserProfile {
+  username: string;
+  elo_rating: number;
+  debates_today: number;
+  total_debates: number;
+  wins: number;
+  losses: number;
+  ties: number;
+  is_premium: boolean;
+}
+
+export default function Dashboard() {
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user) {
+      navigate('/');
+      return;
+    }
+    
+    fetchProfile();
+  }, [user, navigate]);
+
+  const fetchProfile = async () => {
+    if (!user) return;
+    
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('user_id', user.id)
+        .single();
+      
+      if (error) throw error;
+      setProfile(data);
+    } catch (error) {
+      console.error('Error fetching profile:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const upgradeToPremium = async () => {
+    if (!user) return;
+    
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ is_premium: true })
+        .eq('user_id', user.id);
+      
+      if (error) throw error;
+      setProfile(prev => prev ? { ...prev, is_premium: true } : null);
+    } catch (error) {
+      console.error('Error upgrading to premium:', error);
+    }
+  };
+
+  const enterQueue = () => {
+    navigate('/queue');
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent"></div>
+      </div>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground">Profile not found</p>
+      </div>
+    );
+  }
+
+  const canDebateToday = profile.is_premium || profile.debates_today < 5;
+  const winRate = profile.total_debates > 0 ? Math.round((profile.wins / profile.total_debates) * 100) : 0;
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="border-b border-border bg-card">
+        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
+          <h1 className="text-2xl font-bold text-accent">Dialectic</h1>
+          <div className="flex items-center gap-4">
+            <div className="text-sm">
+              <span className="text-muted-foreground">Welcome back, </span>
+              <span className="font-semibold text-foreground">{profile.username}</span>
+            </div>
+            <Button variant="outline" onClick={signOut}>
+              Sign Out
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <div className="container mx-auto px-4 py-8">
+        <div className="grid lg:grid-cols-3 gap-8">
+          {/* Profile Stats */}
+          <div className="lg:col-span-2 space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Trophy className="h-5 w-5 text-accent" />
+                  Your Stats
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid sm:grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-accent">{profile.elo_rating}</div>
+                  <div className="text-sm text-muted-foreground">Elo Rating</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-foreground">{profile.total_debates}</div>
+                  <div className="text-sm text-muted-foreground">Total Debates</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-green-400">{winRate}%</div>
+                  <div className="text-sm text-muted-foreground">Win Rate</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-foreground">{profile.debates_today}/5</div>
+                  <div className="text-sm text-muted-foreground">Today</div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Users className="h-5 w-5 text-accent" />
+                  Game Modes
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between p-4 rounded-lg border border-border bg-muted/30">
+                    <div>
+                      <h3 className="font-semibold text-foreground">Ranked Mode</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Compete against players of similar skill level
+                      </p>
+                    </div>
+                    <Button 
+                      onClick={enterQueue}
+                      disabled={!canDebateToday}
+                      className="min-w-[120px]"
+                    >
+                      {canDebateToday ? 'Find Match' : 'Limit Reached'}
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Subscription Status */}
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  {profile.is_premium ? (
+                    <>
+                      <Crown className="h-5 w-5 text-yellow-500" />
+                      Premium
+                    </>
+                  ) : (
+                    <>
+                      <Star className="h-5 w-5 text-accent" />
+                      Free Plan
+                    </>
+                  )}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {profile.is_premium ? (
+                  <div>
+                    <Badge variant="secondary" className="bg-yellow-500/20 text-yellow-500 border-yellow-500/30">
+                      Premium Active
+                    </Badge>
+                    <div className="mt-4 space-y-2 text-sm text-muted-foreground">
+                      <div className="flex items-center gap-2">
+                        <Zap className="h-4 w-4" />
+                        Unlimited debates
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Star className="h-4 w-4" />
+                        Ad-free experience
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <div className="space-y-2 text-sm text-muted-foreground mb-4">
+                      <div>• 5 debates per day</div>
+                      <div>• Ads between debates</div>
+                    </div>
+                    <Button onClick={upgradeToPremium} className="w-full">
+                      Upgrade to Premium
+                    </Button>
+                    <p className="text-xs text-muted-foreground text-center mt-2">
+                      For testing - instant upgrade
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {!canDebateToday && (
+              <Card className="border-amber-500/50 bg-amber-500/10">
+                <CardContent className="pt-6">
+                  <div className="text-center space-y-2">
+                    <p className="text-sm font-medium">Daily Limit Reached</p>
+                    <p className="text-xs text-muted-foreground">
+                      You've used all 5 debates today. Upgrade to Premium for unlimited debates!
+                    </p>
+                    <Button onClick={upgradeToPremium} size="sm" className="w-full">
+                      Upgrade Now
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

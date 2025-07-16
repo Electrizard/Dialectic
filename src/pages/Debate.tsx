@@ -1,0 +1,472 @@
+import { useEffect, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { Clock, Send, Flag, Handshake, ArrowLeft } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+
+interface Debate {
+  id: string;
+  topic: string;
+  player1_id: string;
+  player2_id: string;
+  current_turn: string;
+  player1_time_remaining: number;
+  player2_time_remaining: number;
+  status: string;
+  tie_requested_by: string | null;
+  end_requested_by: string | null;
+}
+
+interface Profile {
+  user_id: string;
+  username: string;
+  elo_rating: number;
+}
+
+interface Message {
+  id: string;
+  user_id: string;
+  message: string;
+  turn_number: number;
+  created_at: string;
+}
+
+export default function Debate() {
+  const { debateId } = useParams();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  
+  const [debate, setDebate] = useState<Debate | null>(null);
+  const [profiles, setProfiles] = useState<Record<string, Profile>>({});
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [currentMessage, setCurrentMessage] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user || !debateId) {
+      navigate('/');
+      return;
+    }
+
+    fetchDebateData();
+    
+    // Real-time subscriptions
+    const debatesChannel = supabase
+      .channel(`debate-${debateId}`)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'debates',
+        filter: `id=eq.${debateId}`
+      }, handleDebateUpdate)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'debate_messages',
+        filter: `debate_id=eq.${debateId}`
+      }, handleNewMessage)
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(debatesChannel);
+    };
+  }, [user, debateId, navigate]);
+
+  const fetchDebateData = async () => {
+    if (!debateId) return;
+    
+    try {
+      // Fetch debate
+      const { data: debateData, error: debateError } = await supabase
+        .from('debates')
+        .select('*')
+        .eq('id', debateId)
+        .single();
+
+      if (debateError) throw debateError;
+      setDebate(debateData);
+
+      // Fetch profiles
+      const { data: profilesData, error: profilesError } = await supabase
+        .from('profiles')
+        .select('*')
+        .in('user_id', [debateData.player1_id, debateData.player2_id]);
+
+      if (profilesError) throw profilesError;
+      
+      const profilesMap = profilesData.reduce((acc, profile) => {
+        acc[profile.user_id] = profile;
+        return acc;
+      }, {} as Record<string, Profile>);
+      setProfiles(profilesMap);
+
+      // Fetch messages
+      const { data: messagesData, error: messagesError } = await supabase
+        .from('debate_messages')
+        .select('*')
+        .eq('debate_id', debateId)
+        .order('turn_number', { ascending: true });
+
+      if (messagesError) throw messagesError;
+      setMessages(messagesData);
+
+    } catch (error) {
+      console.error('Error fetching debate data:', error);
+      toast({
+        title: "Error loading debate",
+        description: "Please try refreshing the page.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDebateUpdate = (payload: any) => {
+    setDebate(payload.new);
+  };
+
+  const handleNewMessage = (payload: any) => {
+    setMessages(prev => [...prev, payload.new]);
+  };
+
+  const sendMessage = async () => {
+    if (!user || !debate || !currentMessage.trim()) return;
+    
+    if (debate.current_turn !== user.id) {
+      toast({
+        title: "Not your turn",
+        description: "Please wait for your opponent to respond.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const nextTurnNumber = messages.length + 1;
+      
+      const { error } = await supabase
+        .from('debate_messages')
+        .insert({
+          debate_id: debate.id,
+          user_id: user.id,
+          message: currentMessage,
+          turn_number: nextTurnNumber
+        });
+
+      if (error) throw error;
+
+      // Update debate turn
+      const nextPlayer = debate.current_turn === debate.player1_id 
+        ? debate.player2_id 
+        : debate.player1_id;
+        
+      const { error: updateError } = await supabase
+        .from('debates')
+        .update({ current_turn: nextPlayer })
+        .eq('id', debate.id);
+
+      if (updateError) throw updateError;
+
+      setCurrentMessage('');
+    } catch (error) {
+      console.error('Error sending message:', error);
+      toast({
+        title: "Failed to send message",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const requestTie = async () => {
+    if (!user || !debate) return;
+    
+    try {
+      const { error } = await supabase
+        .from('debates')
+        .update({ tie_requested_by: user.id })
+        .eq('id', debate.id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Tie requested",
+        description: "Waiting for your opponent's response.",
+      });
+    } catch (error) {
+      console.error('Error requesting tie:', error);
+    }
+  };
+
+  const respondToTie = async (accept: boolean) => {
+    if (!user || !debate) return;
+    
+    try {
+      if (accept) {
+        // End debate as tie
+        const { error } = await supabase
+          .from('debates')
+          .update({ 
+            status: 'finished',
+            ended_at: new Date().toISOString(),
+            tie_requested_by: null
+          })
+          .eq('id', debate.id);
+
+        if (error) throw error;
+        
+        toast({
+          title: "Debate ended in tie",
+          description: "Both players agreed to end the debate.",
+        });
+        
+        setTimeout(() => navigate('/dashboard'), 2000);
+      } else {
+        // Decline tie
+        const { error } = await supabase
+          .from('debates')
+          .update({ tie_requested_by: null })
+          .eq('id', debate.id);
+
+        if (error) throw error;
+      }
+    } catch (error) {
+      console.error('Error responding to tie:', error);
+    }
+  };
+
+  const forfeit = async () => {
+    if (!user || !debate) return;
+    
+    try {
+      const winner = debate.player1_id === user.id ? debate.player2_id : debate.player1_id;
+      
+      const { error } = await supabase
+        .from('debates')
+        .update({ 
+          status: 'forfeited',
+          winner_id: winner,
+          ended_at: new Date().toISOString()
+        })
+        .eq('id', debate.id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "Debate forfeited",
+        description: "You have forfeited the debate.",
+        variant: "destructive",
+      });
+      
+      setTimeout(() => navigate('/dashboard'), 2000);
+    } catch (error) {
+      console.error('Error forfeiting:', error);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent"></div>
+      </div>
+    );
+  }
+
+  if (!debate || !user) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground">Debate not found</p>
+      </div>
+    );
+  }
+
+  const isMyTurn = debate.current_turn === user.id;
+  const opponent = debate.player1_id === user.id ? profiles[debate.player2_id] : profiles[debate.player1_id];
+  const myProfile = profiles[user.id];
+  const myTimeRemaining = debate.player1_id === user.id ? debate.player1_time_remaining : debate.player2_time_remaining;
+  const opponentTimeRemaining = debate.player1_id === user.id ? debate.player2_time_remaining : debate.player1_time_remaining;
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b border-border bg-card">
+        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+          <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back
+          </Button>
+          <Badge variant={isMyTurn ? "default" : "secondary"}>
+            {isMyTurn ? "Your Turn" : "Opponent's Turn"}
+          </Badge>
+        </div>
+      </header>
+
+      <div className="container mx-auto px-4 py-6">
+        {/* Players Info */}
+        <div className="grid md:grid-cols-2 gap-4 mb-6">
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h3 className="font-semibold">{myProfile?.username}</h3>
+                  <p className="text-sm text-muted-foreground">Elo: {myProfile?.elo_rating}</p>
+                </div>
+                <div className="text-right">
+                  <div className="flex items-center gap-1 text-sm">
+                    <Clock className="h-4 w-4" />
+                    {formatTime(myTimeRemaining)}
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h3 className="font-semibold">{opponent?.username}</h3>
+                  <p className="text-sm text-muted-foreground">Elo: {opponent?.elo_rating}</p>
+                </div>
+                <div className="text-right">
+                  <div className="flex items-center gap-1 text-sm">
+                    <Clock className="h-4 w-4" />
+                    {formatTime(opponentTimeRemaining)}
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Topic */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="text-center">
+              <span className="text-accent">Topic:</span> {debate.topic}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+
+        {/* Messages */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Debate Messages</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 max-h-96 overflow-y-auto">
+            {messages.length === 0 ? (
+              <p className="text-muted-foreground text-center py-8">
+                No messages yet. {isMyTurn ? "You start!" : "Waiting for opponent..."}
+              </p>
+            ) : (
+              messages.map((message) => {
+                const isMyMessage = message.user_id === user.id;
+                const sender = profiles[message.user_id];
+                return (
+                  <div
+                    key={message.id}
+                    className={`p-4 rounded-lg ${
+                      isMyMessage ? 'bg-accent/20 ml-auto' : 'bg-muted'
+                    } max-w-[80%]`}
+                  >
+                    <div className="flex justify-between items-start mb-2">
+                      <span className="font-semibold text-sm">
+                        {sender?.username} (Turn {message.turn_number})
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {new Date(message.created_at).toLocaleTimeString()}
+                      </span>
+                    </div>
+                    <p className="text-sm">{message.message}</p>
+                  </div>
+                );
+              })
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Actions */}
+        <div className="space-y-4">
+          {/* Message Input */}
+          {debate.status === 'active' && (
+            <Card>
+              <CardContent className="p-4">
+                <div className="space-y-4">
+                  <Textarea
+                    value={currentMessage}
+                    onChange={(e) => setCurrentMessage(e.target.value)}
+                    placeholder={isMyTurn ? "Type your argument..." : "Wait for your turn..."}
+                    disabled={!isMyTurn}
+                    rows={3}
+                  />
+                  <div className="flex justify-between items-center">
+                    <div className="flex gap-2">
+                      {debate.tie_requested_by && debate.tie_requested_by !== user.id && (
+                        <div className="flex gap-2">
+                          <Button
+                            onClick={() => respondToTie(true)}
+                            variant="outline"
+                            size="sm"
+                          >
+                            Accept Tie
+                          </Button>
+                          <Button
+                            onClick={() => respondToTie(false)}
+                            variant="outline"
+                            size="sm"
+                          >
+                            Decline Tie
+                          </Button>
+                        </div>
+                      )}
+                      
+                      {!debate.tie_requested_by && (
+                        <Button
+                          onClick={requestTie}
+                          variant="outline"
+                          size="sm"
+                        >
+                          <Handshake className="h-4 w-4 mr-2" />
+                          Request Tie
+                        </Button>
+                      )}
+                      
+                      <Button
+                        onClick={forfeit}
+                        variant="destructive"
+                        size="sm"
+                      >
+                        <Flag className="h-4 w-4 mr-2" />
+                        Forfeit
+                      </Button>
+                    </div>
+                    
+                    <Button
+                      onClick={sendMessage}
+                      disabled={!isMyTurn || !currentMessage.trim()}
+                    >
+                      <Send className="h-4 w-4 mr-2" />
+                      Send
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

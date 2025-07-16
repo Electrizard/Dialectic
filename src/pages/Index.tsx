@@ -1,9 +1,27 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Zap, Users, Trophy, Brain, Timer, Target } from "lucide-react";
+import { AuthModal } from "@/components/auth/AuthModal";
+import { useAuth } from "@/hooks/useAuth";
 
 const Index = () => {
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  if (user) {
+    navigate('/dashboard');
+    return null;
+  }
+
+  const openAuth = (mode: 'signin' | 'signup') => {
+    setAuthMode(mode);
+    setAuthModalOpen(true);
+  };
   const features = [
     {
       icon: Brain,
@@ -51,7 +69,11 @@ const Index = () => {
           <div className="text-2xl font-bold text-primary animate-glow-pulse">
             Dialectic
           </div>
-          <Button variant="outline" className="bg-card/50 border-primary/30 hover:bg-primary hover:text-primary-foreground transition-smooth">
+          <Button 
+            variant="outline" 
+            className="bg-card/50 border-primary/30 hover:bg-primary hover:text-primary-foreground transition-smooth"
+            onClick={() => openAuth('signin')}
+          >
             Login
           </Button>
         </div>
@@ -165,6 +187,7 @@ const Index = () => {
             <Button 
               size="lg" 
               className="text-lg px-12 py-6 bg-gradient-primary hover:shadow-glow transition-all duration-300 hover:scale-105 animate-glow-pulse"
+              onClick={() => openAuth('signup')}
             >
               Start Debating Now
             </Button>
@@ -181,6 +204,11 @@ const Index = () => {
           <p>&copy; 2024 Dialectic. Where minds meet and ideas collide.</p>
         </div>
       </footer>
+      <AuthModal 
+        isOpen={authModalOpen} 
+        onClose={() => setAuthModalOpen(false)}
+        defaultMode={authMode}
+      />
     </div>
   );
 };
