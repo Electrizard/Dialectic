@@ -102,14 +102,10 @@ serve(async (req) => {
       throw removeError;
     }
 
-    // Update debate counts for today
-    const { error: updateError } = await supabaseClient
-      .from('profiles')
-      .update({ 
-        debates_today: supabaseClient.sql`debates_today + 1`,
-        total_debates: supabaseClient.sql`total_debates + 1`
-      })
-      .in('user_id', [player1.user_id, player2.user_id]);
+    // Update debate counts for today using SQL functions
+    const { error: updateError } = await supabaseClient.rpc('increment_debate_counts', {
+      user_ids: [player1.user_id, player2.user_id]
+    });
 
     if (updateError) {
       console.error('Error updating profiles:', updateError);
