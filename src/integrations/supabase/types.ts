@@ -235,8 +235,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      increment_debate_counts: {
+        Args: { user_ids: string[] }
+        Returns: undefined
+      }
       reset_daily_debates: {
         Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      update_elo_ratings: {
+        Args: { winner_id: string; loser_id: string; is_tie?: boolean }
         Returns: undefined
       }
     }

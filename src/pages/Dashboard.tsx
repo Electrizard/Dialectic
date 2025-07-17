@@ -90,6 +90,7 @@ export default function Dashboard() {
 
   const canDebateToday = profile.is_premium || profile.debates_today < 5;
   const winRate = profile.total_debates > 0 ? Math.round((profile.wins / profile.total_debates) * 100) : 0;
+  const actualDebatesUsed = Math.min(profile.debates_today, 5);
 
   return (
     <div className="min-h-screen bg-background">
@@ -134,8 +135,12 @@ export default function Dashboard() {
                   <div className="text-sm text-muted-foreground">Win Rate</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-foreground">{profile.debates_today}/5</div>
-                  <div className="text-sm text-muted-foreground">Today</div>
+                  <div className="text-2xl font-bold text-foreground">
+                    {profile.is_premium ? profile.debates_today : `${actualDebatesUsed}/5`}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    {profile.is_premium ? 'Debates Today (Unlimited)' : 'Today'}
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -161,7 +166,7 @@ export default function Dashboard() {
                       disabled={!canDebateToday}
                       className="min-w-[120px]"
                     >
-                      {canDebateToday ? 'Find Match' : 'Limit Reached'}
+                      {!canDebateToday ? `Limit Reached (${actualDebatesUsed}/5)` : 'Find Match'}
                     </Button>
                   </div>
                 </div>
@@ -227,7 +232,7 @@ export default function Dashboard() {
                   <div className="text-center space-y-2">
                     <p className="text-sm font-medium">Daily Limit Reached</p>
                     <p className="text-xs text-muted-foreground">
-                      You've used all 5 debates today. Upgrade to Premium for unlimited debates!
+                      You've used all 5 free debates today ({actualDebatesUsed}/5). Upgrade to Premium for unlimited debates!
                     </p>
                     <Button onClick={upgradeToPremium} size="sm" className="w-full">
                       Upgrade Now

@@ -62,16 +62,16 @@ const Index = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-dark">
+    <div className="min-h-screen bg-background">
       {/* Navigation Header */}
-      <header className="fixed top-0 w-full z-50 bg-background/80 backdrop-blur-md border-b border-border">
+      <header className="fixed top-0 w-full z-50 bg-background/80 backdrop-blur-md border-b border-border/50">
         <div className="container mx-auto px-6 py-4 flex justify-between items-center">
-          <div className="text-2xl font-bold text-primary animate-glow-pulse">
+          <div className="text-2xl font-light tracking-tight text-foreground">
             Dialectic
           </div>
           <Button 
             variant="outline" 
-            className="bg-card/50 border-primary/30 hover:bg-primary hover:text-primary-foreground transition-smooth"
+            className="border-border/50 hover:bg-muted/50 transition-all"
             onClick={() => openAuth('signin')}
           >
             Login
@@ -80,130 +80,137 @@ const Index = () => {
       </header>
 
       {/* Hero Section */}
-      <section className="pt-24 pb-16 px-6">
+      <section className="pt-32 pb-20 px-6">
         <div className="container mx-auto text-center">
-          <div className="max-w-4xl mx-auto animate-fade-in">
-            <h1 className="text-6xl md:text-7xl font-bold mb-6 bg-gradient-primary bg-clip-text text-transparent">
-              Dialectic
+          <div className="max-w-4xl mx-auto">
+            <h1 className="text-5xl md:text-6xl font-light tracking-tight mb-8 text-foreground">
+              Where minds meet and ideas collide
             </h1>
-            <p className="text-xl md:text-2xl text-muted-foreground mb-8 leading-relaxed">
-              The ultimate AI-powered debate platform where ideas clash, minds sharpen, and the best arguments rise to the top.
+            <p className="text-xl text-muted-foreground mb-12 leading-relaxed max-w-2xl mx-auto">
+              The ultimate AI-powered debate platform. Compete in real-time debates, 
+              get judged by advanced AI, and climb the ranks.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-12">
-              <Badge variant="secondary" className="text-lg px-6 py-2 bg-primary/20 text-primary border-primary/30">
-                ⚡ Real-time debates
-              </Badge>
-              <Badge variant="secondary" className="text-lg px-6 py-2 bg-primary/20 text-primary border-primary/30">
-                🧠 AI-powered judging
-              </Badge>
-              <Badge variant="secondary" className="text-lg px-6 py-2 bg-primary/20 text-primary border-primary/30">
-                🏆 Competitive rankings
-              </Badge>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-16">
+              <div className="text-sm text-muted-foreground flex items-center gap-2">
+                Real-time debates
+              </div>
+              <div className="hidden sm:block w-1 h-1 bg-muted-foreground rounded-full"></div>
+              <div className="text-sm text-muted-foreground flex items-center gap-2">
+                AI-powered judging
+              </div>
+              <div className="hidden sm:block w-1 h-1 bg-muted-foreground rounded-full"></div>
+              <div className="text-sm text-muted-foreground flex items-center gap-2">
+                Competitive rankings
+              </div>
             </div>
+            <Button 
+              size="lg" 
+              className="text-lg px-8 py-6 bg-primary text-primary-foreground hover:bg-primary/90 transition-all"
+              onClick={() => openAuth('signup')}
+            >
+              Start Debating
+            </Button>
           </div>
         </div>
       </section>
 
       {/* Features Section */}
-      <section className="py-16 px-6">
+      <section className="py-20 px-6 border-t border-border/50">
         <div className="container mx-auto">
-          <h2 className="text-4xl font-bold text-center mb-16 text-foreground">
-            Why Choose <span className="text-primary">Dialectic</span>?
-          </h2>
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-7xl mx-auto">
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
             {features.map((feature, index) => (
-              <Card 
+              <div 
                 key={index} 
-                className="bg-gradient-card border-border/50 hover:border-primary/50 transition-all duration-300 hover:shadow-glow hover:-translate-y-2 animate-slide-up group"
-                style={{ animationDelay: `${index * 0.1}s` }}
+                className="space-y-4 p-6 rounded-lg border border-border/50 bg-card/50 hover:bg-card transition-all duration-300"
               >
-                <CardHeader>
-                  <div className="flex items-center gap-4 mb-4">
-                    <div className="p-3 rounded-lg bg-primary/20 text-primary group-hover:animate-glow-pulse">
-                      <feature.icon className="w-6 h-6" />
-                    </div>
-                    <Badge variant="outline" className="border-primary/30 text-primary text-xs">
-                      {feature.highlight}
-                    </Badge>
+                <div className="flex items-start gap-4">
+                  <div className="p-2 rounded-lg bg-muted/50">
+                    <feature.icon className="w-5 h-5 text-foreground" />
                   </div>
-                  <CardTitle className="text-xl text-foreground group-hover:text-primary transition-smooth">
-                    {feature.title}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <CardDescription className="text-muted-foreground leading-relaxed">
-                    {feature.description}
-                  </CardDescription>
-                </CardContent>
-              </Card>
+                  <div className="flex-1">
+                    <h3 className="text-lg font-medium text-foreground mb-2">
+                      {feature.title}
+                    </h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      {feature.description}
+                    </p>
+                  </div>
+                </div>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
       {/* How It Works Section */}
-      <section className="py-16 px-6 bg-card/30">
-        <div className="container mx-auto text-center">
-          <h2 className="text-4xl font-bold mb-16 text-foreground">
-            How It <span className="text-primary">Works</span>
+      <section className="py-20 px-6 border-t border-border/50">
+        <div className="container mx-auto">
+          <h2 className="text-3xl font-light text-center mb-16 text-foreground">
+            How it works
           </h2>
-          <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-            <div className="space-y-4 animate-slide-up" style={{ animationDelay: '0.2s' }}>
-              <div className="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center mx-auto text-primary text-2xl font-bold">
+          <div className="grid md:grid-cols-3 gap-12 max-w-4xl mx-auto">
+            <div className="text-center space-y-4">
+              <div className="w-12 h-12 bg-muted/50 rounded-lg flex items-center justify-center mx-auto text-foreground text-lg font-medium">
                 1
               </div>
-              <h3 className="text-xl font-semibold text-foreground">Sign Up & Get Matched</h3>
-              <p className="text-muted-foreground">Create your account and enter the debate queue. Our smart matchmaking finds you the perfect opponent.</p>
+              <h3 className="text-lg font-medium text-foreground">Join & Get Matched</h3>
+              <p className="text-sm text-muted-foreground">
+                Create your account and enter the debate queue. Our matchmaking finds you an opponent of similar skill.
+              </p>
             </div>
-            <div className="space-y-4 animate-slide-up" style={{ animationDelay: '0.4s' }}>
-              <div className="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center mx-auto text-primary text-2xl font-bold">
+            <div className="text-center space-y-4">
+              <div className="w-12 h-12 bg-muted/50 rounded-lg flex items-center justify-center mx-auto text-foreground text-lg font-medium">
                 2
               </div>
-              <h3 className="text-xl font-semibold text-foreground">Debate Live</h3>
-              <p className="text-muted-foreground">Engage in real-time, turn-based debates with chess-clock timers. Make your arguments count.</p>
+              <h3 className="text-lg font-medium text-foreground">Debate Live</h3>
+              <p className="text-sm text-muted-foreground">
+                Engage in real-time, turn-based debates with chess-clock timers. Make your arguments count.
+              </p>
             </div>
-            <div className="space-y-4 animate-slide-up" style={{ animationDelay: '0.6s' }}>
-              <div className="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center mx-auto text-primary text-2xl font-bold">
+            <div className="text-center space-y-4">
+              <div className="w-12 h-12 bg-muted/50 rounded-lg flex items-center justify-center mx-auto text-foreground text-lg font-medium">
                 3
               </div>
-              <h3 className="text-xl font-semibold text-foreground">AI Judges & You Rank Up</h3>
-              <p className="text-muted-foreground">Our advanced AI evaluates the debate and determines the winner. Gain Elo and climb the leaderboards.</p>
+              <h3 className="text-lg font-medium text-foreground">AI Judges & Rank Up</h3>
+              <p className="text-sm text-muted-foreground">
+                Our advanced AI evaluates the debate and determines the winner. Gain Elo and climb the leaderboards.
+              </p>
             </div>
           </div>
         </div>
       </section>
 
       {/* CTA Section */}
-      <section className="py-20 px-6">
+      <section className="py-20 px-6 border-t border-border/50">
         <div className="container mx-auto text-center">
-          <div className="max-w-3xl mx-auto animate-fade-in">
-            <h2 className="text-4xl md:text-5xl font-bold mb-6 text-foreground">
-              Ready to Test Your <span className="text-primary">Arguments</span>?
+          <div className="max-w-2xl mx-auto">
+            <h2 className="text-3xl font-light mb-6 text-foreground">
+              Ready to test your arguments?
             </h2>
-            <p className="text-xl text-muted-foreground mb-10 leading-relaxed">
-              Join thousands of debaters already sharpening their minds and climbing the ranks. 
-              Your next great argument is just a click away.
+            <p className="text-lg text-muted-foreground mb-10 leading-relaxed">
+              Join debaters already sharpening their minds and climbing the ranks.
             </p>
             <Button 
               size="lg" 
-              className="text-lg px-12 py-6 bg-gradient-primary hover:shadow-glow transition-all duration-300 hover:scale-105 animate-glow-pulse"
+              className="text-lg px-8 py-6 bg-primary text-primary-foreground hover:bg-primary/90 transition-all"
               onClick={() => openAuth('signup')}
             >
               Start Debating Now
             </Button>
             <p className="text-sm text-muted-foreground mt-6">
-              Free to start • No credit card required • 5 debates per day
+              Free to start • 5 debates per day
             </p>
           </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-border bg-card/50 py-8 px-6">
-        <div className="container mx-auto text-center text-muted-foreground">
+      <footer className="border-t border-border/50 py-8 px-6">
+        <div className="container mx-auto text-center text-muted-foreground text-sm">
           <p>&copy; 2024 Dialectic. Where minds meet and ideas collide.</p>
         </div>
       </footer>
+
       <AuthModal 
         isOpen={authModalOpen} 
         onClose={() => setAuthModalOpen(false)}

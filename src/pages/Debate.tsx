@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { useDebateTimer } from '@/hooks/useDebateTimer';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Clock, Send, Flag, Handshake, ArrowLeft } from 'lucide-react';
+import { Clock, Send, Flag, Handshake, ArrowLeft, CheckCircle, XCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
@@ -20,6 +21,8 @@ interface Debate {
   status: string;
   tie_requested_by: string | null;
   end_requested_by: string | null;
+  winner_id: string | null;
+  ai_judgment: string | null;
 }
 
 interface Profile {
@@ -47,6 +50,8 @@ export default function Debate() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [currentMessage, setCurrentMessage] = useState('');
   const [loading, setLoading] = useState(true);
+  const [messageSending, setMessageSending] = useState(false);
+  const [lastSentTurn, setLastSentTurn] = useState<number | null>(null);
 
   useEffect(() => {
     if (!user || !debateId) {
@@ -136,8 +141,56 @@ export default function Debate() {
     setMessages(prev => [...prev, payload.new]);
   };
 
+  const handleTimeUp = useCallback(async (playerId: string) => {
+    if (!debate) return;
+    
+    console.log(`Time up for player ${playerId}`);
+    
+    try {
+      const winnerId = playerId === debate.player1_id ? debate.player2_id : debate.player1_id;
+      
+      // End debate due to timeout
+      const { error } = await supabase
+        .from('debates')
+        .update({
+          status: 'finished',
+          winner_id: winnerId,
+          ended_at: new Date().toISOString()
+        })
+        .eq('id', debate.id);
+        
+      if (error) throw error;
+      
+      // Trigger AI judging
+      await supabase.functions.invoke('ai-judge', {
+        body: { debate_id: debate.id }
+      });
+      
+      toast({
+        title: "Time's up!",
+        description: "The debate has ended due to timeout. AI is now judging...",
+        variant: "default",
+      });
+      
+    } catch (error) {
+      console.error('Error handling timeout:', error);
+    }
+  }, [debate, toast]);
+
+  const timerData = useDebateTimer({
+    debateId: debateId || '',
+    player1Id: debate?.player1_id || '',
+    player2Id: debate?.player2_id || '',
+    currentTurn: debate?.current_turn || '',
+    player1TimeRemaining: debate?.player1_time_remaining || 300,
+    player2TimeRemaining: debate?.player2_time_remaining || 300,
+    status: debate?.status || '',
+    userId: user?.id || '',
+    onTimeUp: handleTimeUp
+  });
+
   const sendMessage = async () => {
-    if (!user || !debate || !currentMessage.trim()) return;
+    if (!user || !debate || !currentMessage.trim() || messageSending) return;
     
     if (debate.current_turn !== user.id) {
       toast({
@@ -148,16 +201,28 @@ export default function Debate() {
       return;
     }
 
+    const currentTurnNumber = messages.length + 1;
+    
+    // Prevent duplicate messages
+    if (lastSentTurn === currentTurnNumber) {
+      toast({
+        title: "Message already sent",
+        description: "Please wait for your opponent to respond.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setMessageSending(true);
+    
     try {
-      const nextTurnNumber = messages.length + 1;
-      
       const { error } = await supabase
         .from('debate_messages')
         .insert({
           debate_id: debate.id,
           user_id: user.id,
           message: currentMessage,
-          turn_number: nextTurnNumber
+          turn_number: currentTurnNumber
         });
 
       if (error) throw error;
@@ -175,6 +240,8 @@ export default function Debate() {
       if (updateError) throw updateError;
 
       setCurrentMessage('');
+      setLastSentTurn(currentTurnNumber);
+      
     } catch (error) {
       console.error('Error sending message:', error);
       toast({
@@ -182,6 +249,8 @@ export default function Debate() {
         description: "Please try again.",
         variant: "destructive",
       });
+    } finally {
+      setMessageSending(false);
     }
   };
 
@@ -242,6 +311,67 @@ export default function Debate() {
     }
   };
 
+  const requestEnd = async () => {
+    if (!user || !debate) return;
+    
+    try {
+      const { error } = await supabase
+        .from('debates')
+        .update({ end_requested_by: user.id })
+        .eq('id', debate.id);
+
+      if (error) throw error;
+      
+      toast({
+        title: "End requested",
+        description: "Waiting for your opponent's response.",
+      });
+    } catch (error) {
+      console.error('Error requesting end:', error);
+    }
+  };
+
+  const respondToEnd = async (accept: boolean) => {
+    if (!user || !debate) return;
+    
+    try {
+      if (accept) {
+        // End debate early and trigger AI judging
+        const { error } = await supabase
+          .from('debates')
+          .update({ 
+            status: 'finished',
+            ended_at: new Date().toISOString(),
+            end_requested_by: null
+          })
+          .eq('id', debate.id);
+
+        if (error) throw error;
+        
+        // Trigger AI judging
+        await supabase.functions.invoke('ai-judge', {
+          body: { debate_id: debate.id }
+        });
+        
+        toast({
+          title: "Debate ended early",
+          description: "Both players agreed to end. AI is now judging...",
+        });
+        
+      } else {
+        // Decline end request
+        const { error } = await supabase
+          .from('debates')
+          .update({ end_requested_by: null })
+          .eq('id', debate.id);
+
+        if (error) throw error;
+      }
+    } catch (error) {
+      console.error('Error responding to end request:', error);
+    }
+  };
+
   const forfeit = async () => {
     if (!user || !debate) return;
     
@@ -258,6 +388,13 @@ export default function Debate() {
         .eq('id', debate.id);
 
       if (error) throw error;
+      
+      // Update Elo for forfeit
+      await supabase.rpc('update_elo_ratings', {
+        winner_id: winner,
+        loser_id: user.id,
+        is_tie: false
+      });
       
       toast({
         title: "Debate forfeited",
@@ -287,17 +424,52 @@ export default function Debate() {
     );
   }
 
-  const isMyTurn = debate.current_turn === user.id;
+  const isMyTurn = timerData.isMyTurn;
   const opponent = debate.player1_id === user.id ? profiles[debate.player2_id] : profiles[debate.player1_id];
   const myProfile = profiles[user.id];
-  const myTimeRemaining = debate.player1_id === user.id ? debate.player1_time_remaining : debate.player2_time_remaining;
-  const opponentTimeRemaining = debate.player1_id === user.id ? debate.player2_time_remaining : debate.player1_time_remaining;
+  const myTimeRemaining = debate.player1_id === user.id ? timerData.player1Time : timerData.player2Time;
+  const opponentTimeRemaining = debate.player1_id === user.id ? timerData.player2Time : timerData.player1Time;
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
+  // Show result if debate is finished
+  if (debate.status === 'finished' || debate.status === 'forfeited') {
+    let resultMessage = "Debate Completed";
+    let resultIcon = null;
+    
+    if (debate.winner_id === user.id) {
+      resultMessage = "🎉 You Won!";
+      resultIcon = <CheckCircle className="h-8 w-8 text-green-500" />;
+    } else if (debate.winner_id && debate.winner_id !== user.id) {
+      resultMessage = "You Lost";
+      resultIcon = <XCircle className="h-8 w-8 text-red-500" />;
+    } else {
+      resultMessage = "It's a Tie!";
+      resultIcon = <Handshake className="h-8 w-8 text-yellow-500" />;
+    }
+
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Card className="max-w-md mx-auto">
+          <CardContent className="text-center p-8">
+            <div className="mb-4 flex justify-center">
+              {resultIcon}
+            </div>
+            <h2 className="text-2xl font-bold mb-4">{resultMessage}</h2>
+            {debate.ai_judgment && (
+              <div className="text-left space-y-2 mb-6">
+                <h3 className="font-semibold">AI Analysis:</h3>
+                <div className="text-sm text-muted-foreground">
+                  {JSON.parse(debate.ai_judgment).analysis?.reasoning}
+                </div>
+              </div>
+            )}
+            <Button onClick={() => navigate('/dashboard')} className="w-full">
+              Return to Dashboard
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -324,9 +496,11 @@ export default function Debate() {
                   <p className="text-sm text-muted-foreground">Elo: {myProfile?.elo_rating}</p>
                 </div>
                 <div className="text-right">
-                  <div className="flex items-center gap-1 text-sm">
+                  <div className={`flex items-center gap-1 text-sm ${
+                    isMyTurn ? 'text-accent font-bold' : ''
+                  }`}>
                     <Clock className="h-4 w-4" />
-                    {formatTime(myTimeRemaining)}
+                    {timerData.formatTime(myTimeRemaining)}
                   </div>
                 </div>
               </div>
@@ -341,9 +515,11 @@ export default function Debate() {
                   <p className="text-sm text-muted-foreground">Elo: {opponent?.elo_rating}</p>
                 </div>
                 <div className="text-right">
-                  <div className="flex items-center gap-1 text-sm">
+                  <div className={`flex items-center gap-1 text-sm ${
+                    !isMyTurn && debate.current_turn === opponent?.user_id ? 'text-accent font-bold' : ''
+                  }`}>
                     <Clock className="h-4 w-4" />
-                    {formatTime(opponentTimeRemaining)}
+                    {timerData.formatTime(opponentTimeRemaining)}
                   </div>
                 </div>
               </div>
@@ -413,33 +589,33 @@ export default function Debate() {
                   />
                   <div className="flex justify-between items-center">
                     <div className="flex gap-2">
-                      {debate.tie_requested_by && debate.tie_requested_by !== user.id && (
+                      {debate.end_requested_by && debate.end_requested_by !== user.id && (
                         <div className="flex gap-2">
                           <Button
-                            onClick={() => respondToTie(true)}
+                            onClick={() => respondToEnd(true)}
                             variant="outline"
                             size="sm"
                           >
-                            Accept Tie
+                            Accept End
                           </Button>
                           <Button
-                            onClick={() => respondToTie(false)}
+                            onClick={() => respondToEnd(false)}
                             variant="outline"
                             size="sm"
                           >
-                            Decline Tie
+                            Decline End
                           </Button>
                         </div>
                       )}
                       
-                      {!debate.tie_requested_by && (
+                      {!debate.end_requested_by && (
                         <Button
-                          onClick={requestTie}
+                          onClick={requestEnd}
                           variant="outline"
                           size="sm"
                         >
-                          <Handshake className="h-4 w-4 mr-2" />
-                          Request Tie
+                          <Flag className="h-4 w-4 mr-2" />
+                          Request End
                         </Button>
                       )}
                       
@@ -455,10 +631,10 @@ export default function Debate() {
                     
                     <Button
                       onClick={sendMessage}
-                      disabled={!isMyTurn || !currentMessage.trim()}
+                      disabled={!isMyTurn || !currentMessage.trim() || messageSending}
                     >
                       <Send className="h-4 w-4 mr-2" />
-                      Send
+                      {messageSending ? 'Sending...' : 'Send'}
                     </Button>
                   </div>
                 </div>
