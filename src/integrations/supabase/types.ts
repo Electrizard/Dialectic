@@ -68,6 +68,7 @@ export type Database = {
           player1_time_remaining: number
           player2_id: string
           player2_time_remaining: number
+          result_processed: boolean | null
           started_at: string | null
           status: string
           tie_requested_by: string | null
@@ -86,6 +87,7 @@ export type Database = {
           player1_time_remaining?: number
           player2_id: string
           player2_time_remaining?: number
+          result_processed?: boolean | null
           started_at?: string | null
           status?: string
           tie_requested_by?: string | null
@@ -104,6 +106,7 @@ export type Database = {
           player1_time_remaining?: number
           player2_id?: string
           player2_time_remaining?: number
+          result_processed?: boolean | null
           started_at?: string | null
           status?: string
           tie_requested_by?: string | null

@@ -37,6 +37,18 @@ serve(async (req) => {
 
     if (debateError) throw debateError;
 
+    // Check if already processed to prevent double processing
+    if (debate.result_processed) {
+      console.log(`Debate ${debate_id} already processed, skipping`);
+      return new Response(
+        JSON.stringify({ 
+          success: true, 
+          message: 'Already processed'
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     // Fetch all messages for this debate
     const { data: messages, error: messagesError } = await supabaseClient
       .from('debate_messages')
@@ -170,14 +182,15 @@ ${transcript}`;
       isTie = true;
     }
 
-    // Update debate with AI judgment
+    // Update debate with AI judgment and mark as processed
     const { error: updateError } = await supabaseClient
       .from('debates')
       .update({
         status: 'finished',
         winner_id: winnerId,
         ai_judgment: JSON.stringify(judgment),
-        ended_at: new Date().toISOString()
+        ended_at: new Date().toISOString(),
+        result_processed: true
       })
       .eq('id', debate_id);
 

@@ -279,17 +279,36 @@ export default function Debate() {
     
     try {
       if (accept) {
-        // End debate as tie
+        // End debate as tie with proper AI judgment
         const { error } = await supabase
           .from('debates')
-          .update({ 
+          .update({
             status: 'finished',
+            winner_id: null,
+            ai_judgment: JSON.stringify({
+              winner: 'Tie',
+              winner_id: null,
+              reasoning: 'Both users agreed to a tie.',
+              analysis: {
+                player1_analysis: 'Both participants agreed to end the debate as a tie.',
+                player2_analysis: 'Both participants agreed to end the debate as a tie.'
+              },
+              scores: { player1: { total: 0 }, player2: { total: 0 } }
+            }),
             ended_at: new Date().toISOString(),
-            tie_requested_by: null
+            tie_requested_by: null,
+            result_processed: true
           })
           .eq('id', debate.id);
 
         if (error) throw error;
+        
+        // Update Elo for tie
+        await supabase.rpc('update_elo_ratings', {
+          winner_id: debate.player1_id,
+          loser_id: debate.player2_id,
+          is_tie: true
+        });
         
         toast({
           title: "Debate ended in tie",
@@ -458,7 +477,14 @@ export default function Debate() {
               <div className="text-left space-y-2 mb-6">
                 <h3 className="font-semibold">AI Analysis:</h3>
                 <div className="text-sm text-muted-foreground">
-                  {JSON.parse(debate.ai_judgment).analysis?.reasoning}
+                  {(() => {
+                    try {
+                      const judgment = JSON.parse(debate.ai_judgment);
+                      return judgment.reasoning || judgment.analysis?.reasoning || 'Analysis completed.';
+                    } catch {
+                      return 'Analysis completed.';
+                    }
+                  })()}
                 </div>
               </div>
             )}

@@ -18,6 +18,15 @@ export default function Queue() {
       return;
     }
 
+    // Clean up queue on component mount in case user is still in queue
+    const cleanupQueue = async () => {
+      await supabase
+        .from('matchmaking_queue')
+        .delete()
+        .eq('user_id', user.id);
+    };
+    cleanupQueue();
+
     // Listen for matchmaking updates
     const channel = supabase
       .channel('matchmaking')
@@ -33,8 +42,24 @@ export default function Queue() {
       })
       .subscribe();
 
+    // Handle page unload/refresh - remove from queue
+    const handleBeforeUnload = async () => {
+      await supabase
+        .from('matchmaking_queue')
+        .delete()
+        .eq('user_id', user.id);
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
     return () => {
       supabase.removeChannel(channel);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      // Also cleanup queue when component unmounts  
+      supabase
+        .from('matchmaking_queue')
+        .delete()
+        .eq('user_id', user.id);
     };
   }, [user, navigate]);
 
