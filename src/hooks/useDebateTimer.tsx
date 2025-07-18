@@ -83,16 +83,47 @@ export const useDebateTimer = ({
     return () => clearInterval(interval);
   }, [status, currentTurn, player1Id, player2Id, lastUpdate, onTimeUp]);
 
-  // Update database every 5 seconds
+  // Sync timers with server every 3 seconds for better sync
   useEffect(() => {
     if (status !== 'active') return;
 
+    const syncInterval = setInterval(async () => {
+      try {
+        // Fetch latest times from server
+        const { data } = await supabase
+          .from('debates')
+          .select('player1_time_remaining, player2_time_remaining, updated_at')
+          .eq('id', debateId)
+          .single();
+
+        if (data) {
+          const serverUpdateTime = new Date(data.updated_at).getTime();
+          const now = Date.now();
+          const timeSinceUpdate = Math.floor((now - serverUpdateTime) / 1000);
+
+          // Adjust for time passed since server update
+          const adjustedP1Time = Math.max(0, data.player1_time_remaining - (currentTurn === player1Id ? timeSinceUpdate : 0));
+          const adjustedP2Time = Math.max(0, data.player2_time_remaining - (currentTurn === player2Id ? timeSinceUpdate : 0));
+
+          setLocalP1Time(adjustedP1Time);
+          setLocalP2Time(adjustedP2Time);
+          setLastUpdate(now);
+        }
+      } catch (error) {
+        console.error('Error syncing timer:', error);
+      }
+    }, 3000);
+
+    // Also update server with our local times
     const dbUpdateInterval = setInterval(() => {
       updateTimerInDatabase(localP1Time, localP2Time);
     }, 5000);
 
-    return () => clearInterval(dbUpdateInterval);
-  }, [status, localP1Time, localP2Time, updateTimerInDatabase]);
+    return () => {
+      clearInterval(syncInterval);
+      clearInterval(dbUpdateInterval);
+    };
+  }, [status, debateId, currentTurn, player1Id, player2Id, localP1Time, localP2Time, updateTimerInDatabase]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);

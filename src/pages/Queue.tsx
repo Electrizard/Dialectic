@@ -18,6 +18,23 @@ export default function Queue() {
       return;
     }
 
+    // Check if user is already in an active debate
+    const checkActiveDebate = async () => {
+      const { data: activeDebates } = await supabase
+        .from('debates')
+        .select('id')
+        .in('status', ['active', 'waiting'])
+        .or(`player1_id.eq.${user.id},player2_id.eq.${user.id}`)
+        .limit(1);
+
+      if (activeDebates && activeDebates.length > 0) {
+        navigate(`/debate/${activeDebates[0].id}`);
+        return;
+      }
+    };
+
+    checkActiveDebate();
+
     // Clean up queue on component mount in case user is still in queue
     const cleanupQueue = async () => {
       await supabase
@@ -27,7 +44,7 @@ export default function Queue() {
     };
     cleanupQueue();
 
-    // Listen for matchmaking updates
+    // Listen for matchmaking updates and queue status
     const channel = supabase
       .channel('matchmaking')
       .on('postgres_changes', {
@@ -40,7 +57,31 @@ export default function Queue() {
           navigate(`/debate/${debate.id}`);
         }
       })
+      .on('postgres_changes', {
+        event: 'DELETE',
+        schema: 'public',
+        table: 'matchmaking_queue',
+        filter: `user_id=eq.${user.id}`
+      }, () => {
+        // User was removed from queue - update UI
+        setInQueue(false);
+      })
       .subscribe();
+
+    // Monitor queue status every 5 seconds
+    const queueMonitor = setInterval(async () => {
+      if (inQueue) {
+        const { data } = await supabase
+          .from('matchmaking_queue')
+          .select('id')
+          .eq('user_id', user.id)
+          .single();
+
+        if (!data) {
+          setInQueue(false);
+        }
+      }
+    }, 5000);
 
     // Handle page unload/refresh - remove from queue
     const handleBeforeUnload = async () => {
@@ -54,6 +95,7 @@ export default function Queue() {
 
     return () => {
       supabase.removeChannel(channel);
+      clearInterval(queueMonitor);
       window.removeEventListener('beforeunload', handleBeforeUnload);
       // Also cleanup queue when component unmounts  
       supabase

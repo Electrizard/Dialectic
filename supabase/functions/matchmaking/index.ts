@@ -72,7 +72,7 @@ serve(async (req) => {
 
     console.log(`Matching ${player1.user_id} vs ${player2.user_id}`);
 
-    // Create debate
+    // Create debate first
     const { data: debate, error: debateError } = await supabaseClient
       .from('debates')
       .insert({
@@ -91,7 +91,9 @@ serve(async (req) => {
       throw debateError;
     }
 
-    // Remove players from queue
+    console.log(`Created debate ${debate.id} successfully`);
+
+    // Only remove from queue AFTER successful debate creation
     const { error: removeError } = await supabaseClient
       .from('matchmaking_queue')
       .delete()
@@ -99,7 +101,9 @@ serve(async (req) => {
 
     if (removeError) {
       console.error('Error removing from queue:', removeError);
-      throw removeError;
+      // Don't throw here - debate is already created, let's continue
+    } else {
+      console.log('Successfully removed players from queue');
     }
 
     // Update debate counts for today using SQL functions

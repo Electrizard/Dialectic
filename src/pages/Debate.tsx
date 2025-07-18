@@ -60,6 +60,9 @@ export default function Debate() {
     }
 
     fetchDebateData();
+
+    // Store debate ID in sessionStorage for reconnection
+    sessionStorage.setItem('currentDebateId', debateId);
     
     // Real-time subscriptions
     const debatesChannel = supabase
@@ -80,6 +83,10 @@ export default function Debate() {
 
     return () => {
       supabase.removeChannel(debatesChannel);
+      // Clear debate ID when leaving
+      if (debate?.status === 'finished' || debate?.status === 'forfeited') {
+        sessionStorage.removeItem('currentDebateId');
+      }
     };
   }, [user, debateId, navigate]);
 
@@ -142,14 +149,14 @@ export default function Debate() {
   };
 
   const handleTimeUp = useCallback(async (playerId: string) => {
-    if (!debate) return;
+    if (!debate || debate.status !== 'active') return;
     
     console.log(`Time up for player ${playerId}`);
     
     try {
       const winnerId = playerId === debate.player1_id ? debate.player2_id : debate.player1_id;
       
-      // End debate due to timeout
+      // End debate due to timeout - don't show "Tie" prematurely
       const { error } = await supabase
         .from('debates')
         .update({
@@ -161,14 +168,17 @@ export default function Debate() {
         
       if (error) throw error;
       
-      // Trigger AI judging
+      // Clear current debate from storage
+      sessionStorage.removeItem('currentDebateId');
+      
+      // Trigger AI judging immediately
       await supabase.functions.invoke('ai-judge', {
         body: { debate_id: debate.id }
       });
       
       toast({
         title: "Time's up!",
-        description: "The debate has ended due to timeout. AI is now judging...",
+        description: "The debate has ended due to timeout. AI is judging...",
         variant: "default",
       });
       
@@ -449,16 +459,41 @@ export default function Debate() {
   const myTimeRemaining = debate.player1_id === user.id ? timerData.player1Time : timerData.player2Time;
   const opponentTimeRemaining = debate.player1_id === user.id ? timerData.player2Time : timerData.player1Time;
 
+  // Calculate Elo changes for display
+  const getEloChange = () => {
+    // Simple Elo calculation estimate (actual calculation is done server-side)
+    const myElo = myProfile?.elo_rating || 1200;
+    const opponentElo = opponent?.elo_rating || 1200;
+    const expectedScore = 1 / (1 + Math.pow(10, (opponentElo - myElo) / 400));
+    const kFactor = 32;
+    
+    if (debate.winner_id === user.id) {
+      return Math.round(kFactor * (1 - expectedScore));
+    } else if (debate.winner_id && debate.winner_id !== user.id) {
+      return -Math.round(kFactor * expectedScore);
+    }
+    return 0; // Tie
+  };
+
   // Show result if debate is finished
   if (debate.status === 'finished' || debate.status === 'forfeited') {
     let resultMessage = "Debate Completed";
     let resultIcon = null;
+    const eloChange = getEloChange();
     
-    if (debate.winner_id === user.id) {
-      resultMessage = "🎉 You Won!";
+    if (debate.status === 'forfeited') {
+      if (debate.winner_id === user.id) {
+        resultMessage = `🎉 ${opponent?.username || 'Your opponent'} forfeited!`;
+        resultIcon = <CheckCircle className="h-8 w-8 text-green-500" />;
+      } else {
+        resultMessage = "You forfeited the debate";
+        resultIcon = <XCircle className="h-8 w-8 text-red-500" />;
+      }
+    } else if (debate.winner_id === user.id) {
+      resultMessage = `🎉 ${myProfile?.username || 'You'} wins the debate!`;
       resultIcon = <CheckCircle className="h-8 w-8 text-green-500" />;
     } else if (debate.winner_id && debate.winner_id !== user.id) {
-      resultMessage = "You Lost";
+      resultMessage = `${opponent?.username || 'Your opponent'} wins the debate`;
       resultIcon = <XCircle className="h-8 w-8 text-red-500" />;
     } else {
       resultMessage = "It's a Tie!";
@@ -473,7 +508,17 @@ export default function Debate() {
               {resultIcon}
             </div>
             <h2 className="text-2xl font-bold mb-4">{resultMessage}</h2>
-            {debate.ai_judgment && (
+            
+            {/* Elo Change Display */}
+            {eloChange !== 0 && (
+              <div className="mb-4">
+                <span className={`text-lg font-semibold ${eloChange > 0 ? 'text-green-500' : 'text-red-500'}`}>
+                  {eloChange > 0 ? '+' : ''}{eloChange} Elo
+                </span>
+              </div>
+            )}
+            
+            {debate.ai_judgment && debate.status !== 'forfeited' && (
               <div className="text-left space-y-2 mb-6">
                 <h3 className="font-semibold">AI Analysis:</h3>
                 <div className="text-sm text-muted-foreground">
@@ -485,6 +530,14 @@ export default function Debate() {
                       return 'Analysis completed.';
                     }
                   })()}
+                </div>
+              </div>
+            )}
+            
+            {debate.status === 'forfeited' && debate.winner_id === user.id && (
+              <div className="text-left space-y-2 mb-6">
+                <div className="text-sm text-muted-foreground">
+                  Your opponent forfeited the debate.
                 </div>
               </div>
             )}
