@@ -88,10 +88,10 @@ Format your response as JSON with this structure:
 {
   "winner": "Player 1" | "Player 2" | "Tie",
   "winner_id": "user_id_of_winner" | null,
+  "reasoning": "Brief explanation in 1-3 sentences why this participant won or why it's a tie",
   "analysis": {
     "player1_analysis": "detailed analysis",
-    "player2_analysis": "detailed analysis",
-    "reasoning": "why this participant won or why it's a tie"
+    "player2_analysis": "detailed analysis"
   },
   "scores": {
     "player1": {
@@ -125,11 +125,11 @@ ${transcript}`;
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-4o-mini',
+        model: 'gpt-3.5-turbo',
         messages: [
           {
             role: 'system',
-            content: 'You are an expert debate judge with years of experience evaluating formal debates. Be fair, thorough, and objective in your analysis.'
+            content: 'You are an expert debate judge. Respond ONLY with valid JSON in the exact format requested. No markdown formatting, no code blocks, just the JSON object.'
           },
           {
             role: 'user',
@@ -145,7 +145,16 @@ ${transcript}`;
     }
 
     const aiResponse = await response.json();
-    const judgment = JSON.parse(aiResponse.choices[0].message.content);
+    let content = aiResponse.choices[0].message.content.trim();
+    
+    // Remove markdown code blocks if present
+    if (content.startsWith('```json')) {
+      content = content.replace(/```json\n?/, '').replace(/\n?```$/, '');
+    } else if (content.startsWith('```')) {
+      content = content.replace(/```\n?/, '').replace(/\n?```$/, '');
+    }
+    
+    const judgment = JSON.parse(content);
 
     console.log('AI Judgment:', judgment);
 
