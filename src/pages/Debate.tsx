@@ -18,6 +18,7 @@ interface Debate {
   current_turn: string;
   player1_time_remaining: number;
   player2_time_remaining: number;
+  turn_started_at: string | null;
   status: string;
   tie_requested_by: string | null;
   end_requested_by: string | null;
@@ -194,6 +195,7 @@ export default function Debate() {
     currentTurn: debate?.current_turn || '',
     player1TimeRemaining: debate?.player1_time_remaining || 300,
     player2TimeRemaining: debate?.player2_time_remaining || 300,
+    turnStartedAt: debate?.turn_started_at || null,
     status: debate?.status || '',
     userId: user?.id || '',
     onTimeUp: handleTimeUp
@@ -237,14 +239,17 @@ export default function Debate() {
 
       if (error) throw error;
 
-      // Update debate turn
+      // Update debate turn with server timestamp
       const nextPlayer = debate.current_turn === debate.player1_id 
         ? debate.player2_id 
         : debate.player1_id;
         
       const { error: updateError } = await supabase
         .from('debates')
-        .update({ current_turn: nextPlayer })
+        .update({ 
+          current_turn: nextPlayer,
+          turn_started_at: new Date().toISOString()
+        })
         .eq('id', debate.id);
 
       if (updateError) throw updateError;
@@ -518,6 +523,14 @@ export default function Debate() {
               </div>
             )}
             
+            {/* Show loading while waiting for AI judgment */}
+            {!debate.ai_judgment && debate.status !== 'forfeited' && (
+              <div className="text-center mb-6">
+                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-accent mx-auto mb-2"></div>
+                <div className="text-sm text-muted-foreground">Judging debate...</div>
+              </div>
+            )}
+            
             {debate.ai_judgment && debate.status !== 'forfeited' && (
               <div className="text-left space-y-2 mb-6">
                 <h3 className="font-semibold">AI Analysis:</h3>
@@ -525,7 +538,19 @@ export default function Debate() {
                   {(() => {
                     try {
                       const judgment = JSON.parse(debate.ai_judgment);
-                      return judgment.reasoning || judgment.analysis?.reasoning || 'Analysis completed.';
+                      let reasoning = judgment.reasoning || judgment.analysis?.reasoning || 'Analysis completed.';
+                      
+                      // Replace Player 1/2 with actual usernames
+                      if (myProfile && opponent) {
+                        const player1Profile = debate.player1_id === user.id ? myProfile : opponent;
+                        const player2Profile = debate.player1_id === user.id ? opponent : myProfile;
+                        
+                        reasoning = reasoning
+                          .replace(/Player 1/g, player1Profile.username)
+                          .replace(/Player 2/g, player2Profile.username);
+                      }
+                      
+                      return reasoning;
                     } catch {
                       return 'Analysis completed.';
                     }

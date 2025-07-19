@@ -73,6 +73,7 @@ export type Database = {
           status: string
           tie_requested_by: string | null
           topic: string
+          turn_started_at: string | null
           updated_at: string
           winner_id: string | null
         }
@@ -92,6 +93,7 @@ export type Database = {
           status?: string
           tie_requested_by?: string | null
           topic: string
+          turn_started_at?: string | null
           updated_at?: string
           winner_id?: string | null
         }
@@ -111,6 +113,7 @@ export type Database = {
           status?: string
           tie_requested_by?: string | null
           topic?: string
+          turn_started_at?: string | null
           updated_at?: string
           winner_id?: string | null
         }
