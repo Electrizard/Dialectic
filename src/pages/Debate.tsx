@@ -239,17 +239,35 @@ export default function Debate() {
 
       if (error) throw error;
 
-      // Update debate turn with server timestamp
+      // Calculate time used by current player
+      const turnStartTime = debate.turn_started_at ? new Date(debate.turn_started_at).getTime() : Date.now();
+      const timeUsed = Math.floor((Date.now() - turnStartTime) / 1000);
+      
+      // Update remaining time for current player
+      const isPlayer1 = debate.current_turn === debate.player1_id;
+      const currentPlayerTimeRemaining = isPlayer1 ? debate.player1_time_remaining : debate.player2_time_remaining;
+      const newTimeRemaining = Math.max(0, currentPlayerTimeRemaining - timeUsed);
+      
+      // Switch turns and update times
       const nextPlayer = debate.current_turn === debate.player1_id 
         ? debate.player2_id 
         : debate.player1_id;
         
+      const updateData: any = { 
+        current_turn: nextPlayer,
+        turn_started_at: new Date().toISOString()
+      };
+      
+      // Update the current player's remaining time
+      if (isPlayer1) {
+        updateData.player1_time_remaining = newTimeRemaining;
+      } else {
+        updateData.player2_time_remaining = newTimeRemaining;
+      }
+        
       const { error: updateError } = await supabase
         .from('debates')
-        .update({ 
-          current_turn: nextPlayer,
-          turn_started_at: new Date().toISOString()
-        })
+        .update(updateData)
         .eq('id', debate.id);
 
       if (updateError) throw updateError;
@@ -525,14 +543,6 @@ export default function Debate() {
                 <span className={`text-lg font-semibold ${eloChange > 0 ? 'text-green-500' : 'text-red-500'}`}>
                   {eloChange > 0 ? '+' : ''}{eloChange} Elo
                 </span>
-              </div>
-            )}
-            
-            {/* Show loading while waiting for AI judgment */}
-            {!debate.ai_judgment && debate.status !== 'forfeited' && (
-              <div className="text-center mb-6">
-                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-accent mx-auto mb-2"></div>
-                <div className="text-sm text-muted-foreground">Judging debate...</div>
               </div>
             )}
             
