@@ -500,9 +500,14 @@ export default function Debate() {
     } else if (debate.winner_id && debate.winner_id !== user.id) {
       resultMessage = `${opponent?.username || 'Your opponent'} wins the debate`;
       resultIcon = <XCircle className="h-8 w-8 text-red-500" />;
-    } else {
+    } else if (debate.winner_id === null && debate.ai_judgment) {
+      // Only show tie if explicitly judged as tie
       resultMessage = "It's a Tie!";
       resultIcon = <Handshake className="h-8 w-8 text-yellow-500" />;
+    } else {
+      // Still waiting for judgment
+      resultMessage = "Judging debate...";
+      resultIcon = <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent"></div>;
     }
 
     return (

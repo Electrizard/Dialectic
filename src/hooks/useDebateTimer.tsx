@@ -91,13 +91,8 @@ export const useDebateTimer = ({
     return () => clearInterval(interval);
   }, [status, calculateCurrentTime, currentTurn, player1Id, player2Id, localP1Time, localP2Time, onTimeUp]);
 
-  // Sync with server every 5 seconds
-  useEffect(() => {
-    if (status !== 'active') return;
-
-    const syncInterval = setInterval(updateServerTimer, 5000);
-    return () => clearInterval(syncInterval);
-  }, [updateServerTimer, status]);
+  // Remove server sync during active turns to prevent timer skipping
+  // The server time is updated only when turns change, not continuously
 
   // Update local times when props change
   useEffect(() => {
