@@ -8,6 +8,7 @@ import Index from "./pages/Index";
 import Dashboard from "./pages/Dashboard";
 import Queue from "./pages/Queue";
 import Debate from "./pages/Debate";
+import Judgment from "./pages/Judgment";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -24,6 +25,7 @@ const App = () => (
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/queue" element={<Queue />} />
             <Route path="/debate/:debateId" element={<Debate />} />
+            <Route path="/judgment/:debateId" element={<Judgment />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

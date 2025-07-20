@@ -602,6 +602,17 @@ export default function Debate() {
                 </div>
               </div>
             )}
+            
+            {debate.ai_judgment && debate.status !== 'forfeited' && (
+              <Button 
+                onClick={() => navigate(`/judgment/${debate.id}`)} 
+                variant="outline" 
+                className="w-full mb-4"
+              >
+                View Full Judgment
+              </Button>
+            )}
+            
             <Button onClick={() => navigate('/dashboard')} className="w-full">
               Return to Dashboard
             </Button>
