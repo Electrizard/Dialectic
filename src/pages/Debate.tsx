@@ -91,6 +91,26 @@ export default function Debate() {
     };
   }, [user, debateId, navigate]);
 
+  // Auto-start timer after 15 seconds when debate becomes active
+  useEffect(() => {
+    if (!debate || debate.status !== 'active' || debate.turn_started_at) return;
+    
+    const timer = setTimeout(async () => {
+      try {
+        const { error } = await supabase
+          .from('debates')
+          .update({ turn_started_at: new Date().toISOString() })
+          .eq('id', debate.id);
+        
+        if (error) throw error;
+      } catch (error) {
+        console.error('Error starting timer:', error);
+      }
+    }, 15000); // 15 seconds
+
+    return () => clearTimeout(timer);
+  }, [debate?.status, debate?.turn_started_at, debate?.id]);
+
   const fetchDebateData = async () => {
     if (!debateId) return;
     
@@ -255,7 +275,8 @@ export default function Debate() {
         
       const updateData: any = { 
         current_turn: nextPlayer,
-        turn_started_at: new Date().toISOString()
+        turn_started_at: new Date().toISOString(),
+        end_requested_by: null // Clear any pending end requests when a message is sent
       };
       
       // Update the current player's remaining time

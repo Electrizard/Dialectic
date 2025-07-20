@@ -31,7 +31,13 @@ export const useDebateTimer = ({
 
   // Calculate current time remaining based on server turn start time
   const calculateCurrentTime = useCallback(() => {
-    if (!turnStartedAt || status !== 'active') {
+    if (status !== 'active') {
+      return { p1Time: player1TimeRemaining, p2Time: player2TimeRemaining };
+    }
+
+    // If no turn_started_at is set, start the timer automatically after 15 seconds from now
+    if (!turnStartedAt) {
+      // For waiting debates, don't count down yet
       return { p1Time: player1TimeRemaining, p2Time: player2TimeRemaining };
     }
 

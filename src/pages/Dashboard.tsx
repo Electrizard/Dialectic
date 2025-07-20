@@ -39,6 +39,10 @@ export default function Dashboard() {
     if (!user) return;
     
     try {
+      // Check and reset daily debates if needed
+      const { data: currentDebatesToday } = await supabase
+        .rpc('check_and_reset_daily_debates', { user_id_param: user.id });
+
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
@@ -46,6 +50,12 @@ export default function Dashboard() {
         .single();
       
       if (error) throw error;
+      
+      // Update debates_today with the potentially reset value
+      if (currentDebatesToday !== null) {
+        data.debates_today = currentDebatesToday;
+      }
+      
       setProfile(data);
     } catch (error) {
       console.error('Error fetching profile:', error);

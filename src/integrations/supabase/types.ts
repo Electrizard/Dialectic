@@ -198,6 +198,7 @@ export type Database = {
           elo_rating: number
           id: string
           is_premium: boolean
+          last_debate_played_at: string | null
           losses: number
           ties: number
           total_debates: number
@@ -212,6 +213,7 @@ export type Database = {
           elo_rating?: number
           id?: string
           is_premium?: boolean
+          last_debate_played_at?: string | null
           losses?: number
           ties?: number
           total_debates?: number
@@ -226,6 +228,7 @@ export type Database = {
           elo_rating?: number
           id?: string
           is_premium?: boolean
+          last_debate_played_at?: string | null
           losses?: number
           ties?: number
           total_debates?: number
@@ -241,6 +244,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_and_reset_daily_debates: {
+        Args: { user_id_param: string }
+        Returns: number
+      }
       increment_debate_counts: {
         Args: { user_ids: string[] }
         Returns: undefined
