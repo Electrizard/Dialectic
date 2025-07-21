@@ -223,7 +223,19 @@ export default function Judgment() {
           <p className="text-muted-foreground">{debate.topic}</p>
         </div>
 
-        {/* Winner Section */}
+        {/* Main Judgment Summary */}
+        {winnerProfile && (
+          <Card className="mb-8">
+            <CardContent className="pt-6">
+              <p className="text-lg text-foreground leading-relaxed text-center">
+                <strong>{winnerProfile.username}</strong> won because they provided a more compelling case, 
+                responding clearly to their opponent's points and demonstrating stronger logical reasoning throughout the debate.
+              </p>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Detailed Winner Analysis with Integrated Quotes */}
         {winnerProfile && (
           <Card className="mb-8">
             <CardHeader>
@@ -233,20 +245,36 @@ export default function Judgment() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <div className="space-y-6">
                 <p className="text-foreground leading-relaxed">
                   {formatJudgmentText(judgment.reasoning)}
                 </p>
-                {judgment.analysis?.player1_analysis && judgment.analysis?.player2_analysis && (
-                  <div className="bg-muted/50 p-4 rounded-lg">
-                    <h4 className="font-semibold mb-2">Key Strengths:</h4>
-                    <p className="text-sm text-muted-foreground">
-                      {formatJudgmentText(
-                        typeof judgment.analysis[debate.winner_id === debate.player1_id ? 'player1_analysis' : 'player2_analysis'] === 'string'
-                          ? judgment.analysis[debate.winner_id === debate.player1_id ? 'player1_analysis' : 'player2_analysis']
-                          : JSON.stringify(judgment.analysis[debate.winner_id === debate.player1_id ? 'player1_analysis' : 'player2_analysis'])
-                      )}
-                    </p>
+                
+                {/* Integrated Quotes */}
+                {selectedQuotes.length > 0 && (
+                  <div className="space-y-4">
+                    {selectedQuotes.slice(0, 2).map((quote, index) => {
+                      const sender = profiles[quote.user_id];
+                      const isWinnerQuote = quote.user_id === debate.winner_id;
+                      return (
+                        <div key={quote.id} className="border-l-4 border-accent/30 pl-4 bg-muted/30 p-4 rounded-r-lg">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Badge variant={isWinnerQuote ? "default" : "outline"} className="text-xs">
+                              💬 {sender?.username} - Turn {quote.turn_number}
+                            </Badge>
+                          </div>
+                          <blockquote className="text-sm italic text-foreground/90 leading-relaxed">
+                            "{quote.message}"
+                          </blockquote>
+                          <p className="text-xs text-muted-foreground mt-2">
+                            {index === 0 && isWinnerQuote && "This demonstrates strong opening arguments and clear engagement with the topic."}
+                            {index === 0 && !isWinnerQuote && "In contrast, this response lacked the depth and clarity needed to counter the winner's points."}
+                            {index === 1 && isWinnerQuote && "This shows effective rebuttal skills and logical reasoning."}
+                            {index === 1 && !isWinnerQuote && "This illustrates the gaps in argumentation that ultimately weakened their position."}
+                          </p>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -264,15 +292,13 @@ export default function Judgment() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="bg-muted/50 p-4 rounded-lg">
-                <p className="text-sm text-muted-foreground">
-                  {formatJudgmentText(
-                    typeof judgment.analysis[debate.winner_id === debate.player1_id ? 'player2_analysis' : 'player1_analysis'] === 'string'
-                      ? judgment.analysis[debate.winner_id === debate.player1_id ? 'player2_analysis' : 'player1_analysis']
-                      : JSON.stringify(judgment.analysis[debate.winner_id === debate.player1_id ? 'player2_analysis' : 'player1_analysis'])
-                  )}
-                </p>
-              </div>
+              <p className="text-foreground leading-relaxed">
+                {formatJudgmentText(
+                  typeof judgment.analysis[debate.winner_id === debate.player1_id ? 'player2_analysis' : 'player1_analysis'] === 'string'
+                    ? judgment.analysis[debate.winner_id === debate.player1_id ? 'player2_analysis' : 'player1_analysis']
+                    : JSON.stringify(judgment.analysis[debate.winner_id === debate.player1_id ? 'player2_analysis' : 'player1_analysis'])
+                )}
+              </p>
             </CardContent>
           </Card>
         )}
@@ -290,38 +316,6 @@ export default function Judgment() {
               <p className="text-foreground leading-relaxed">
                 {formatJudgmentText(judgment.reasoning)}
               </p>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Quoted Examples */}
-        {selectedQuotes.length > 0 && (
-          <Card className="mb-8">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <MessageSquare className="h-5 w-5 text-accent" />
-                Quoted Examples from the Debate
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {selectedQuotes.map((quote, index) => {
-                const sender = profiles[quote.user_id];
-                return (
-                  <div key={quote.id} className="border-l-4 border-accent/30 pl-4">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Badge variant="outline" className="text-xs">
-                        {sender?.username} - Turn {quote.turn_number}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground">
-                        {(quote as any).context}
-                      </span>
-                    </div>
-                    <blockquote className="text-sm italic text-foreground/90 leading-relaxed">
-                      "{quote.message}"
-                    </blockquote>
-                  </div>
-                );
-              })}
             </CardContent>
           </Card>
         )}
