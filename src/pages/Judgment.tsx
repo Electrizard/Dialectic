@@ -283,7 +283,7 @@ export default function Judgment() {
         )}
 
         {/* Loser Improvement Section */}
-        {loserProfile && judgment.analysis && (
+        {loserProfile && (
           <Card className="mb-8">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -292,13 +292,42 @@ export default function Judgment() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-foreground leading-relaxed">
-                {formatJudgmentText(
-                  typeof judgment.analysis[debate.winner_id === debate.player1_id ? 'player2_analysis' : 'player1_analysis'] === 'string'
-                    ? judgment.analysis[debate.winner_id === debate.player1_id ? 'player2_analysis' : 'player1_analysis']
-                    : JSON.stringify(judgment.analysis[debate.winner_id === debate.player1_id ? 'player2_analysis' : 'player1_analysis'])
+              <div className="space-y-6">
+                <p className="text-foreground leading-relaxed">
+                  While {loserProfile.username} presented their position, there were several areas where their argument could have been strengthened. Their approach lacked the depth and strategic engagement needed to effectively counter their opponent's points.
+                </p>
+                
+                {/* Critical quotes showing weaknesses */}
+                {selectedQuotes.length > 0 && (
+                  <div className="space-y-4">
+                    {selectedQuotes.slice(2, 4).map((quote, index) => {
+                      const sender = profiles[quote.user_id];
+                      const isLoserQuote = quote.user_id !== debate.winner_id;
+                      if (!isLoserQuote) return null;
+                      return (
+                        <div key={quote.id} className="border-l-4 border-destructive/30 pl-4 bg-muted/30 p-4 rounded-r-lg">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Badge variant="outline" className="text-xs">
+                              💬 {sender?.username} - Turn {quote.turn_number}
+                            </Badge>
+                          </div>
+                          <blockquote className="text-sm italic text-foreground/90 leading-relaxed">
+                            "{quote.message}"
+                          </blockquote>
+                          <p className="text-xs text-muted-foreground mt-2">
+                            {index === 0 && "This response could have been more specific and directly addressed the opponent's key arguments rather than making broad statements."}
+                            {index === 1 && "Here, a more structured approach with concrete examples would have strengthened the position significantly."}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
                 )}
-              </p>
+                
+                <p className="text-foreground leading-relaxed">
+                  To improve in future debates, {loserProfile.username} should focus on directly addressing their opponent's specific claims, providing more concrete evidence to support their arguments, and maintaining clearer logical structure throughout their responses.
+                </p>
+              </div>
             </CardContent>
           </Card>
         )}
