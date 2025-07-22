@@ -36,7 +36,37 @@ interface AIJudgment {
   winner: string;
   winner_id: string | null;
   reasoning: string;
-  analysis: {
+  criteria_assessments?: {
+    player1: {
+      clarity: "High" | "Medium" | "Low";
+      relevance: "On-topic" | "Tangential" | "Off-topic";
+      coherence: "Logical" | "Incomplete" | "Contradictory";
+      responsiveness: "Engaged" | "Avoided" | "Ignored";
+      justification: "Well-supported" | "Partial" | "Unsupported";
+      logical_validity: "Valid" | "Questionable" | "Invalid";
+    };
+    player2: {
+      clarity: "High" | "Medium" | "Low";
+      relevance: "On-topic" | "Tangential" | "Off-topic";
+      coherence: "Logical" | "Incomplete" | "Contradictory";
+      responsiveness: "Engaged" | "Avoided" | "Ignored";
+      justification: "Well-supported" | "Partial" | "Unsupported";
+      logical_validity: "Valid" | "Questionable" | "Invalid";
+    };
+  };
+  detailed_analysis?: {
+    player1_strengths: string;
+    player1_weaknesses: string;
+    player2_strengths: string;
+    player2_weaknesses: string;
+    overall_assessment: string;
+  };
+  minimum_standards_met?: {
+    player1: boolean;
+    player2: boolean;
+  };
+  // Legacy format support
+  analysis?: {
     player1_analysis?: any;
     player2_analysis?: any;
   };
@@ -205,6 +235,18 @@ export default function Judgment() {
       .replace(/Player 2/g, player2Profile.username);
   };
 
+  // Get badge variant based on assessment value
+  const getAssessmentVariant = (assessment: string): "default" | "secondary" | "destructive" | "outline" => {
+    const positiveValues = ["High", "On-topic", "Logical", "Engaged", "Well-supported", "Valid"];
+    const neutralValues = ["Medium", "Tangential", "Incomplete", "Avoided", "Partial", "Questionable"];
+    const negativeValues = ["Low", "Off-topic", "Contradictory", "Ignored", "Unsupported", "Invalid"];
+
+    if (positiveValues.includes(assessment)) return "default";
+    if (neutralValues.includes(assessment)) return "secondary";
+    if (negativeValues.includes(assessment)) return "destructive";
+    return "outline";
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card">
@@ -247,7 +289,11 @@ export default function Judgment() {
             <CardContent>
               <div className="space-y-6">
                 <p className="text-foreground leading-relaxed">
-                  {formatJudgmentText(judgment.reasoning)}
+                  {judgment.detailed_analysis 
+                    ? (debate.winner_id === debate.player1_id 
+                       ? judgment.detailed_analysis.player1_strengths 
+                       : judgment.detailed_analysis.player2_strengths)
+                    : formatJudgmentText(judgment.reasoning)}
                 </p>
                 
                 {/* Integrated Quotes */}
@@ -294,7 +340,11 @@ export default function Judgment() {
             <CardContent>
               <div className="space-y-6">
                 <p className="text-foreground leading-relaxed">
-                  While {loserProfile.username} presented their position, there were several areas where their argument could have been strengthened. Their approach lacked the depth and strategic engagement needed to effectively counter their opponent's points.
+                  {judgment.detailed_analysis 
+                    ? (debate.winner_id === debate.player1_id 
+                       ? judgment.detailed_analysis.player2_weaknesses 
+                       : judgment.detailed_analysis.player1_weaknesses)
+                    : `While ${loserProfile.username} presented their position, there were several areas where their argument could have been strengthened. Their approach lacked the depth and strategic engagement needed to effectively counter their opponent's points.`}
                 </p>
                 
                 {/* Critical quotes showing weaknesses */}
@@ -349,8 +399,86 @@ export default function Judgment() {
           </Card>
         )}
 
-        {/* Scores Section */}
-        {judgment.scores && (
+        {/* Criteria Assessments */}
+        {judgment.criteria_assessments && (
+          <Card className="mb-8">
+            <CardHeader>
+              <CardTitle>Evaluation Criteria</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid md:grid-cols-2 gap-6">
+                {/* Player 1 Assessment */}
+                <div className="space-y-4">
+                  <h4 className="font-semibold text-lg">{player1Profile?.username}</h4>
+                  <div className="space-y-3">
+                    {Object.entries(judgment.criteria_assessments.player1).map(([criterion, assessment]) => (
+                      <div key={criterion} className="flex items-center justify-between">
+                        <span className="text-sm font-medium capitalize">
+                          {criterion.replace('_', ' ')}:
+                        </span>
+                        <Badge 
+                          variant={getAssessmentVariant(assessment)}
+                          className="text-xs"
+                        >
+                          {assessment}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                  {judgment.minimum_standards_met && (
+                    <div className="pt-2 border-t">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium">Minimum Standards:</span>
+                        <Badge 
+                          variant={judgment.minimum_standards_met.player1 ? "default" : "destructive"}
+                          className="text-xs"
+                        >
+                          {judgment.minimum_standards_met.player1 ? "Met" : "Not Met"}
+                        </Badge>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Player 2 Assessment */}
+                <div className="space-y-4">
+                  <h4 className="font-semibold text-lg">{player2Profile?.username}</h4>
+                  <div className="space-y-3">
+                    {Object.entries(judgment.criteria_assessments.player2).map(([criterion, assessment]) => (
+                      <div key={criterion} className="flex items-center justify-between">
+                        <span className="text-sm font-medium capitalize">
+                          {criterion.replace('_', ' ')}:
+                        </span>
+                        <Badge 
+                          variant={getAssessmentVariant(assessment)}
+                          className="text-xs"
+                        >
+                          {assessment}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                  {judgment.minimum_standards_met && (
+                    <div className="pt-2 border-t">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium">Minimum Standards:</span>
+                        <Badge 
+                          variant={judgment.minimum_standards_met.player2 ? "default" : "destructive"}
+                          className="text-xs"
+                        >
+                          {judgment.minimum_standards_met.player2 ? "Met" : "Not Met"}
+                        </Badge>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Legacy Scores Section */}
+        {judgment.scores && !judgment.criteria_assessments && (
           <Card className="mb-8">
             <CardHeader>
               <CardTitle>Detailed Scores</CardTitle>
