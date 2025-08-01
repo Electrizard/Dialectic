@@ -208,7 +208,7 @@ You must respond with this exact JSON structure:
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-4.1-2025-04-14',
+        model: 'gpt-3.5-turbo',
         messages: [
           {
             role: 'system',
