@@ -80,8 +80,8 @@ export default function Dashboard() {
     }
   };
 
-  const enterQueue = () => {
-    navigate('/queue');
+  const enterDebate = () => {
+    navigate('/debate-entry');
   };
 
   if (loading) {
@@ -174,11 +174,11 @@ export default function Dashboard() {
                       </p>
                     </div>
                     <Button 
-                      onClick={enterQueue}
+                      onClick={enterDebate}
                       disabled={!canDebateToday}
                       className="min-w-[120px]"
                     >
-                      {!canDebateToday ? `Limit Reached (${actualDebatesUsed}/5)` : 'Find Match'}
+                      {!canDebateToday ? `Limit Reached (${actualDebatesUsed}/5)` : 'Start Debate'}
                     </Button>
                   </div>
                 </div>

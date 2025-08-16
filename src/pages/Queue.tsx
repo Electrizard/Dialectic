@@ -1,16 +1,23 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, ArrowLeft } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Users, ArrowLeft, Clock } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
 export default function Queue() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [inQueue, setInQueue] = useState(false);
   const [loading, setLoading] = useState(false);
+  
+  // Get queue parameters from URL
+  const queueType = searchParams.get('type') || 'quick_play';
+  const selectedTopic = searchParams.get('topic');
+  const selectedSide = searchParams.get('side');
 
   useEffect(() => {
     if (!user) {
@@ -119,12 +126,15 @@ export default function Queue() {
 
       if (!profile) throw new Error('Profile not found');
 
-      // Add to queue
+      // Add to queue with topic and side preferences
       const { error } = await supabase
         .from('matchmaking_queue')
         .insert({
           user_id: user.id,
-          elo_rating: profile.elo_rating
+          elo_rating: profile.elo_rating,
+          topic: selectedTopic,
+          side: selectedSide as 'agree' | 'disagree' | 'random' | null,
+          queue_type: queueType as 'quick_play' | 'choose_topic'
         });
 
       if (error) throw error;
@@ -161,11 +171,13 @@ export default function Queue() {
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card">
         <div className="container mx-auto px-4 py-4 flex items-center gap-4">
-          <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
+          <Button variant="ghost" size="sm" onClick={() => navigate(queueType === 'choose_topic' ? '/topic-selection' : '/debate-entry')}>
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back
           </Button>
-          <h1 className="text-2xl font-bold text-accent">Matchmaking</h1>
+          <h1 className="text-2xl font-bold text-accent">
+            {queueType === 'choose_topic' ? 'Topic Match' : 'Quick Play'}
+          </h1>
         </div>
       </header>
 
@@ -179,10 +191,26 @@ export default function Queue() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
+              {selectedTopic && queueType === 'choose_topic' && (
+                <div className="bg-muted/50 p-4 rounded-lg space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline">Topic</Badge>
+                    <span className="text-sm font-medium">{selectedTopic}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline">Position</Badge>
+                    <span className="text-sm capitalize">{selectedSide}</span>
+                  </div>
+                </div>
+              )}
+              
               {!inQueue ? (
                 <div className="text-center space-y-4">
                   <p className="text-muted-foreground">
-                    Ready to enter the debate arena? You'll be matched with a player of similar skill level.
+                    {queueType === 'choose_topic' 
+                      ? `Looking for an opponent to debate the opposite side of "${selectedTopic}"`
+                      : 'Ready to enter the debate arena? You\'ll be matched with a player of similar skill level on any topic.'
+                    }
                   </p>
                   <Button 
                     onClick={joinQueue} 
@@ -201,8 +229,17 @@ export default function Queue() {
                   <div>
                     <h3 className="font-semibold text-lg">Finding an opponent...</h3>
                     <p className="text-muted-foreground text-sm">
-                      This usually takes less than a minute
+                      {queueType === 'choose_topic' 
+                        ? 'Looking for someone to argue the opposite position'
+                        : 'This usually takes less than a minute'
+                      }
                     </p>
+                    <div className="flex items-center justify-center gap-2 mt-2">
+                      <Clock className="w-4 h-4 text-muted-foreground" />
+                      <span className="text-xs text-muted-foreground">
+                        {queueType === 'choose_topic' ? 'Topic-based matching' : 'Quick match'}
+                      </span>
+                    </div>
                   </div>
                   <Button 
                     onClick={leaveQueue} 

@@ -7,7 +7,7 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instanciate createClient with right options
+  // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "12.2.3 (519615d)"
@@ -167,18 +167,27 @@ export type Database = {
           created_at: string
           elo_rating: number
           id: string
+          queue_type: string | null
+          side: string | null
+          topic: string | null
           user_id: string
         }
         Insert: {
           created_at?: string
           elo_rating: number
           id?: string
+          queue_type?: string | null
+          side?: string | null
+          topic?: string | null
           user_id: string
         }
         Update: {
           created_at?: string
           elo_rating?: number
           id?: string
+          queue_type?: string | null
+          side?: string | null
+          topic?: string | null
           user_id?: string
         }
         Relationships: [
@@ -257,7 +266,7 @@ export type Database = {
         Returns: undefined
       }
       update_elo_ratings: {
-        Args: { winner_id: string; loser_id: string; is_tie?: boolean }
+        Args: { is_tie?: boolean; loser_id: string; winner_id: string }
         Returns: undefined
       }
     }

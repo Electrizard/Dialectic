@@ -25,6 +25,9 @@ interface QueueEntry {
   user_id: string;
   elo_rating: number;
   created_at: string;
+  topic?: string;
+  side?: 'agree' | 'disagree' | 'random';
+  queue_type: 'quick_play' | 'choose_topic';
 }
 
 serve(async (req) => {
@@ -60,15 +63,86 @@ serve(async (req) => {
       );
     }
 
-    // Simple matchmaking: pair first two players in queue
-    const player1 = queueEntries[0];
-    const player2 = queueEntries[1];
+    // Enhanced matchmaking logic
+    let player1: QueueEntry | null = null;
+    let player2: QueueEntry | null = null;
+    let selectedTopic: string;
+    let firstPlayer: string;
 
-    // Select random topic
-    const topic = DEBATE_TOPICS[Math.floor(Math.random() * DEBATE_TOPICS.length)];
+    // Try to match topic-specific players first
+    const topicPlayers = queueEntries.filter(p => p.queue_type === 'choose_topic');
+    const quickPlayPlayers = queueEntries.filter(p => p.queue_type === 'quick_play');
 
-    // Randomly decide who starts
-    const firstPlayer = Math.random() < 0.5 ? player1.user_id : player2.user_id;
+    // Priority 1: Match topic players with opposite sides or random
+    for (const topicPlayer of topicPlayers) {
+      const opposingPlayer = topicPlayers.find(p => 
+        p.id !== topicPlayer.id && 
+        p.topic === topicPlayer.topic && 
+        (
+          (topicPlayer.side === 'agree' && (p.side === 'disagree' || p.side === 'random')) ||
+          (topicPlayer.side === 'disagree' && (p.side === 'agree' || p.side === 'random')) ||
+          (topicPlayer.side === 'random' && (p.side === 'agree' || p.side === 'disagree' || p.side === 'random'))
+        )
+      );
+
+      if (opposingPlayer) {
+        player1 = topicPlayer;
+        player2 = opposingPlayer;
+        selectedTopic = topicPlayer.topic!;
+        
+        // Assign final sides
+        if (topicPlayer.side === 'random' && opposingPlayer.side === 'random') {
+          firstPlayer = Math.random() < 0.5 ? player1.user_id : player2.user_id;
+        } else if (topicPlayer.side === 'random') {
+          firstPlayer = opposingPlayer.side === 'agree' ? player1.user_id : player2.user_id;
+        } else if (opposingPlayer.side === 'random') {
+          firstPlayer = topicPlayer.side === 'agree' ? player1.user_id : player2.user_id;
+        } else {
+          firstPlayer = topicPlayer.side === 'agree' ? player1.user_id : player2.user_id;
+        }
+        break;
+      }
+    }
+
+    // Priority 2: Match quick play with topic players (assign quick play to opposite side)
+    if (!player1 && quickPlayPlayers.length > 0 && topicPlayers.length > 0) {
+      const quickPlayer = quickPlayPlayers[0];
+      const topicPlayer = topicPlayers[0];
+      
+      player1 = topicPlayer;
+      player2 = quickPlayer;
+      selectedTopic = topicPlayer.topic!;
+      
+      if (topicPlayer.side === 'random') {
+        firstPlayer = Math.random() < 0.5 ? player1.user_id : player2.user_id;
+      } else {
+        // Assign quick play player to opposite side
+        firstPlayer = topicPlayer.side === 'agree' ? player2.user_id : player1.user_id;
+      }
+    }
+
+    // Priority 3: Match two quick play players with random topic
+    if (!player1 && quickPlayPlayers.length >= 2) {
+      player1 = quickPlayPlayers[0];
+      player2 = quickPlayPlayers[1];
+      selectedTopic = DEBATE_TOPICS[Math.floor(Math.random() * DEBATE_TOPICS.length)];
+      firstPlayer = Math.random() < 0.5 ? player1.user_id : player2.user_id;
+    }
+
+    // Priority 4: Match any two players as fallback
+    if (!player1 && queueEntries.length >= 2) {
+      player1 = queueEntries[0];
+      player2 = queueEntries[1];
+      selectedTopic = player1.topic || DEBATE_TOPICS[Math.floor(Math.random() * DEBATE_TOPICS.length)];
+      firstPlayer = Math.random() < 0.5 ? player1.user_id : player2.user_id;
+    }
+
+    if (!player1 || !player2) {
+      return new Response(
+        JSON.stringify({ message: 'Not enough players in queue for matching' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
     console.log(`Matching ${player1.user_id} vs ${player2.user_id}`);
 
@@ -76,7 +150,7 @@ serve(async (req) => {
     const { data: debate, error: debateError } = await supabaseClient
       .from('debates')
       .insert({
-        topic: topic,
+        topic: selectedTopic,
         player1_id: player1.user_id,
         player2_id: player2.user_id,
         current_turn: firstPlayer,
