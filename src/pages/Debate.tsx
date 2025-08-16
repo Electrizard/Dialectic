@@ -643,7 +643,12 @@ export default function Debate() {
             <CardContent className="p-4">
               <div className="flex justify-between items-center">
                 <div>
-                  <h3 className="font-semibold">{myProfile?.username}</h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-semibold">{myProfile?.username}</h3>
+                    <Badge variant="outline" className="text-xs">
+                      {debate.player1_id === user.id ? 'Agree' : 'Disagree'}
+                    </Badge>
+                  </div>
                   <p className="text-sm text-muted-foreground">Elo: {myProfile?.elo_rating}</p>
                 </div>
                 <div className="text-right">
@@ -662,7 +667,12 @@ export default function Debate() {
             <CardContent className="p-4">
               <div className="flex justify-between items-center">
                 <div>
-                  <h3 className="font-semibold">{opponent?.username}</h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-semibold">{opponent?.username}</h3>
+                    <Badge variant="outline" className="text-xs">
+                      {debate.player1_id === user.id ? 'Disagree' : 'Agree'}
+                    </Badge>
+                  </div>
                   <p className="text-sm text-muted-foreground">Elo: {opponent?.elo_rating}</p>
                 </div>
                 <div className="text-right">
