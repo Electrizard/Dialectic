@@ -26,7 +26,7 @@ interface QueueEntry {
   elo_rating: number;
   created_at: string;
   topic?: string;
-  side?: 'agree' | 'disagree' | 'random';
+  side?: 'affirm' | 'negate' | 'random';
   queue_type: 'quick_play' | 'choose_topic';
 }
 
@@ -79,9 +79,9 @@ serve(async (req) => {
         p.id !== topicPlayer.id && 
         p.topic === topicPlayer.topic && 
         (
-          (topicPlayer.side === 'agree' && (p.side === 'disagree' || p.side === 'random')) ||
-          (topicPlayer.side === 'disagree' && (p.side === 'agree' || p.side === 'random')) ||
-          (topicPlayer.side === 'random' && (p.side === 'agree' || p.side === 'disagree' || p.side === 'random'))
+          (topicPlayer.side === 'affirm' && (p.side === 'negate' || p.side === 'random')) ||
+          (topicPlayer.side === 'negate' && (p.side === 'affirm' || p.side === 'random')) ||
+          (topicPlayer.side === 'random' && (p.side === 'affirm' || p.side === 'negate' || p.side === 'random'))
         )
       );
 
@@ -94,11 +94,11 @@ serve(async (req) => {
         if (topicPlayer.side === 'random' && opposingPlayer.side === 'random') {
           firstPlayer = Math.random() < 0.5 ? player1.user_id : player2.user_id;
         } else if (topicPlayer.side === 'random') {
-          firstPlayer = opposingPlayer.side === 'agree' ? player1.user_id : player2.user_id;
+          firstPlayer = opposingPlayer.side === 'affirm' ? player1.user_id : player2.user_id;
         } else if (opposingPlayer.side === 'random') {
-          firstPlayer = topicPlayer.side === 'agree' ? player1.user_id : player2.user_id;
+          firstPlayer = topicPlayer.side === 'affirm' ? player1.user_id : player2.user_id;
         } else {
-          firstPlayer = topicPlayer.side === 'agree' ? player1.user_id : player2.user_id;
+          firstPlayer = topicPlayer.side === 'affirm' ? player1.user_id : player2.user_id;
         }
         break;
       }
@@ -117,7 +117,7 @@ serve(async (req) => {
         firstPlayer = Math.random() < 0.5 ? player1.user_id : player2.user_id;
       } else {
         // Assign quick play player to opposite side
-        firstPlayer = topicPlayer.side === 'agree' ? player2.user_id : player1.user_id;
+        firstPlayer = topicPlayer.side === 'affirm' ? player2.user_id : player1.user_id;
       }
     }
 

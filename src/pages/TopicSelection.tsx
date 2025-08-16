@@ -37,7 +37,7 @@ const TopicSelection = () => {
     setIsModalOpen(true);
   };
 
-  const handleSideSelect = (side: 'agree' | 'disagree' | 'random') => {
+  const handleSideSelect = (side: 'affirm' | 'negate' | 'random') => {
     setIsModalOpen(false);
     navigate(`/queue?type=choose_topic&topic=${encodeURIComponent(selectedTopic!)}&side=${side}`);
   };
@@ -111,25 +111,25 @@ const TopicSelection = () => {
 
             <div className="space-y-3">
               <Button
-                onClick={() => handleSideSelect('agree')}
+                onClick={() => handleSideSelect('affirm')}
                 variant="outline"
                 className="w-full justify-start h-auto p-4"
               >
                 <CheckCircle className="w-5 h-5 mr-3 text-green-600" />
                 <div className="text-left">
-                  <div className="font-medium">Agree</div>
+                  <div className="font-medium">Affirm</div>
                   <div className="text-xs text-muted-foreground">Argue in favor of this statement</div>
                 </div>
               </Button>
 
               <Button
-                onClick={() => handleSideSelect('disagree')}
+                onClick={() => handleSideSelect('negate')}
                 variant="outline"
                 className="w-full justify-start h-auto p-4"
               >
                 <XCircle className="w-5 h-5 mr-3 text-red-600" />
                 <div className="text-left">
-                  <div className="font-medium">Disagree</div>
+                  <div className="font-medium">Negate</div>
                   <div className="text-xs text-muted-foreground">Argue against this statement</div>
                 </div>
               </Button>
