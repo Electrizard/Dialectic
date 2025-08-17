@@ -40,6 +40,9 @@ export default function CustomGameModal({ open, onOpenChange }: CustomGameModalP
       const inviteCode = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
       const inviteLink = `${window.location.origin}/custom-game/${inviteCode}`;
 
+      console.log('Generated invite code:', inviteCode);
+      console.log('Full invite link:', inviteLink);
+
       const { error } = await supabase
         .from('custom_games')
         .insert({
@@ -50,8 +53,12 @@ export default function CustomGameModal({ open, onOpenChange }: CustomGameModalP
           invite_link: inviteCode
         });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Database insertion error:', error);
+        throw error;
+      }
 
+      console.log('Successfully stored custom game with invite_link:', inviteCode);
       setGeneratedLink(inviteLink);
       toast({
         title: "Link Generated!",

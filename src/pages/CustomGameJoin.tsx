@@ -30,9 +30,15 @@ export default function CustomGameJoin() {
   const [joining, setJoining] = useState(false);
 
   useEffect(() => {
+    console.log('CustomGameJoin component mounted');
+    console.log('Auth loading:', authLoading);
+    console.log('User:', user);
+    console.log('Invite code from URL:', inviteCode);
+    
     if (authLoading) return;
     
     if (!inviteCode) {
+      console.log('No invite code in URL, redirecting to home');
       navigate('/');
       return;
     }
@@ -44,6 +50,8 @@ export default function CustomGameJoin() {
     if (!inviteCode) return;
 
     try {
+      console.log('Looking for invite code:', inviteCode);
+      
       // First get the custom game
       const { data: gameData, error: gameError } = await supabase
         .from('custom_games')
@@ -52,7 +60,10 @@ export default function CustomGameJoin() {
         .eq('status', 'waiting')
         .single();
 
+      console.log('Query result:', { gameData, gameError });
+
       if (gameError || !gameData) {
+        console.log('Game not found or error:', gameError);
         toast({
           title: "Game Not Found",
           description: "This invite link is invalid or the game has expired.",
