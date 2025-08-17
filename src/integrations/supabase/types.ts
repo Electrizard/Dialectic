@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      custom_games: {
+        Row: {
+          created_at: string
+          creator_id: string
+          creator_side: string
+          debate_id: string | null
+          expires_at: string
+          id: string
+          invite_link: string
+          joiner_id: string | null
+          status: string
+          time_limit: number
+          topic: string
+        }
+        Insert: {
+          created_at?: string
+          creator_id: string
+          creator_side: string
+          debate_id?: string | null
+          expires_at?: string
+          id?: string
+          invite_link: string
+          joiner_id?: string | null
+          status?: string
+          time_limit: number
+          topic: string
+        }
+        Update: {
+          created_at?: string
+          creator_id?: string
+          creator_side?: string
+          debate_id?: string | null
+          expires_at?: string
+          id?: string
+          invite_link?: string
+          joiner_id?: string | null
+          status?: string
+          time_limit?: number
+          topic?: string
+        }
+        Relationships: []
+      }
       debate_messages: {
         Row: {
           created_at: string

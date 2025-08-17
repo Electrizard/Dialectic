@@ -5,8 +5,9 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Crown, Zap, Users, Trophy, Star } from 'lucide-react';
+import { Crown, Zap, Users, Trophy, Star, Link } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import CustomGameModal from '@/components/CustomGameModal';
 
 interface UserProfile {
   username: string;
@@ -25,6 +26,7 @@ export default function Dashboard() {
   useDebateStatus(); // Auto-redirect to active debates
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showCustomGameModal, setShowCustomGameModal] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -181,6 +183,23 @@ export default function Dashboard() {
                       {!canDebateToday ? `Limit Reached (${actualDebatesUsed}/5)` : 'Start Debate'}
                     </Button>
                   </div>
+                  
+                  <div className="flex items-center justify-between p-4 rounded-lg border border-border bg-muted/30">
+                    <div>
+                      <h3 className="font-semibold text-foreground">Custom Game</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Create a private debate and invite a friend via link
+                      </p>
+                    </div>
+                    <Button 
+                      onClick={() => setShowCustomGameModal(true)}
+                      variant="outline"
+                      className="min-w-[120px]"
+                    >
+                      <Link className="h-4 w-4 mr-2" />
+                      Create Game
+                    </Button>
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -256,6 +275,11 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+      
+      <CustomGameModal 
+        open={showCustomGameModal} 
+        onOpenChange={setShowCustomGameModal} 
+      />
     </div>
   );
 }
