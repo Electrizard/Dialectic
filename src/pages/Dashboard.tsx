@@ -178,7 +178,7 @@ export default function Dashboard() {
                     <Button 
                       onClick={enterDebate}
                       disabled={!canDebateToday}
-                      className="w-32"
+                      className="w-36"
                     >
                       {!canDebateToday ? `Limit Reached (${actualDebatesUsed}/5)` : 'Start Debate'}
                     </Button>
@@ -194,7 +194,7 @@ export default function Dashboard() {
                     <Button 
                       onClick={() => setShowCustomGameModal(true)}
                       variant="outline"
-                      className="w-32"
+                      className="min-w-[120px]"
                     >
                       <Link className="h-4 w-4 mr-2" />
                       Create Game
