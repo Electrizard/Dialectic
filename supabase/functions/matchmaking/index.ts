@@ -67,7 +67,8 @@ serve(async (req) => {
     let player1: QueueEntry | null = null;
     let player2: QueueEntry | null = null;
     let selectedTopic: string;
-    let firstPlayer: string;
+    let player1Side: 'affirm' | 'negate';
+    let player2Side: 'affirm' | 'negate';
 
     // Try to match topic-specific players first
     const topicPlayers = queueEntries.filter(p => p.queue_type === 'choose_topic');
@@ -90,15 +91,28 @@ serve(async (req) => {
         player2 = opposingPlayer;
         selectedTopic = topicPlayer.topic!;
         
-        // Assign final sides
+        // Properly assign sides based on preferences
         if (topicPlayer.side === 'random' && opposingPlayer.side === 'random') {
-          firstPlayer = Math.random() < 0.5 ? player1.user_id : player2.user_id;
+          // Both random, randomly assign
+          if (Math.random() < 0.5) {
+            player1Side = 'affirm';
+            player2Side = 'negate';
+          } else {
+            player1Side = 'negate';
+            player2Side = 'affirm';
+          }
         } else if (topicPlayer.side === 'random') {
-          firstPlayer = opposingPlayer.side === 'affirm' ? player1.user_id : player2.user_id;
+          // Topic player is random, give them opposite of opposing player
+          player1Side = opposingPlayer.side === 'affirm' ? 'negate' : 'affirm';
+          player2Side = opposingPlayer.side;
         } else if (opposingPlayer.side === 'random') {
-          firstPlayer = topicPlayer.side === 'affirm' ? player1.user_id : player2.user_id;
+          // Opposing player is random, give them opposite of topic player
+          player1Side = topicPlayer.side;
+          player2Side = topicPlayer.side === 'affirm' ? 'negate' : 'affirm';
         } else {
-          firstPlayer = topicPlayer.side === 'affirm' ? player1.user_id : player2.user_id;
+          // Both have specific preferences
+          player1Side = topicPlayer.side;
+          player2Side = opposingPlayer.side;
         }
         break;
       }
@@ -114,10 +128,18 @@ serve(async (req) => {
       selectedTopic = topicPlayer.topic!;
       
       if (topicPlayer.side === 'random') {
-        firstPlayer = Math.random() < 0.5 ? player1.user_id : player2.user_id;
+        // Random assignment
+        if (Math.random() < 0.5) {
+          player1Side = 'affirm';
+          player2Side = 'negate';
+        } else {
+          player1Side = 'negate';
+          player2Side = 'affirm';
+        }
       } else {
-        // Assign quick play player to opposite side
-        firstPlayer = topicPlayer.side === 'affirm' ? player2.user_id : player1.user_id;
+        // Topic player gets their choice, quick play gets opposite
+        player1Side = topicPlayer.side;
+        player2Side = topicPlayer.side === 'affirm' ? 'negate' : 'affirm';
       }
     }
 
@@ -126,7 +148,15 @@ serve(async (req) => {
       player1 = quickPlayPlayers[0];
       player2 = quickPlayPlayers[1];
       selectedTopic = DEBATE_TOPICS[Math.floor(Math.random() * DEBATE_TOPICS.length)];
-      firstPlayer = Math.random() < 0.5 ? player1.user_id : player2.user_id;
+      
+      // Random side assignment for quick play
+      if (Math.random() < 0.5) {
+        player1Side = 'affirm';
+        player2Side = 'negate';
+      } else {
+        player1Side = 'negate';
+        player2Side = 'affirm';
+      }
     }
 
     // Priority 4: Match any two players as fallback
@@ -134,7 +164,15 @@ serve(async (req) => {
       player1 = queueEntries[0];
       player2 = queueEntries[1];
       selectedTopic = player1.topic || DEBATE_TOPICS[Math.floor(Math.random() * DEBATE_TOPICS.length)];
-      firstPlayer = Math.random() < 0.5 ? player1.user_id : player2.user_id;
+      
+      // Random assignment for fallback
+      if (Math.random() < 0.5) {
+        player1Side = 'affirm';
+        player2Side = 'negate';
+      } else {
+        player1Side = 'negate';
+        player2Side = 'affirm';
+      }
     }
 
     if (!player1 || !player2) {
@@ -144,9 +182,12 @@ serve(async (req) => {
       );
     }
 
-    console.log(`Matching ${player1.user_id} vs ${player2.user_id}`);
+    console.log(`Matching ${player1.user_id} (${player1Side}) vs ${player2.user_id} (${player2Side})`);
 
-    // Create debate first
+    // Determine first player (affirm side always starts)
+    const firstPlayer = player1Side === 'affirm' ? player1.user_id : player2.user_id;
+
+    // Create debate
     const { data: debate, error: debateError } = await supabaseClient
       .from('debates')
       .insert({

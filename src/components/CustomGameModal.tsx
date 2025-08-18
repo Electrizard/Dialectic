@@ -101,8 +101,22 @@ export default function CustomGameModal({ open, onOpenChange }: CustomGameModalP
     setLoading(false);
   };
 
-  const handleOpenChange = (newOpen: boolean) => {
+  const handleOpenChange = async (newOpen: boolean) => {
     if (!newOpen) {
+      // If user closes modal and there's a generated link, invalidate the custom game
+      if (generatedLink && user) {
+        try {
+          const inviteCode = generatedLink.split('/').pop();
+          await supabase
+            .from('custom_games')
+            .update({ status: 'cancelled' })
+            .eq('creator_id', user.id)
+            .eq('invite_link', inviteCode)
+            .eq('status', 'waiting');
+        } catch (error) {
+          console.error('Error invalidating custom game:', error);
+        }
+      }
       resetModal();
     }
     onOpenChange(newOpen);

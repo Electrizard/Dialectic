@@ -133,7 +133,7 @@ export default function Queue() {
           user_id: user.id,
           elo_rating: profile.elo_rating,
           topic: selectedTopic,
-          side: selectedSide as 'agree' | 'disagree' | 'random' | null,
+          side: selectedSide as 'affirm' | 'negate' | 'random' | null,
           queue_type: queueType as 'quick_play' | 'choose_topic'
         });
 

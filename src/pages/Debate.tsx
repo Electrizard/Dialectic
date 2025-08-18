@@ -175,15 +175,13 @@ export default function Debate() {
     console.log(`Time up for player ${playerId}`);
     
     try {
-      const winnerId = playerId === debate.player1_id ? debate.player2_id : debate.player1_id;
-      
-      // End debate due to timeout - don't show "Tie" prematurely
+      // End debate due to timeout - don't declare winner yet, let AI judge
       const { error } = await supabase
         .from('debates')
         .update({
           status: 'finished',
-          winner_id: winnerId,
           ended_at: new Date().toISOString()
+          // Don't set winner_id - let AI determine the winner
         })
         .eq('id', debate.id);
         

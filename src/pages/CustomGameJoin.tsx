@@ -57,7 +57,7 @@ export default function CustomGameJoin() {
         .from('custom_games')
         .select('*')
         .eq('invite_link', inviteCode)
-        .eq('status', 'waiting')
+        .in('status', ['waiting'])
         .single();
 
       console.log('Query result:', { gameData, gameError });
@@ -181,8 +181,8 @@ export default function CustomGameJoin() {
         .from('custom_games')
         .update({
           joiner_id: user.id,
-          debate_id: debate.id,
-          status: 'active'
+          debate_id: debate.id
+          // status will be automatically set to 'finished' by the trigger
         })
         .eq('id', game.id);
 
