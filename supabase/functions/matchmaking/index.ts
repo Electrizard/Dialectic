@@ -194,6 +194,8 @@ serve(async (req) => {
         topic: selectedTopic,
         player1_id: player1.user_id,
         player2_id: player2.user_id,
+        player1_side: player1Side,
+        player2_side: player2Side,
         current_turn: firstPlayer,
         status: 'active',
         started_at: new Date().toISOString()

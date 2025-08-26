@@ -107,8 +107,10 @@ export type Database = {
           ended_at: string | null
           id: string
           player1_id: string
+          player1_side: string | null
           player1_time_remaining: number
           player2_id: string
+          player2_side: string | null
           player2_time_remaining: number
           result_processed: boolean | null
           started_at: string | null
@@ -127,8 +129,10 @@ export type Database = {
           ended_at?: string | null
           id?: string
           player1_id: string
+          player1_side?: string | null
           player1_time_remaining?: number
           player2_id: string
+          player2_side?: string | null
           player2_time_remaining?: number
           result_processed?: boolean | null
           started_at?: string | null
@@ -147,8 +151,10 @@ export type Database = {
           ended_at?: string | null
           id?: string
           player1_id?: string
+          player1_side?: string | null
           player1_time_remaining?: number
           player2_id?: string
+          player2_side?: string | null
           player2_time_remaining?: number
           result_processed?: boolean | null
           started_at?: string | null

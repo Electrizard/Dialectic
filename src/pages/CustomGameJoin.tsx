@@ -165,6 +165,8 @@ export default function CustomGameJoin() {
           topic: game.topic,
           player1_id: game.creator_id,
           player2_id: user.id,
+          player1_side: player1Side,
+          player2_side: player2Side,
           current_turn: game.creator_id, // Creator starts first
           status: 'active',
           started_at: new Date().toISOString(),
