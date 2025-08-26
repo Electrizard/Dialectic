@@ -140,22 +140,22 @@ export default function CustomGameJoin() {
     setJoining(true);
     try {
       // Determine sides
-      let player1Side: 'affirm' | 'negate';
-      let player2Side: 'affirm' | 'negate';
+      let creatorSide: 'affirm' | 'negate';
+      let joinerSide: 'affirm' | 'negate';
       
       if (game.creator_side === 'random') {
         // Randomly assign sides
         if (Math.random() < 0.5) {
-          player1Side = 'affirm';
-          player2Side = 'negate';
+          creatorSide = 'affirm';
+          joinerSide = 'negate';
         } else {
-          player1Side = 'negate';
-          player2Side = 'affirm';
+          creatorSide = 'negate';
+          joinerSide = 'affirm';
         }
       } else {
         // Creator gets their chosen side, joiner gets opposite
-        player1Side = game.creator_side;
-        player2Side = game.creator_side === 'affirm' ? 'negate' : 'affirm';
+        creatorSide = game.creator_side;
+        joinerSide = game.creator_side === 'affirm' ? 'negate' : 'affirm';
       }
 
       // Create debate
@@ -165,8 +165,8 @@ export default function CustomGameJoin() {
           topic: game.topic,
           player1_id: game.creator_id,
           player2_id: user.id,
-          player1_side: player1Side,
-          player2_side: player2Side,
+          player1_side: creatorSide,
+          player2_side: joinerSide,
           current_turn: game.creator_id, // Creator starts first
           status: 'active',
           started_at: new Date().toISOString(),
