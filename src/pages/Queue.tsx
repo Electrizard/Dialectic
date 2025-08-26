@@ -117,6 +117,12 @@ export default function Queue() {
     
     setLoading(true);
     try {
+      console.log('Joining queue with params:', { 
+        queueType, 
+        selectedTopic, 
+        selectedSide 
+      });
+
       // Get user's current elo rating
       const { data: profile } = await supabase
         .from('profiles')
@@ -126,23 +132,37 @@ export default function Queue() {
 
       if (!profile) throw new Error('Profile not found');
 
+      // Validate side value
+      const validSides = ['affirm', 'negate', 'random'];
+      const side = selectedSide && validSides.includes(selectedSide) ? selectedSide : null;
+
+      console.log('Inserting into queue with side:', side);
+
       // Add to queue with topic and side preferences
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('matchmaking_queue')
         .insert({
           user_id: user.id,
           elo_rating: profile.elo_rating,
           topic: selectedTopic,
-          side: selectedSide as 'affirm' | 'negate' | 'random' | null,
+          side: side as 'affirm' | 'negate' | 'random' | null,
           queue_type: queueType as 'quick_play' | 'choose_topic'
-        });
+        })
+        .select();
 
-      if (error) throw error;
-      
+      if (error) {
+        console.error('Database error:', error);
+        throw error;
+      }
+
+      console.log('Successfully joined queue:', data);
       setInQueue(true);
       
       // Trigger matchmaking
-      await supabase.functions.invoke('matchmaking');
+      const { error: matchmakingError } = await supabase.functions.invoke('matchmaking');
+      if (matchmakingError) {
+        console.error('Matchmaking error:', matchmakingError);
+      }
       
     } catch (error) {
       console.error('Error joining queue:', error);
