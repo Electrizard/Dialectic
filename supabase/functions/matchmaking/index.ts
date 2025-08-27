@@ -26,7 +26,7 @@ interface QueueEntry {
   elo_rating: number;
   created_at: string;
   topic?: string;
-  side?: 'affirm' | 'negate' | 'random';
+  side?: 'affirm' | 'negate' | 'any';
   queue_type: 'quick_play' | 'choose_topic';
 }
 
@@ -74,15 +74,17 @@ serve(async (req) => {
     const topicPlayers = queueEntries.filter(p => p.queue_type === 'choose_topic');
     const quickPlayPlayers = queueEntries.filter(p => p.queue_type === 'quick_play');
 
-    // Priority 1: Match topic players with opposite sides or random
+    // Priority 1: Match topic players with compatible sides
     for (const topicPlayer of topicPlayers) {
       const opposingPlayer = topicPlayers.find(p => 
         p.id !== topicPlayer.id && 
         p.topic === topicPlayer.topic && 
         (
-          (topicPlayer.side === 'affirm' && (p.side === 'negate' || p.side === 'random')) ||
-          (topicPlayer.side === 'negate' && (p.side === 'affirm' || p.side === 'random')) ||
-          (topicPlayer.side === 'random' && (p.side === 'affirm' || p.side === 'negate' || p.side === 'random'))
+          // Explicit choice always gets their side
+          (topicPlayer.side === 'affirm' && (p.side === 'negate' || p.side === 'any')) ||
+          (topicPlayer.side === 'negate' && (p.side === 'affirm' || p.side === 'any')) ||
+          // 'Any' can match with anyone
+          (topicPlayer.side === 'any' && (p.side === 'affirm' || p.side === 'negate' || p.side === 'any'))
         )
       );
 
@@ -91,9 +93,9 @@ serve(async (req) => {
         player2 = opposingPlayer;
         selectedTopic = topicPlayer.topic!;
         
-        // Properly assign sides based on preferences
-        if (topicPlayer.side === 'random' && opposingPlayer.side === 'random') {
-          // Both random, randomly assign
+        // Assign sides based on preferences - explicit choices always win
+        if (topicPlayer.side === 'any' && opposingPlayer.side === 'any') {
+          // Both chose 'any', randomly assign
           if (Math.random() < 0.5) {
             player1Side = 'affirm';
             player2Side = 'negate';
@@ -101,16 +103,16 @@ serve(async (req) => {
             player1Side = 'negate';
             player2Side = 'affirm';
           }
-        } else if (topicPlayer.side === 'random') {
-          // Topic player is random, give them opposite of opposing player
+        } else if (topicPlayer.side === 'any') {
+          // Topic player chose 'any', give them opposite of opposing player's choice
           player1Side = opposingPlayer.side === 'affirm' ? 'negate' : 'affirm';
           player2Side = opposingPlayer.side;
-        } else if (opposingPlayer.side === 'random') {
-          // Opposing player is random, give them opposite of topic player
+        } else if (opposingPlayer.side === 'any') {
+          // Opposing player chose 'any', topic player gets their explicit choice
           player1Side = topicPlayer.side;
           player2Side = topicPlayer.side === 'affirm' ? 'negate' : 'affirm';
         } else {
-          // Both have specific preferences
+          // Both have explicit preferences, honor them
           player1Side = topicPlayer.side;
           player2Side = opposingPlayer.side;
         }
@@ -127,8 +129,8 @@ serve(async (req) => {
       player2 = quickPlayer;
       selectedTopic = topicPlayer.topic!;
       
-      if (topicPlayer.side === 'random') {
-        // Random assignment
+      if (topicPlayer.side === 'any') {
+        // Topic player chose 'any', randomly assign
         if (Math.random() < 0.5) {
           player1Side = 'affirm';
           player2Side = 'negate';
@@ -137,7 +139,7 @@ serve(async (req) => {
           player2Side = 'affirm';
         }
       } else {
-        // Topic player gets their choice, quick play gets opposite
+        // Topic player has explicit choice, they get their preference
         player1Side = topicPlayer.side;
         player2Side = topicPlayer.side === 'affirm' ? 'negate' : 'affirm';
       }
@@ -149,7 +151,7 @@ serve(async (req) => {
       player2 = quickPlayPlayers[1];
       selectedTopic = DEBATE_TOPICS[Math.floor(Math.random() * DEBATE_TOPICS.length)];
       
-      // Random side assignment for quick play
+      // Random side assignment for quick play (both players have no preference)
       if (Math.random() < 0.5) {
         player1Side = 'affirm';
         player2Side = 'negate';
@@ -165,7 +167,7 @@ serve(async (req) => {
       player2 = queueEntries[1];
       selectedTopic = player1.topic || DEBATE_TOPICS[Math.floor(Math.random() * DEBATE_TOPICS.length)];
       
-      // Random assignment for fallback
+      // Random assignment for fallback (no specific preferences)
       if (Math.random() < 0.5) {
         player1Side = 'affirm';
         player2Side = 'negate';

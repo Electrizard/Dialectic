@@ -19,7 +19,7 @@ export default function CustomGameModal({ open, onOpenChange }: CustomGameModalP
   const { user } = useAuth();
   const { toast } = useToast();
   const [prompt, setPrompt] = useState('');
-  const [side, setSide] = useState<'affirm' | 'negate' | 'random'>('random');
+  const [side, setSide] = useState<'affirm' | 'negate' | 'any'>('any');
   const [timeLimit, setTimeLimit] = useState<'60' | '180' | '300'>('300');
   const [generatedLink, setGeneratedLink] = useState('');
   const [loading, setLoading] = useState(false);
@@ -95,7 +95,7 @@ export default function CustomGameModal({ open, onOpenChange }: CustomGameModalP
 
   const resetModal = () => {
     setPrompt('');
-    setSide('random');
+    setSide('any');
     setTimeLimit('300');
     setGeneratedLink('');
     setLoading(false);
@@ -144,7 +144,7 @@ export default function CustomGameModal({ open, onOpenChange }: CustomGameModalP
 
             <div className="space-y-2">
               <Label>Your Side</Label>
-              <RadioGroup value={side} onValueChange={(value: 'affirm' | 'negate' | 'random') => setSide(value)}>
+              <RadioGroup value={side} onValueChange={(value: 'affirm' | 'negate' | 'any') => setSide(value)}>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="affirm" id="affirm" />
                   <Label htmlFor="affirm">Affirm</Label>
@@ -154,8 +154,8 @@ export default function CustomGameModal({ open, onOpenChange }: CustomGameModalP
                   <Label htmlFor="negate">Negate</Label>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="random" id="random" />
-                  <Label htmlFor="random">Random</Label>
+                  <RadioGroupItem value="any" id="any" />
+                  <Label htmlFor="any">Any</Label>
                 </div>
               </RadioGroup>
             </div>

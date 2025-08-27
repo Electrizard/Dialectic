@@ -12,7 +12,7 @@ interface CustomGame {
   id: string;
   creator_id: string;
   topic: string;
-  creator_side: 'affirm' | 'negate' | 'random';
+  creator_side: 'affirm' | 'negate' | 'any';
   time_limit: number;
   status: string;
   created_at: string;
@@ -96,7 +96,7 @@ export default function CustomGameJoin() {
         id: gameData.id,
         creator_id: gameData.creator_id,
         topic: gameData.topic,
-        creator_side: gameData.creator_side as 'affirm' | 'negate' | 'random',
+        creator_side: gameData.creator_side as 'affirm' | 'negate' | 'any',
         time_limit: gameData.time_limit,
         status: gameData.status,
         created_at: gameData.created_at,
@@ -143,8 +143,8 @@ export default function CustomGameJoin() {
       let creatorSide: 'affirm' | 'negate';
       let joinerSide: 'affirm' | 'negate';
       
-      if (game.creator_side === 'random') {
-        // Randomly assign sides
+      if (game.creator_side === 'any') {
+        // Creator chose 'any', randomly assign sides
         if (Math.random() < 0.5) {
           creatorSide = 'affirm';
           joinerSide = 'negate';
@@ -153,8 +153,8 @@ export default function CustomGameJoin() {
           joinerSide = 'affirm';
         }
       } else {
-        // Creator gets their chosen side, joiner gets opposite
-        creatorSide = game.creator_side;
+        // Creator has explicit choice, they get their chosen side
+        creatorSide = game.creator_side as 'affirm' | 'negate';
         joinerSide = game.creator_side === 'affirm' ? 'negate' : 'affirm';
       }
 
@@ -266,7 +266,7 @@ export default function CustomGameJoin() {
     switch (side) {
       case 'affirm': return 'Affirm';
       case 'negate': return 'Negate';
-      case 'random': return 'Random';
+      case 'any': return 'Any';
       default: return side;
     }
   };
@@ -331,7 +331,7 @@ export default function CustomGameJoin() {
 
           <p className="text-xs text-muted-foreground text-center">
             You'll be automatically assigned to the opposite side
-            {game.creator_side === 'random' && ' (or random if creator chose random)'}
+            {game.creator_side === 'any' && ' (or any side if creator chose any)'}
           </p>
         </CardContent>
       </Card>

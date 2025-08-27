@@ -133,7 +133,7 @@ export default function Queue() {
       if (!profile) throw new Error('Profile not found');
 
       // Validate side value
-      const validSides = ['affirm', 'negate', 'random'];
+      const validSides = ['affirm', 'negate', 'any'];
       const side = selectedSide && validSides.includes(selectedSide) ? selectedSide : null;
 
       console.log('Inserting into queue with side:', side);
@@ -145,7 +145,7 @@ export default function Queue() {
           user_id: user.id,
           elo_rating: profile.elo_rating,
           topic: selectedTopic,
-          side: side as 'affirm' | 'negate' | 'random' | null,
+          side: side as 'affirm' | 'negate' | 'any' | null,
           queue_type: queueType as 'quick_play' | 'choose_topic'
         })
         .select();
