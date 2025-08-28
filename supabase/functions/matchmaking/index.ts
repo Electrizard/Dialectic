@@ -200,7 +200,8 @@ serve(async (req) => {
         player2_side: player2Side,
         current_turn: firstPlayer,
         status: 'active',
-        started_at: new Date().toISOString()
+        started_at: new Date().toISOString(),
+        source: 'ranked'
       })
       .select()
       .single();

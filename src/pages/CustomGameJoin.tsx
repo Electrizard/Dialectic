@@ -168,6 +168,7 @@ export default function CustomGameJoin() {
           player1_side: creatorSide,
           player2_side: joinerSide,
           current_turn: game.creator_id, // Creator starts first
+          source: 'custom',
           status: 'active',
           started_at: new Date().toISOString(),
           player1_time_remaining: game.time_limit,

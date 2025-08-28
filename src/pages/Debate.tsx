@@ -26,6 +26,7 @@ interface Debate {
   end_requested_by: string | null;
   winner_id: string | null;
   ai_judgment: string | null;
+  source: 'ranked' | 'custom';
 }
 
 interface Profile {
@@ -93,11 +94,11 @@ export default function Debate() {
     };
   }, [user, debateId, navigate]);
 
-  // Auto-start timer after 15 seconds when debate becomes active
+  // Auto-start timer immediately when debate becomes active
   useEffect(() => {
     if (!debate || debate.status !== 'active' || debate.turn_started_at) return;
     
-    const timer = setTimeout(async () => {
+    const startTimer = async () => {
       try {
         const { error } = await supabase
           .from('debates')
@@ -108,10 +109,59 @@ export default function Debate() {
       } catch (error) {
         console.error('Error starting timer:', error);
       }
-    }, 15000); // 15 seconds
+    };
+
+    // Start timer immediately
+    startTimer();
+  }, [debate?.status, debate?.turn_started_at, debate?.id]);
+
+  // Check for auto-abort conditions on first turn timeout
+  useEffect(() => {
+    if (!debate || !user || debate.status !== 'active' || !debate.turn_started_at) return;
+    
+    const isMyTurn = debate.current_turn === user.id;
+    if (!isMyTurn) return;
+
+    // Check if this is the first turn for this player
+    const myMessages = messages.filter(msg => msg.user_id === user.id);
+    const isFirstTurn = myMessages.length === 0;
+    
+    if (!isFirstTurn) return;
+
+    const currentPlayerTime = debate.current_turn === debate.player1_id 
+      ? debate.player1_time_remaining 
+      : debate.player2_time_remaining;
+    
+    // Calculate abort timeout: 2 minutes or half remaining time if less than 2 minutes
+    const abortTimeoutMs = Math.min(120000, (currentPlayerTime * 1000) / 2); // 2 minutes or half time
+    
+    const timer = setTimeout(async () => {
+      try {
+        // Auto-abort the game
+        await supabase
+          .from('debates')
+          .update({
+            status: 'finished',
+            winner_id: null,
+            ai_judgment: JSON.stringify({
+              winner: 'Aborted',
+              winner_id: null,
+              reasoning: 'Game automatically aborted due to first turn timeout.',
+              analysis: {
+                player1_analysis: 'Game was aborted due to inactivity on first turn.',
+                player2_analysis: 'Game was aborted due to inactivity on first turn.'
+              },
+              scores: { player1: { total: 0 }, player2: { total: 0 } }
+            })
+          })
+          .eq('id', debate.id);
+      } catch (error) {
+        console.error('Error auto-aborting debate:', error);
+      }
+    }, abortTimeoutMs);
 
     return () => clearTimeout(timer);
-  }, [debate?.status, debate?.turn_started_at, debate?.id]);
+  }, [debate, user, messages]);
 
   const fetchDebateData = async () => {
     if (!debateId) return;
@@ -445,6 +495,42 @@ export default function Debate() {
     }
   };
 
+  const abortGame = async () => {
+    if (!user || !debate) return;
+    
+    try {
+      await supabase
+        .from('debates')
+        .update({
+          status: 'finished',
+          winner_id: null,
+          ai_judgment: JSON.stringify({
+            winner: 'Aborted',
+            winner_id: null,
+            reasoning: `Game aborted by ${profiles[user.id]?.username || 'player'}.`,
+            analysis: {
+              player1_analysis: 'Game was manually aborted before completion.',
+              player2_analysis: 'Game was manually aborted before completion.'
+            },
+            scores: { player1: { total: 0 }, player2: { total: 0 } }
+          })
+        })
+        .eq('id', debate.id);
+        
+      toast({
+        title: "Game aborted",
+        description: "The game has been aborted.",
+      });
+    } catch (error) {
+      console.error('Error aborting game:', error);
+      toast({
+        title: "Error",
+        description: "Failed to abort game.",
+        variant: "destructive"
+      });
+    }
+  };
+
   const forfeit = async () => {
     if (!user || !debate) return;
     
@@ -462,12 +548,14 @@ export default function Debate() {
 
       if (error) throw error;
       
-      // Update Elo for forfeit
-      await supabase.rpc('update_elo_ratings', {
-        winner_id: winner,
-        loser_id: user.id,
-        is_tie: false
-      });
+      // Update Elo for forfeit only in ranked games
+      if (debate.source === 'ranked') {
+        await supabase.rpc('update_elo_ratings', {
+          winner_id: winner,
+          loser_id: user.id,
+          is_tie: false
+        });
+      }
       
       toast({
         title: "Debate forfeited",
@@ -558,11 +646,20 @@ export default function Debate() {
             </div>
             <h2 className="text-2xl font-bold mb-4">{resultMessage}</h2>
             
-            {/* Elo Change Display */}
-            {eloChange !== 0 && (
+            {/* Elo Change Display - Only for ranked games */}
+            {debate.source === 'ranked' && eloChange !== 0 && (
               <div className="mb-4">
                 <span className={`text-lg font-semibold ${eloChange > 0 ? 'text-green-500' : 'text-red-500'}`}>
                   {eloChange > 0 ? '+' : ''}{eloChange} Elo
+                </span>
+              </div>
+            )}
+            
+            {/* Custom Game Notice */}
+            {debate.source === 'custom' && (
+              <div className="mb-4">
+                <span className="text-sm text-muted-foreground">
+                  Custom Game — Elo not affected
                 </span>
               </div>
             )}
@@ -756,6 +853,22 @@ export default function Debate() {
                   />
                   <div className="flex justify-between items-center">
                     <div className="flex gap-2">
+                      {/* Show abort button only if user hasn't made their first move */}
+                      {(() => {
+                        const myMessages = messages.filter(msg => msg.user_id === user.id);
+                        const canAbort = myMessages.length === 0;
+                        
+                        return canAbort ? (
+                          <Button
+                            onClick={abortGame}
+                            variant="outline"
+                            size="sm"
+                          >
+                            Abort Game
+                          </Button>
+                        ) : null;
+                      })()}
+                      
                       {debate.end_requested_by && debate.end_requested_by !== user.id && (
                         <div className="flex gap-2">
                           <Button

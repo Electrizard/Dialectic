@@ -267,20 +267,22 @@ You must respond with this exact JSON structure:
 
     if (updateError) throw updateError;
 
-    // Update Elo ratings
-    if (isTie) {
-      await supabaseClient.rpc('update_elo_ratings', {
-        winner_id: debate.player1_id,
-        loser_id: debate.player2_id,
-        is_tie: true
-      });
-    } else if (winnerId) {
-      const loserId = winnerId === debate.player1_id ? debate.player2_id : debate.player1_id;
-      await supabaseClient.rpc('update_elo_ratings', {
-        winner_id: winnerId,
-        loser_id: loserId,
-        is_tie: false
-      });
+    // Update Elo ratings only for ranked games
+    if (debate.source === 'ranked') {
+      if (isTie) {
+        await supabaseClient.rpc('update_elo_ratings', {
+          winner_id: debate.player1_id,
+          loser_id: debate.player2_id,
+          is_tie: true
+        });
+      } else if (winnerId) {
+        const loserId = winnerId === debate.player1_id ? debate.player2_id : debate.player1_id;
+        await supabaseClient.rpc('update_elo_ratings', {
+          winner_id: winnerId,
+          loser_id: loserId,
+          is_tie: false
+        });
+      }
     }
 
     console.log(`AI judgment completed for debate ${debate_id}`);
