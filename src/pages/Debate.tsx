@@ -15,6 +15,8 @@ interface Debate {
   topic: string;
   player1_id: string;
   player2_id: string;
+  player1_side: 'affirm' | 'negate';
+  player2_side: 'affirm' | 'negate';
   current_turn: string;
   player1_time_remaining: number;
   player2_time_remaining: number;
@@ -123,7 +125,7 @@ export default function Debate() {
         .single();
 
       if (debateError) throw debateError;
-      setDebate(debateData);
+      setDebate(debateData as Debate);
 
       // Fetch profiles
       const { data: profilesData, error: profilesError } = await supabase
@@ -644,7 +646,10 @@ export default function Debate() {
                   <div className="flex items-center gap-2">
                     <h3 className="font-semibold">{myProfile?.username}</h3>
                     <Badge variant="outline" className="text-xs">
-                      {debate.player1_id === user.id ? 'Affirm' : 'Negate'}
+                      {debate.player1_id === user.id 
+                        ? (debate.player1_side === 'affirm' ? 'Affirm' : 'Negate')
+                        : (debate.player2_side === 'affirm' ? 'Affirm' : 'Negate')
+                      }
                     </Badge>
                   </div>
                   <p className="text-sm text-muted-foreground">Elo: {myProfile?.elo_rating}</p>
@@ -668,7 +673,10 @@ export default function Debate() {
                   <div className="flex items-center gap-2">
                     <h3 className="font-semibold">{opponent?.username}</h3>
                     <Badge variant="outline" className="text-xs">
-                      {debate.player1_id === user.id ? 'Negate' : 'Affirm'}
+                      {debate.player1_id === user.id 
+                        ? (debate.player2_side === 'affirm' ? 'Affirm' : 'Negate')
+                        : (debate.player1_side === 'affirm' ? 'Affirm' : 'Negate')
+                      }
                     </Badge>
                   </div>
                   <p className="text-sm text-muted-foreground">Elo: {opponent?.elo_rating}</p>
