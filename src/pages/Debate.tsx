@@ -115,53 +115,8 @@ export default function Debate() {
     startTimer();
   }, [debate?.status, debate?.turn_started_at, debate?.id]);
 
-  // Check for auto-abort conditions on first turn timeout
-  useEffect(() => {
-    if (!debate || !user || debate.status !== 'active' || !debate.turn_started_at) return;
-    
-    const isMyTurn = debate.current_turn === user.id;
-    if (!isMyTurn) return;
-
-    // Check if this is the first turn for this player
-    const myMessages = messages.filter(msg => msg.user_id === user.id);
-    const isFirstTurn = myMessages.length === 0;
-    
-    if (!isFirstTurn) return;
-
-    const currentPlayerTime = debate.current_turn === debate.player1_id 
-      ? debate.player1_time_remaining 
-      : debate.player2_time_remaining;
-    
-    // Calculate abort timeout: 2 minutes or half remaining time if less than 2 minutes
-    const abortTimeoutMs = Math.min(120000, (currentPlayerTime * 1000) / 2); // 2 minutes or half time
-    
-    const timer = setTimeout(async () => {
-      try {
-        // Auto-abort the game
-        await supabase
-          .from('debates')
-          .update({
-            status: 'finished',
-            winner_id: null,
-            ai_judgment: JSON.stringify({
-              winner: 'Aborted',
-              winner_id: null,
-              reasoning: 'Game automatically aborted due to first turn timeout.',
-              analysis: {
-                player1_analysis: 'Game was aborted due to inactivity on first turn.',
-                player2_analysis: 'Game was aborted due to inactivity on first turn.'
-              },
-              scores: { player1: { total: 0 }, player2: { total: 0 } }
-            })
-          })
-          .eq('id', debate.id);
-      } catch (error) {
-        console.error('Error auto-aborting debate:', error);
-      }
-    }, abortTimeoutMs);
-
-    return () => clearTimeout(timer);
-  }, [debate, user, messages]);
+  // Auto-abort is now handled server-side
+  // No client-side timeout logic needed
 
   const fetchDebateData = async () => {
     if (!debateId) return;

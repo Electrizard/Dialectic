@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.ai-judge]
 verify_jwt = false
+
+[functions.auto-abort-check]
+verify_jwt = false
