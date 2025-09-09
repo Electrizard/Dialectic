@@ -38,8 +38,8 @@ serve(async (req) => {
     console.log(`Checking ${debates.length} active debates for auto-abort`);
 
     for (const debate of debates) {
-      // Skip if game hasn't started yet (no turn_started_at)
-      if (!debate.turn_started_at) {
+      // Skip if game hasn't started yet (no turn_started_at or current_turn)
+      if (!debate.turn_started_at || !debate.current_turn) {
         continue;
       }
 
@@ -55,15 +55,12 @@ serve(async (req) => {
         continue;
       }
 
-      // Check if each player has made their first move
-      const player1Messages = allMessages?.filter(m => m.user_id === debate.player1_id) || [];
-      const player2Messages = allMessages?.filter(m => m.user_id === debate.player2_id) || [];
-      
-      const player1HasMoved = player1Messages.length > 0;
-      const player2HasMoved = player2Messages.length > 0;
+      // Check if the current player has made any moves
+      const currentPlayerMessages = allMessages?.filter(m => m.user_id === debate.current_turn) || [];
+      const currentPlayerHasMoved = currentPlayerMessages.length > 0;
 
-      // If both players have moved, no auto-abort needed
-      if (player1HasMoved && player2HasMoved) {
+      // If the current player has already moved, no auto-abort needed
+      if (currentPlayerHasMoved) {
         continue;
       }
 
@@ -72,32 +69,23 @@ serve(async (req) => {
       const now = Date.now();
       const elapsedMs = now - turnStarted;
 
+      // Determine current player's time and identity
+      const isPlayer1Turn = debate.current_turn === debate.player1_id;
+      const currentPlayerTime = isPlayer1Turn ? debate.player1_time_remaining : debate.player2_time_remaining;
+      const playerNumber = isPlayer1Turn ? '1' : '2';
+
+      // Calculate abort threshold for current player
+      const abortTimeoutMs = Math.min(120000, (currentPlayerTime * 1000) / 2);
+
       let shouldAbort = false;
       let abortReason = '';
       let abortPlayer = '';
 
-      // Check Player 1's first turn timeout
-      if (!player1HasMoved && debate.current_turn === debate.player1_id) {
-        const player1Time = debate.player1_time_remaining;
-        const abortTimeoutMs = Math.min(120000, (player1Time * 1000) / 2);
-        
-        if (elapsedMs >= abortTimeoutMs) {
-          shouldAbort = true;
-          abortReason = 'Player 1 failed to make their first move in time.';
-          abortPlayer = 'Player 1';
-        }
-      }
-      
-      // Check Player 2's first turn timeout (only if Player 1 has already moved)
-      if (!shouldAbort && player1HasMoved && !player2HasMoved && debate.current_turn === debate.player2_id) {
-        const player2Time = debate.player2_time_remaining;
-        const abortTimeoutMs = Math.min(120000, (player2Time * 1000) / 2);
-        
-        if (elapsedMs >= abortTimeoutMs) {
-          shouldAbort = true;
-          abortReason = 'Player 2 failed to make their first move in time.';
-          abortPlayer = 'Player 2';
-        }
+      // Check if current player exceeded their first-turn timeout
+      if (elapsedMs >= abortTimeoutMs) {
+        shouldAbort = true;
+        abortReason = `Player ${playerNumber} failed to make their first move in time.`;
+        abortPlayer = `Player ${playerNumber}`;
       }
 
       if (shouldAbort) {
