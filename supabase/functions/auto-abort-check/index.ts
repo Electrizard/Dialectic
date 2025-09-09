@@ -19,12 +19,11 @@ serve(async (req) => {
 
     console.log('Starting auto-abort check');
 
-    // Find all active debates that might need auto-abort
+    // Find all active debates
     const { data: debates, error: debatesError } = await supabaseClient
       .from('debates')
       .select('*')
-      .eq('status', 'active')
-      .not('turn_started_at', 'is', null);
+      .eq('status', 'active');
 
     if (debatesError) throw debatesError;
 
@@ -39,41 +38,70 @@ serve(async (req) => {
     console.log(`Checking ${debates.length} active debates for auto-abort`);
 
     for (const debate of debates) {
-      // Get messages for this debate to check if current player has made first move
-      const { data: messages, error: messagesError } = await supabaseClient
+      // Skip if game hasn't started yet (no turn_started_at)
+      if (!debate.turn_started_at) {
+        continue;
+      }
+
+      // Get all messages for this debate
+      const { data: allMessages, error: messagesError } = await supabaseClient
         .from('debate_messages')
         .select('*')
         .eq('debate_id', debate.id)
-        .eq('user_id', debate.current_turn);
+        .order('created_at', { ascending: true });
 
       if (messagesError) {
         console.error(`Error fetching messages for debate ${debate.id}:`, messagesError);
         continue;
       }
 
-      // If current player has already made a move, no auto-abort needed
-      if (messages && messages.length > 0) {
+      // Check if each player has made their first move
+      const player1Messages = allMessages?.filter(m => m.user_id === debate.player1_id) || [];
+      const player2Messages = allMessages?.filter(m => m.user_id === debate.player2_id) || [];
+      
+      const player1HasMoved = player1Messages.length > 0;
+      const player2HasMoved = player2Messages.length > 0;
+
+      // If both players have moved, no auto-abort needed
+      if (player1HasMoved && player2HasMoved) {
         continue;
       }
 
-      // Calculate how long since turn started
+      // Calculate elapsed time since turn started
       const turnStarted = new Date(debate.turn_started_at).getTime();
       const now = Date.now();
       const elapsedMs = now - turnStarted;
 
-      // Get current player's time remaining
-      const currentPlayerTime = debate.current_turn === debate.player1_id 
-        ? debate.player1_time_remaining 
-        : debate.player2_time_remaining;
+      let shouldAbort = false;
+      let abortReason = '';
+      let abortPlayer = '';
 
-      // Calculate abort timeout: 2 minutes or half remaining time if less than 2 minutes
-      const abortTimeoutMs = Math.min(120000, (currentPlayerTime * 1000) / 2);
+      // Check Player 1's first turn timeout
+      if (!player1HasMoved && debate.current_turn === debate.player1_id) {
+        const player1Time = debate.player1_time_remaining;
+        const abortTimeoutMs = Math.min(120000, (player1Time * 1000) / 2);
+        
+        if (elapsedMs >= abortTimeoutMs) {
+          shouldAbort = true;
+          abortReason = 'Player 1 failed to make their first move in time.';
+          abortPlayer = 'Player 1';
+        }
+      }
+      
+      // Check Player 2's first turn timeout (only if Player 1 has already moved)
+      if (!shouldAbort && player1HasMoved && !player2HasMoved && debate.current_turn === debate.player2_id) {
+        const player2Time = debate.player2_time_remaining;
+        const abortTimeoutMs = Math.min(120000, (player2Time * 1000) / 2);
+        
+        if (elapsedMs >= abortTimeoutMs) {
+          shouldAbort = true;
+          abortReason = 'Player 2 failed to make their first move in time.';
+          abortPlayer = 'Player 2';
+        }
+      }
 
-      console.log(`Debate ${debate.id}: elapsed=${elapsedMs}ms, timeout=${abortTimeoutMs}ms`);
-
-      // Check if abort timeout has been exceeded
-      if (elapsedMs >= abortTimeoutMs) {
-        console.log(`Auto-aborting debate ${debate.id} - first turn timeout`);
+      if (shouldAbort) {
+        console.log(`Auto-aborting debate ${debate.id} - ${abortReason}`);
 
         // Auto-abort the game
         const { error: updateError } = await supabaseClient
@@ -84,11 +112,11 @@ serve(async (req) => {
             ai_judgment: JSON.stringify({
               winner: 'Aborted',
               winner_id: null,
-              reasoning: 'Game automatically aborted due to first turn timeout.',
+              reasoning: `Game automatically aborted: ${abortReason}`,
               analysis: {
                 player1_analysis: 'Game was aborted before completion.',
                 player2_analysis: 'Game was aborted before completion.',
-                overall_assessment: 'No winner - game aborted due to inactivity.'
+                overall_assessment: `No winner - game aborted due to ${abortPlayer} inactivity on first turn.`
               }
             }),
             ended_at: new Date().toISOString(),
@@ -120,31 +148,3 @@ serve(async (req) => {
     );
   }
 });
-
-// Set up a background task to run the auto-abort check periodically
-// This will run every 30 seconds to check for timeouts
-async function startPeriodicAutoAbortCheck() {
-  const interval = setInterval(async () => {
-    try {
-      // Make a request to ourselves to trigger the check
-      await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/auto-abort-check`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${Deno.env.get('SUPABASE_ANON_KEY')}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({}),
-      });
-    } catch (error) {
-      console.error('Periodic auto-abort check failed:', error);
-    }
-  }, 30000); // Run every 30 seconds
-
-  // Clean up on function shutdown
-  addEventListener('beforeunload', () => {
-    clearInterval(interval);
-  });
-}
-
-// Start the periodic check when the function loads
-startPeriodicAutoAbortCheck();
