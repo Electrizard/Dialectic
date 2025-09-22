@@ -38,20 +38,20 @@ interface AIJudgment {
   reasoning: string;
   criteria_assessments?: {
     player1: {
-      clarity: "High" | "Medium" | "Low";
-      relevance: "On-topic" | "Tangential" | "Off-topic";
-      coherence: "Logical" | "Incomplete" | "Contradictory";
-      responsiveness: "Engaged" | "Avoided" | "Ignored";
-      justification: "Well-supported" | "Partial" | "Unsupported";
-      logical_validity: "Valid" | "Questionable" | "Invalid";
+      clarity: "Exemplary" | "Adequate" | "Weak";
+      relevance: "Exemplary" | "Adequate" | "Weak";
+      coherence: "Exemplary" | "Adequate" | "Weak";
+      responsiveness: "Exemplary" | "Adequate" | "Weak";
+      justification: "Exemplary" | "Adequate" | "Weak";
+      logical_validity: "Exemplary" | "Adequate" | "Weak";
     };
     player2: {
-      clarity: "High" | "Medium" | "Low";
-      relevance: "On-topic" | "Tangential" | "Off-topic";
-      coherence: "Logical" | "Incomplete" | "Contradictory";
-      responsiveness: "Engaged" | "Avoided" | "Ignored";
-      justification: "Well-supported" | "Partial" | "Unsupported";
-      logical_validity: "Valid" | "Questionable" | "Invalid";
+      clarity: "Exemplary" | "Adequate" | "Weak";
+      relevance: "Exemplary" | "Adequate" | "Weak";
+      coherence: "Exemplary" | "Adequate" | "Weak";
+      responsiveness: "Exemplary" | "Adequate" | "Weak";
+      justification: "Exemplary" | "Adequate" | "Weak";
+      logical_validity: "Exemplary" | "Adequate" | "Weak";
     };
   };
   detailed_analysis?: {
@@ -64,6 +64,12 @@ interface AIJudgment {
   minimum_standards_met?: {
     player1: boolean;
     player2: boolean;
+  };
+  philosophical_analysis?: {
+    player1_reconstructed_argument: string;
+    player2_reconstructed_argument: string;
+    fallacies_detected: string[];
+    key_philosophical_tensions: string;
   };
   // Legacy format support
   analysis?: {
@@ -237,14 +243,16 @@ export default function Judgment() {
 
   // Get badge variant based on assessment value
   const getAssessmentVariant = (assessment: string): "default" | "secondary" | "destructive" | "outline" => {
-    const positiveValues = ["High", "On-topic", "Logical", "Engaged", "Well-supported", "Valid"];
-    const neutralValues = ["Medium", "Tangential", "Incomplete", "Avoided", "Partial", "Questionable"];
-    const negativeValues = ["Low", "Off-topic", "Contradictory", "Ignored", "Unsupported", "Invalid"];
-
-    if (positiveValues.includes(assessment)) return "default";
-    if (neutralValues.includes(assessment)) return "secondary";
-    if (negativeValues.includes(assessment)) return "destructive";
-    return "outline";
+    switch (assessment) {
+      case "Exemplary":
+        return "default";
+      case "Adequate":
+        return "secondary";
+      case "Weak":
+        return "destructive";
+      default:
+        return "outline";
+    }
   };
 
   return (
@@ -411,10 +419,11 @@ export default function Judgment() {
                 <div className="space-y-4">
                   <h4 className="font-semibold text-lg">{player1Profile?.username}</h4>
                   <div className="space-y-3">
-                    {Object.entries(judgment.criteria_assessments.player1).map(([criterion, assessment]) => (
+                     {Object.entries(judgment.criteria_assessments.player1).map(([criterion, assessment]) => (
                       <div key={criterion} className="flex items-center justify-between">
-                        <span className="text-sm font-medium capitalize">
-                          {criterion.replace('_', ' ')}:
+                        <span className="text-sm font-medium">
+                          {criterion === 'logical_validity' ? 'Logical Validity' : 
+                           criterion.charAt(0).toUpperCase() + criterion.slice(1)}:
                         </span>
                         <Badge 
                           variant={getAssessmentVariant(assessment)}
@@ -444,10 +453,11 @@ export default function Judgment() {
                 <div className="space-y-4">
                   <h4 className="font-semibold text-lg">{player2Profile?.username}</h4>
                   <div className="space-y-3">
-                    {Object.entries(judgment.criteria_assessments.player2).map(([criterion, assessment]) => (
+                     {Object.entries(judgment.criteria_assessments.player2).map(([criterion, assessment]) => (
                       <div key={criterion} className="flex items-center justify-between">
-                        <span className="text-sm font-medium capitalize">
-                          {criterion.replace('_', ' ')}:
+                        <span className="text-sm font-medium">
+                          {criterion === 'logical_validity' ? 'Logical Validity' : 
+                           criterion.charAt(0).toUpperCase() + criterion.slice(1)}:
                         </span>
                         <Badge 
                           variant={getAssessmentVariant(assessment)}
@@ -471,6 +481,67 @@ export default function Judgment() {
                       </div>
                     </div>
                   )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Philosophical Analysis Section */}
+        {judgment.philosophical_analysis && (
+          <Card className="mb-8">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <MessageSquare className="h-5 w-5 text-blue-500" />
+                Philosophical Analysis
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                {/* Reconstructed Arguments */}
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div className="space-y-3">
+                    <h4 className="font-semibold text-lg">{player1Profile?.username}'s Argument Structure</h4>
+                    <div className="bg-muted/30 p-4 rounded-lg">
+                      <p className="text-sm italic leading-relaxed">
+                        {judgment.philosophical_analysis.player1_reconstructed_argument}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    <h4 className="font-semibold text-lg">{player2Profile?.username}'s Argument Structure</h4>
+                    <div className="bg-muted/30 p-4 rounded-lg">
+                      <p className="text-sm italic leading-relaxed">
+                        {judgment.philosophical_analysis.player2_reconstructed_argument}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Fallacies Detected */}
+                {judgment.philosophical_analysis.fallacies_detected.length > 0 && (
+                  <div className="space-y-3">
+                    <h4 className="font-semibold text-lg">Logical Issues Identified</h4>
+                    <div className="bg-destructive/10 border-l-4 border-destructive/30 p-4 rounded-r-lg">
+                      <div className="flex flex-wrap gap-2">
+                        {judgment.philosophical_analysis.fallacies_detected.map((fallacy, index) => (
+                          <Badge key={index} variant="destructive" className="text-xs">
+                            {fallacy}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Key Philosophical Tensions */}
+                <div className="space-y-3">
+                  <h4 className="font-semibold text-lg">Philosophical Tensions</h4>
+                  <div className="bg-muted/30 p-4 rounded-lg">
+                    <p className="text-sm leading-relaxed">
+                      {judgment.philosophical_analysis.key_philosophical_tensions}
+                    </p>
+                  </div>
                 </div>
               </div>
             </CardContent>
