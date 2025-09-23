@@ -254,7 +254,7 @@ You must respond with this exact JSON structure:
 - Philosophically grounded with references to relevant thinkers
 - Slightly supportive, acknowledging effort while maintaining standards
 - Focus on logical rigor and topical engagement over rhetorical style
-- Explain philosophical reasoning behind assessments
+- Explain philosophical reasoning behind assessments`;
 
     // Call OpenAI API
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
