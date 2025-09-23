@@ -112,7 +112,7 @@ export default function Judgment() {
         .from('debates')
         .select('*')
         .eq('id', debateId)
-        .single();
+        .maybeSingle();
 
       if (debateError) throw debateError;
       setDebate(debateData);
@@ -145,9 +145,28 @@ export default function Judgment() {
       if (debateData.ai_judgment) {
         try {
           const parsedJudgment = JSON.parse(debateData.ai_judgment);
-          setJudgment(parsedJudgment);
+          // Normalize the judgment to ensure it has the expected structure
+          const normalizedJudgment: AIJudgment = {
+            winner: parsedJudgment.winner || "No clear winner",
+            winner_id: parsedJudgment.winner_id || null,
+            reasoning: parsedJudgment.reasoning || "No reasoning provided",
+            criteria_assessments: parsedJudgment.criteria_assessments || null,
+            detailed_analysis: parsedJudgment.detailed_analysis || null,
+            minimum_standards_met: parsedJudgment.minimum_standards_met || null,
+            philosophical_analysis: parsedJudgment.philosophical_analysis || null,
+            // Legacy support
+            analysis: parsedJudgment.analysis || null,
+            scores: parsedJudgment.scores || null
+          };
+          setJudgment(normalizedJudgment);
         } catch (error) {
           console.error('Error parsing AI judgment:', error);
+          // Set a fallback judgment structure
+          setJudgment({
+            winner: "No clear winner",
+            winner_id: null,
+            reasoning: "Unable to parse judgment data"
+          });
         }
       }
 
@@ -418,8 +437,8 @@ export default function Judgment() {
                 {/* Player 1 Assessment */}
                 <div className="space-y-4">
                   <h4 className="font-semibold text-lg">{player1Profile?.username}</h4>
-                  <div className="space-y-3">
-                     {Object.entries(judgment.criteria_assessments.player1).map(([criterion, assessment]) => (
+                   <div className="space-y-3">
+                      {judgment.criteria_assessments?.player1 ? Object.entries(judgment.criteria_assessments.player1).map(([criterion, assessment]) => (
                       <div key={criterion} className="flex items-center justify-between">
                         <span className="text-sm font-medium">
                           {criterion === 'logical_validity' ? 'Logical Validity' : 
@@ -432,8 +451,12 @@ export default function Judgment() {
                           {assessment}
                         </Badge>
                       </div>
-                    ))}
-                  </div>
+                    )) : (
+                      <div className="text-sm text-muted-foreground">
+                        No detailed assessment available
+                      </div>
+                    )}
+                   </div>
                   {judgment.minimum_standards_met && (
                     <div className="pt-2 border-t">
                       <div className="flex items-center justify-between">
@@ -452,8 +475,8 @@ export default function Judgment() {
                 {/* Player 2 Assessment */}
                 <div className="space-y-4">
                   <h4 className="font-semibold text-lg">{player2Profile?.username}</h4>
-                  <div className="space-y-3">
-                     {Object.entries(judgment.criteria_assessments.player2).map(([criterion, assessment]) => (
+                   <div className="space-y-3">
+                      {judgment.criteria_assessments?.player2 ? Object.entries(judgment.criteria_assessments.player2).map(([criterion, assessment]) => (
                       <div key={criterion} className="flex items-center justify-between">
                         <span className="text-sm font-medium">
                           {criterion === 'logical_validity' ? 'Logical Validity' : 
@@ -466,8 +489,12 @@ export default function Judgment() {
                           {assessment}
                         </Badge>
                       </div>
-                    ))}
-                  </div>
+                    )) : (
+                      <div className="text-sm text-muted-foreground">
+                        No detailed assessment available
+                      </div>
+                    )}
+                   </div>
                   {judgment.minimum_standards_met && (
                     <div className="pt-2 border-t">
                       <div className="flex items-center justify-between">
@@ -502,9 +529,9 @@ export default function Judgment() {
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-3">
                     <h4 className="font-semibold text-lg">{player1Profile?.username}'s Argument Structure</h4>
-                    <div className="bg-muted/30 p-4 rounded-lg">
+                     <div className="bg-muted/30 p-4 rounded-lg">
                       <p className="text-sm italic leading-relaxed">
-                        {judgment.philosophical_analysis.player1_reconstructed_argument}
+                        {judgment.philosophical_analysis?.player1_reconstructed_argument || "No argument reconstruction available"}
                       </p>
                     </div>
                   </div>
@@ -512,14 +539,14 @@ export default function Judgment() {
                     <h4 className="font-semibold text-lg">{player2Profile?.username}'s Argument Structure</h4>
                     <div className="bg-muted/30 p-4 rounded-lg">
                       <p className="text-sm italic leading-relaxed">
-                        {judgment.philosophical_analysis.player2_reconstructed_argument}
+                        {judgment.philosophical_analysis?.player2_reconstructed_argument || "No argument reconstruction available"}
                       </p>
                     </div>
                   </div>
                 </div>
 
                 {/* Fallacies Detected */}
-                {judgment.philosophical_analysis.fallacies_detected.length > 0 && (
+                {judgment.philosophical_analysis?.fallacies_detected && judgment.philosophical_analysis.fallacies_detected.length > 0 && (
                   <div className="space-y-3">
                     <h4 className="font-semibold text-lg">Logical Issues Identified</h4>
                     <div className="bg-destructive/10 border-l-4 border-destructive/30 p-4 rounded-r-lg">
@@ -539,7 +566,7 @@ export default function Judgment() {
                   <h4 className="font-semibold text-lg">Philosophical Tensions</h4>
                   <div className="bg-muted/30 p-4 rounded-lg">
                     <p className="text-sm leading-relaxed">
-                      {judgment.philosophical_analysis.key_philosophical_tensions}
+                      {judgment.philosophical_analysis?.key_philosophical_tensions || "No philosophical analysis available"}
                     </p>
                   </div>
                 </div>

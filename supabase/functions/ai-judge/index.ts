@@ -703,7 +703,103 @@ You must respond with this exact JSON structure:
       content = content.replace(/```\n?/, '').replace(/\n?```$/, '');
     }
     
-    const judgment = JSON.parse(content);
+    let judgment;
+    try {
+      judgment = JSON.parse(content);
+    } catch (parseError) {
+      console.error('Failed to parse AI judgment JSON:', parseError);
+      console.error('Raw content:', content);
+      
+      // Create a fallback judgment structure
+      judgment = {
+        winner: "No clear winner",
+        winner_id: null,
+        reasoning: "Unable to parse AI judgment",
+        criteria_assessments: {
+          player1: {
+            clarity: "Weak",
+            relevance: "Weak",
+            coherence: "Weak",
+            responsiveness: "Weak",
+            justification: "Weak",
+            logical_validity: "Weak"
+          },
+          player2: {
+            clarity: "Weak", 
+            relevance: "Weak",
+            coherence: "Weak",
+            responsiveness: "Weak",
+            justification: "Weak",
+            logical_validity: "Weak"
+          }
+        },
+        detailed_analysis: {
+          player1_strengths: "Unable to analyze",
+          player1_weaknesses: "Unable to analyze",
+          player2_strengths: "Unable to analyze",
+          player2_weaknesses: "Unable to analyze",
+          overall_assessment: "AI judgment parsing failed"
+        },
+        minimum_standards_met: {
+          player1: false,
+          player2: false
+        },
+        philosophical_analysis: {
+          player1_reconstructed_argument: "Unable to reconstruct",
+          player2_reconstructed_argument: "Unable to reconstruct",
+          fallacies_detected: [],
+          key_philosophical_tensions: "Unable to analyze"
+        }
+      };
+    }
+
+    // Validate and normalize the judgment structure
+    if (!judgment.criteria_assessments) {
+      judgment.criteria_assessments = {
+        player1: {
+          clarity: "Weak",
+          relevance: "Weak", 
+          coherence: "Weak",
+          responsiveness: "Weak",
+          justification: "Weak",
+          logical_validity: "Weak"
+        },
+        player2: {
+          clarity: "Weak",
+          relevance: "Weak",
+          coherence: "Weak", 
+          responsiveness: "Weak",
+          justification: "Weak",
+          logical_validity: "Weak"
+        }
+      };
+    }
+    
+    if (!judgment.detailed_analysis) {
+      judgment.detailed_analysis = {
+        player1_strengths: "No analysis available",
+        player1_weaknesses: "No analysis available", 
+        player2_strengths: "No analysis available",
+        player2_weaknesses: "No analysis available",
+        overall_assessment: "No overall assessment available"
+      };
+    }
+    
+    if (!judgment.minimum_standards_met) {
+      judgment.minimum_standards_met = {
+        player1: false,
+        player2: false
+      };
+    }
+    
+    if (!judgment.philosophical_analysis) {
+      judgment.philosophical_analysis = {
+        player1_reconstructed_argument: "No reconstruction available",
+        player2_reconstructed_argument: "No reconstruction available", 
+        fallacies_detected: [],
+        key_philosophical_tensions: "No analysis available"
+      };
+    }
 
     console.log('AI Judgment:', judgment);
 
