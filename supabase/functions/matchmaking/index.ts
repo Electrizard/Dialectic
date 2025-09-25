@@ -66,9 +66,9 @@ serve(async (req) => {
     // Enhanced matchmaking logic
     let player1: QueueEntry | null = null;
     let player2: QueueEntry | null = null;
-    let selectedTopic: string;
-    let player1Side: 'affirm' | 'negate';
-    let player2Side: 'affirm' | 'negate';
+    let selectedTopic: string = '';
+    let player1Side: 'affirm' | 'negate' = 'affirm';
+    let player2Side: 'affirm' | 'negate' = 'negate';
 
     // Try to match topic-specific players first
     const topicPlayers = queueEntries.filter(p => p.queue_type === 'choose_topic');
@@ -165,7 +165,7 @@ serve(async (req) => {
     if (!player1 && queueEntries.length >= 2) {
       player1 = queueEntries[0];
       player2 = queueEntries[1];
-      selectedTopic = player1.topic || DEBATE_TOPICS[Math.floor(Math.random() * DEBATE_TOPICS.length)];
+      selectedTopic = player1?.topic || DEBATE_TOPICS[Math.floor(Math.random() * DEBATE_TOPICS.length)];
       
       // Random assignment for fallback (no specific preferences)
       if (Math.random() < 0.5) {
@@ -249,7 +249,7 @@ serve(async (req) => {
   } catch (error) {
     console.error('Matchmaking error:', error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }),
       { 
         status: 500, 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
