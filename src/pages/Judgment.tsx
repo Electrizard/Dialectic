@@ -145,13 +145,15 @@ export default function Judgment() {
       if (debateData.ai_judgment) {
         try {
           const parsedJudgment = JSON.parse(debateData.ai_judgment);
+          console.log('Parsed AI judgment:', parsedJudgment);
+          
           // Normalize the judgment to ensure it has the expected structure
           const normalizedJudgment: AIJudgment = {
-            winner: parsedJudgment.winner || "No clear winner",
+            winner: parsedJudgment.verdict?.winner || parsedJudgment.winner || "No clear winner",
             winner_id: parsedJudgment.winner_id || null,
-            reasoning: parsedJudgment.reasoning || "No reasoning provided",
-            criteria_assessments: parsedJudgment.criteria_assessments || null,
-            detailed_analysis: parsedJudgment.detailed_analysis || null,
+            reasoning: parsedJudgment.verdict?.reasoning || parsedJudgment.reasoning || "No reasoning provided",
+            criteria_assessments: parsedJudgment.criteria_assessments || parsedJudgment.criteria || null,
+            detailed_analysis: parsedJudgment.detailed_analysis || parsedJudgment.analysis || null,
             minimum_standards_met: parsedJudgment.minimum_standards_met || null,
             philosophical_analysis: parsedJudgment.philosophical_analysis || null,
             // Legacy support
