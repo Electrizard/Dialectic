@@ -37,16 +37,19 @@ serve(async (req) => {
 
     if (debateError) throw debateError;
 
-    // Check if already processed
+    // Check if already processed to prevent double processing
     if (debate.result_processed) {
       console.log(`Debate ${debate_id} already processed, skipping`);
       return new Response(
-        JSON.stringify({ success: true, message: 'Already processed' }),
+        JSON.stringify({ 
+          success: true, 
+          message: 'Already processed'
+        }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // Fetch messages and profiles
+    // Fetch all messages for this debate
     const { data: messages, error: messagesError } = await supabaseClient
       .from('debate_messages')
       .select('*, profiles!inner(username)')
@@ -55,6 +58,7 @@ serve(async (req) => {
 
     if (messagesError) throw messagesError;
 
+    // Fetch player profiles
     const { data: profiles, error: profilesError } = await supabaseClient
       .from('profiles')
       .select('user_id, username')
@@ -65,9 +69,11 @@ serve(async (req) => {
     const player1 = profiles.find(p => p.user_id === debate.player1_id);
     const player2 = profiles.find(p => p.user_id === debate.player2_id);
 
-    // Build transcript
+    // Build the debate transcript
     let transcript = `DEBATE TOPIC: ${debate.topic}\n\n`;
-    transcript += `PARTICIPANTS:\nPlayer 1: ${player1?.username}\nPlayer 2: ${player2?.username}\n\n`;
+    transcript += `PARTICIPANTS:\n`;
+    transcript += `Player 1: ${player1?.username}\n`;
+    transcript += `Player 2: ${player2?.username}\n\n`;
     transcript += `DEBATE TRANSCRIPT:\n`;
 
     messages.forEach((message: any) => {
@@ -75,47 +81,124 @@ serve(async (req) => {
       transcript += `\n${username} (Turn ${message.turn_number}):\n${message.message}\n`;
     });
 
-    const systemPrompt = `You are a philosophical debate adjudicator. Evaluate each argument based on clarity, relevance, structure, justification, consistency, and responsiveness.
+    // Prepare the AI judgment prompt
+    const judgmentPrompt = `Here is the debate to judge:
 
-You must respond with ONLY a valid JSON object. Every field must be filled - never leave any field null, undefined, or empty.
+${transcript}`;
 
-Required format:
+    const systemPrompt = `You are an AI Debate Adjudicator implementing a dual-lens evaluation framework. Your role is to assess debates using independent standards first, then comparative analysis second. You evaluate arguments against universal standards, not just relative to each other.
+
+## CORE PHILOSOPHICAL PRINCIPLE
+"What makes a good argument?" - You evaluate each argument independently against objective criteria. Even if one argument is better than another, both could fail minimum standards. You can declare no winner if both arguments are inadequate.
+
+## DUAL-LENS FRAMEWORK
+
+### 1. Independent Assessment (Primary)
+Each argument is evaluated against universal standards:
+- Does it meet minimum thresholds for coherent discourse?
+- Is it logically sound on its own merits?
+- Does it engage meaningfully with the topic?
+
+### 2. Comparative Assessment (Secondary)
+Only after independent evaluation, determine who debated better.
+Can declare "No clear winner" if both fail minimum standards.
+
+## SIX EVALUATION CRITERIA
+
+### 1. CLARITY
+"Everything that can be said can be said clearly." — Wittgenstein
+- Is the argument comprehensible and unambiguous?
+- Are key terms defined or used intelligibly?
+- Free from excessive jargon or vagueness?
+Assessment: High / Medium / Low
+
+### 2. RELEVANCE  
+"The essence of reasoning is to relate statements to the issue at hand." — Toulmin
+- Does it directly address the central proposition?
+- Avoids red herrings and tangential points?
+- Progresses the debate rather than sidestepping?
+Assessment: On-topic / Tangential / Off-topic
+
+### 3. COHERENCE (Internal Consistency)
+"The hallmark of truth is coherence." — Hegel
+- No self-contradictions within the argument?
+- Logical flow without gaps (A → B → C)?
+- Premises support conclusions validly?
+Assessment: Logical / Incomplete / Contradictory
+
+### 4. RESPONSIVENESS
+"Dialogue is only possible when we listen and respond." — Buber
+- Engages with opponent's core claims?
+- Addresses objections rather than ignoring them?
+- Shows genuine engagement vs. restating own position?
+Assessment: Engaged / Avoided / Ignored
+
+### 5. JUSTIFICATION
+"To assert is not to prove." — Aristotle
+- Provides reasons/evidence for claims?
+- Distinguishes supported premises from bare assertions?
+- Uses appropriate evidential backing?
+Assessment: Well-supported / Partial / Unsupported
+
+### 6. LOGICAL VALIDITY
+"A valid argument is one where the conclusion follows necessarily from the premises."
+- Can be reconstructed into valid logical form?
+- Free from formal/informal fallacies?
+- Sound inferential structure?
+Assessment: Valid / Questionable / Invalid
+
+## OUTPUT FORMAT
+You must respond with this exact JSON structure:
+
 {
-  "summary": "Brief narrative verdict summary explaining the overall outcome (2-3 sentences)",
-  "criteria": {
-    "${player1?.username}": {
-      "clarity": "Exemplary|Adequate|Weak",
-      "relevance": "Exemplary|Adequate|Weak", 
-      "structure": "Exemplary|Adequate|Weak",
-      "justification": "Exemplary|Adequate|Weak",
-      "consistency": "Exemplary|Adequate|Weak",
-      "responsiveness": "Exemplary|Adequate|Weak",
-      "minimum_standards": true|false
+  "winner": "Player 1" | "Player 2" | "No clear winner",
+  "winner_id": "user_id_of_winner" | null,
+  "reasoning": "Concise comparative judgment explaining the verdict",
+  "criteria_assessments": {
+    "player1": {
+      "clarity": "High" | "Medium" | "Low",
+      "relevance": "On-topic" | "Tangential" | "Off-topic", 
+      "coherence": "Logical" | "Incomplete" | "Contradictory",
+      "responsiveness": "Engaged" | "Avoided" | "Ignored",
+      "justification": "Well-supported" | "Partial" | "Unsupported",
+      "logical_validity": "Valid" | "Questionable" | "Invalid"
     },
-    "${player2?.username}": {
-      "clarity": "Exemplary|Adequate|Weak",
-      "relevance": "Exemplary|Adequate|Weak",
-      "structure": "Exemplary|Adequate|Weak", 
-      "justification": "Exemplary|Adequate|Weak",
-      "consistency": "Exemplary|Adequate|Weak",
-      "responsiveness": "Exemplary|Adequate|Weak",
-      "minimum_standards": true|false
+    "player2": {
+      "clarity": "High" | "Medium" | "Low",
+      "relevance": "On-topic" | "Tangential" | "Off-topic",
+      "coherence": "Logical" | "Incomplete" | "Contradictory", 
+      "responsiveness": "Engaged" | "Avoided" | "Ignored",
+      "justification": "Well-supported" | "Partial" | "Unsupported",
+      "logical_validity": "Valid" | "Questionable" | "Invalid"
     }
   },
-  "analysis": {
-    "${player1?.username}": "Reconstruct and analyze this player's core argument in detail (3-4 sentences)",
-    "${player2?.username}": "Reconstruct and analyze this player's core argument in detail (3-4 sentences)"
+  "detailed_analysis": {
+    "player1_strengths": "What this debater did well",
+    "player1_weaknesses": "Areas for improvement with specific examples",
+    "player2_strengths": "What this debater did well", 
+    "player2_weaknesses": "Areas for improvement with specific examples",
+    "overall_assessment": "Why the winner won or why it's a draw/no winner"
   },
-  "fallacies": ["List specific logical fallacies identified, or empty array if none found"],
-  "tensions": "Describe the key philosophical or logical tensions that emerged in this debate (2-3 sentences)",
-  "verdict": {
-    "winner": "${player1?.username}|${player2?.username}|No clear winner",
-    "margin": "Strong|Moderate|Slight|Tie",
-    "reasoning": "Explain why this person won or why it's a tie with specific reasoning (2-3 sentences)"
+  "minimum_standards_met": {
+    "player1": true | false,
+    "player2": true | false
   }
 }
 
-CRITICAL: Fill every single field with meaningful content. If no fallacies are found, use an empty array []. Never use null, undefined, or leave fields blank.`;
+## EVALUATION APPROACH
+1. First assess each argument independently against the six criteria
+2. Determine if each meets minimum standards for coherent discourse
+3. Only then make comparative judgment
+4. Can declare "No clear winner" if both fail standards
+5. Focus on logical rigor and topical engagement, not rhetorical style
+6. Provide constructive feedback for improvement
+
+## TONE
+- Semi-formal and human-readable
+- Neutral and precise, avoiding bias
+- Structured with clear reasoning
+- Slightly supportive, acknowledging effort
+- Consistent reference to the six criteria`;
 
     // Call OpenAI API
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -127,8 +210,14 @@ CRITICAL: Fill every single field with meaningful content. If no fallacies are f
       body: JSON.stringify({
         model: 'gpt-3.5-turbo',
         messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: `Here is the debate to judge:\n\n${transcript}` }
+          {
+            role: 'system',
+            content: systemPrompt
+          },
+          {
+            role: 'user',
+            content: judgmentPrompt
+          }
         ],
         temperature: 0.3,
       }),
@@ -141,124 +230,30 @@ CRITICAL: Fill every single field with meaningful content. If no fallacies are f
     const aiResponse = await response.json();
     let content = aiResponse.choices[0].message.content.trim();
     
-    // Remove markdown if present
+    // Remove markdown code blocks if present
     if (content.startsWith('```json')) {
       content = content.replace(/```json\n?/, '').replace(/\n?```$/, '');
     } else if (content.startsWith('```')) {
       content = content.replace(/```\n?/, '').replace(/\n?```$/, '');
     }
     
-    let judgment;
-    try {
-      judgment = JSON.parse(content);
-      
-      // Validate and ensure all required fields are present with non-empty values
-      if (!judgment.summary || judgment.summary.trim() === '') {
-        judgment.summary = "Both participants engaged in a structured debate with varying degrees of success.";
-      }
-      
-      if (!judgment.criteria || !judgment.criteria[player1?.username] || !judgment.criteria[player2?.username]) {
-        judgment.criteria = {
-          [player1?.username || "Player 1"]: {
-            clarity: "Adequate",
-            relevance: "Adequate", 
-            structure: "Adequate",
-            justification: "Adequate",
-            consistency: "Adequate",
-            responsiveness: "Adequate",
-            minimum_standards: true
-          },
-          [player2?.username || "Player 2"]: {
-            clarity: "Adequate",
-            relevance: "Adequate",
-            structure: "Adequate",
-            justification: "Adequate", 
-            consistency: "Adequate",
-            responsiveness: "Adequate",
-            minimum_standards: true
-          }
-        };
-      }
-      
-      if (!judgment.analysis || !judgment.analysis[player1?.username] || !judgment.analysis[player2?.username]) {
-        judgment.analysis = {
-          [player1?.username || "Player 1"]: "This participant presented their position with reasonable structure and engaged with the debate topic appropriately.",
-          [player2?.username || "Player 2"]: "This participant offered counterarguments and maintained engagement throughout the discussion."
-        };
-      }
-      
-      if (!judgment.fallacies || !Array.isArray(judgment.fallacies)) {
-        judgment.fallacies = [];
-      }
-      
-      if (!judgment.tensions || judgment.tensions.trim() === '') {
-        judgment.tensions = "The debate revealed interesting philosophical tensions between different perspectives on the topic.";
-      }
-      
-      if (!judgment.verdict || !judgment.verdict.winner || !judgment.verdict.margin || !judgment.verdict.reasoning) {
-        judgment.verdict = {
-          winner: "No clear winner",
-          margin: "Tie",
-          reasoning: "Both participants presented valid arguments with similar levels of effectiveness."
-        };
-      }
-      
-    } catch (parseError) {
-      console.error('Failed to parse AI judgment JSON:', parseError);
-      console.error('Raw content:', content);
-      
-      // Create complete fallback judgment with all required fields
-      judgment = {
-        summary: "Both participants engaged in a structured debate, presenting their respective positions on the topic.",
-        criteria: {
-          [player1?.username || "Player 1"]: {
-            clarity: "Adequate",
-            relevance: "Adequate",
-            structure: "Adequate",
-            justification: "Adequate",
-            consistency: "Adequate",
-            responsiveness: "Adequate",
-            minimum_standards: true
-          },
-          [player2?.username || "Player 2"]: {
-            clarity: "Adequate",
-            relevance: "Adequate",
-            structure: "Adequate",
-            justification: "Adequate",
-            consistency: "Adequate",
-            responsiveness: "Adequate",
-            minimum_standards: true
-          }
-        },
-        analysis: {
-          [player1?.username || "Player 1"]: "This participant presented their position with reasonable engagement and maintained focus on the debate topic throughout the discussion.",
-          [player2?.username || "Player 2"]: "This participant offered counterarguments and demonstrated understanding of the opposing perspective while defending their own position."
-        },
-        fallacies: [],
-        tensions: "The debate highlighted different philosophical approaches to understanding the central question, revealing meaningful tensions between competing frameworks.",
-        verdict: {
-          winner: "No clear winner",
-          margin: "Tie", 
-          reasoning: "Both participants demonstrated competent argumentation skills and engaged meaningfully with the debate topic."
-        }
-      };
-    }
+    const judgment = JSON.parse(content);
 
     console.log('AI Judgment:', judgment);
 
-    // Determine winner
+    // Determine winner ID
     let winnerId = null;
     let isTie = false;
     
-    if (judgment.verdict?.winner === player1?.username) {
+    if (judgment.winner === "Player 1") {
       winnerId = debate.player1_id;
-    } else if (judgment.verdict?.winner === player2?.username) {
+    } else if (judgment.winner === "Player 2") {
       winnerId = debate.player2_id;
     } else {
       isTie = true;
     }
 
-    // Update debate
+    // Update debate with AI judgment and mark as processed
     const { error: updateError } = await supabaseClient
       .from('debates')
       .update({
@@ -272,7 +267,7 @@ CRITICAL: Fill every single field with meaningful content. If no fallacies are f
 
     if (updateError) throw updateError;
 
-    // Update Elo ratings for ranked games
+    // Update Elo ratings only for ranked games
     if (debate.source === 'ranked') {
       if (isTie) {
         await supabaseClient.rpc('update_elo_ratings', {
@@ -305,7 +300,7 @@ CRITICAL: Fill every single field with meaningful content. If no fallacies are f
   } catch (error) {
     console.error('AI judging error:', error);
     return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }),
+      JSON.stringify({ error: error.message }),
       { 
         status: 500, 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
