@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Crown, Zap, Users, Trophy, Star, Link } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import CustomGameModal from '@/components/CustomGameModal';
+import { useToast } from '@/hooks/use-toast';
 
 interface UserProfile {
   username: string;
@@ -23,6 +24,7 @@ interface UserProfile {
 export default function Dashboard() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
   useDebateStatus(); // Auto-redirect to active debates
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -68,17 +70,43 @@ export default function Dashboard() {
 
   const upgradeToPremium = async () => {
     if (!user) return;
-    
+
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({ is_premium: true })
-        .eq('user_id', user.id);
-      
+      const { data, error } = await supabase.functions.invoke('create-checkout');
+
       if (error) throw error;
-      setProfile(prev => prev ? { ...prev, is_premium: true } : null);
+
+      if (data?.url) {
+        window.open(data.url, '_blank');
+      }
     } catch (error) {
-      console.error('Error upgrading to premium:', error);
+      console.error('Checkout error:', error);
+      toast({
+        title: "Error",
+        description: "Failed to start checkout",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const manageSubscription = async () => {
+    if (!user) return;
+
+    try {
+      const { data, error } = await supabase.functions.invoke('customer-portal');
+
+      if (error) throw error;
+
+      if (data?.url) {
+        window.open(data.url, '_blank');
+      }
+    } catch (error) {
+      console.error('Portal error:', error);
+      toast({
+        title: "Error",
+        description: "Failed to open customer portal",
+        variant: "destructive",
+      });
     }
   };
 
@@ -227,7 +255,7 @@ export default function Dashboard() {
                 {profile.is_premium ? (
                   <div>
                     <Badge variant="secondary" className="bg-yellow-500/20 text-yellow-500 border-yellow-500/30">
-                      Premium Active
+                      Dialectic Premium Active
                     </Badge>
                     <div className="mt-4 space-y-2 text-sm text-muted-foreground">
                       <div className="flex items-center gap-2">
@@ -239,6 +267,13 @@ export default function Dashboard() {
                         Ad-free experience
                       </div>
                     </div>
+                    <Button 
+                      onClick={manageSubscription}
+                      variant="outline"
+                      className="w-full mt-4"
+                    >
+                      Manage Subscription
+                    </Button>
                   </div>
                 ) : (
                   <div>
@@ -246,12 +281,10 @@ export default function Dashboard() {
                       <div>• 5 debates per day</div>
                       <div>• Ads between debates</div>
                     </div>
+                    <p className="text-sm font-medium mb-2">$15/month</p>
                     <Button onClick={upgradeToPremium} className="w-full">
                       Upgrade to Premium
                     </Button>
-                    <p className="text-xs text-muted-foreground text-center mt-2">
-                      For testing - instant upgrade
-                    </p>
                   </div>
                 )}
               </CardContent>

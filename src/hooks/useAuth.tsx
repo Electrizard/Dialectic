@@ -6,6 +6,8 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  isPremium: boolean;
+  checkSubscription: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signUp: (email: string, password: string, username: string) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
@@ -25,6 +27,33 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isPremium, setIsPremium] = useState(false);
+
+  const checkSubscription = async () => {
+    if (!session) {
+      setIsPremium(false);
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase.functions.invoke('check-subscription', {
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+        },
+      });
+
+      if (error) {
+        console.error('Subscription check error:', error);
+        setIsPremium(false);
+        return;
+      }
+
+      setIsPremium(data?.subscribed || false);
+    } catch (error) {
+      console.error('Subscription check failed:', error);
+      setIsPremium(false);
+    }
+  };
 
   useEffect(() => {
     // Set up auth state listener
@@ -33,6 +62,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         setSession(session);
         setUser(session?.user ?? null);
         setLoading(false);
+        
+        // Check subscription when auth state changes
+        if (session) {
+          setTimeout(() => {
+            checkSubscription();
+          }, 0);
+        } else {
+          setIsPremium(false);
+        }
       }
     );
 
@@ -41,6 +79,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
+      
+      if (session) {
+        setTimeout(() => {
+          checkSubscription();
+        }, 0);
+      }
     });
 
     return () => subscription.unsubscribe();
@@ -78,6 +122,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     user,
     session,
     loading,
+    isPremium,
+    checkSubscription,
     signIn,
     signUp,
     signOut,
