@@ -1,45 +1,70 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, MessageSquare, Shuffle, CheckCircle, XCircle } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { ArrowLeft, MessageSquare, Shuffle, CheckCircle, XCircle, ChevronDown } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import debatePromptsData from '@/data/debate-prompts.json';
 
-// Same topics as in the matchmaking function
-const DEBATE_TOPICS = [
-  "Social media has a net positive impact on society",
-  "Artificial intelligence will ultimately benefit humanity more than harm it",
-  "Remote work is better than traditional office work",
-  "Free speech should have limitations to prevent harm",
-  "Economic inequality is primarily caused by personal choices",
-  "Climate change requires immediate government intervention",
-  "Traditional education is becoming obsolete",
-  "Cryptocurrency is the future of money",
-  "Genetic engineering should be used to enhance human capabilities",
-  "Privacy is less important than security in the digital age"
-];
+interface DebatePrompt {
+  category: string;
+  question: string;
+  proposition: string;
+}
 
 const TopicSelection = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({});
 
   if (!user) {
     navigate('/');
     return null;
   }
 
-  const handleTopicSelect = (topic: string) => {
-    setSelectedTopic(topic);
+  // Group prompts by category
+  const categorizedPrompts = useMemo(() => {
+    const prompts = debatePromptsData as DebatePrompt[];
+    const grouped: Record<string, DebatePrompt[]> = {};
+    
+    prompts.forEach((prompt) => {
+      if (!grouped[prompt.category]) {
+        grouped[prompt.category] = [];
+      }
+      grouped[prompt.category].push(prompt);
+    });
+    
+    return grouped;
+  }, []);
+
+  // Initialize first category as open
+  useMemo(() => {
+    const firstCategory = Object.keys(categorizedPrompts)[0];
+    if (firstCategory && !Object.keys(openCategories).length) {
+      setOpenCategories({ [firstCategory]: true });
+    }
+  }, [categorizedPrompts, openCategories]);
+
+  const handleTopicSelect = (proposition: string) => {
+    setSelectedTopic(proposition);
     setIsModalOpen(true);
   };
 
   const handleSideSelect = (side: 'affirm' | 'negate' | 'any') => {
     setIsModalOpen(false);
     navigate(`/queue?type=choose_topic&topic=${encodeURIComponent(selectedTopic!)}&side=${side}`);
+  };
+
+  const toggleCategory = (category: string) => {
+    setOpenCategories(prev => ({
+      ...prev,
+      [category]: !prev[category]
+    }));
   };
 
   return (
@@ -58,38 +83,71 @@ const TopicSelection = () => {
           <p className="text-muted-foreground">Select a topic that interests you, then pick your position</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {DEBATE_TOPICS.map((topic, index) => (
-            <Card 
-              key={index} 
-              className="group hover:shadow-lg transition-all duration-300 cursor-pointer border-2 hover:border-primary/20"
-              onClick={() => handleTopicSelect(topic)}
+        <div className="space-y-4">
+          {Object.entries(categorizedPrompts).map(([category, prompts]) => (
+            <Collapsible
+              key={category}
+              open={openCategories[category]}
+              onOpenChange={() => toggleCategory(category)}
             >
-              <CardHeader className="pb-3">
-                <div className="flex items-start gap-3">
-                  <div className="p-2 bg-primary/10 rounded-lg flex-shrink-0">
-                    <MessageSquare className="w-5 h-5 text-primary" />
-                  </div>
-                  <div className="flex-1">
-                    <Badge variant="outline" className="mb-2 text-xs">
-                      Topic #{index + 1}
-                    </Badge>
-                    <CardTitle className="text-base leading-snug">{topic}</CardTitle>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <CardDescription className="text-sm">
-                  Click to choose your position and enter the debate queue for this topic.
-                </CardDescription>
-                <div className="mt-4 flex justify-between items-center">
-                  <span className="text-xs text-muted-foreground">Ready to debate?</span>
-                  <Button size="sm" variant="ghost" className="text-xs">
-                    Select →
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+              <Card className="overflow-hidden border-2">
+                <CollapsibleTrigger className="w-full">
+                  <CardHeader className="pb-4 hover:bg-muted/30 transition-colors cursor-pointer">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 bg-primary/10 rounded-lg">
+                          <MessageSquare className="w-5 h-5 text-primary" />
+                        </div>
+                        <div className="text-left">
+                          <CardTitle className="text-xl">{category}</CardTitle>
+                          <CardDescription className="text-sm mt-1">
+                            {prompts.length} debate {prompts.length === 1 ? 'topic' : 'topics'}
+                          </CardDescription>
+                        </div>
+                      </div>
+                      <ChevronDown 
+                        className={`w-5 h-5 text-muted-foreground transition-transform ${
+                          openCategories[category] ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </div>
+                  </CardHeader>
+                </CollapsibleTrigger>
+                
+                <CollapsibleContent>
+                  <CardContent className="pt-0">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {prompts.map((prompt, index) => (
+                        <Card
+                          key={index}
+                          className="group hover:shadow-lg transition-all duration-300 cursor-pointer border hover:border-primary/30 bg-card/50"
+                          onClick={() => handleTopicSelect(prompt.proposition)}
+                        >
+                          <CardHeader className="pb-3">
+                            <Badge variant="outline" className="mb-2 text-xs w-fit">
+                              #{index + 1}
+                            </Badge>
+                            <CardTitle className="text-sm leading-snug">
+                              {prompt.question}
+                            </CardTitle>
+                          </CardHeader>
+                          <CardContent className="pt-0">
+                            <CardDescription className="text-xs mb-3">
+                              {prompt.proposition}
+                            </CardDescription>
+                            <div className="flex justify-end">
+                              <Button size="sm" variant="ghost" className="text-xs h-7">
+                                Select →
+                              </Button>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  </CardContent>
+                </CollapsibleContent>
+              </Card>
+            </Collapsible>
           ))}
         </div>
 
