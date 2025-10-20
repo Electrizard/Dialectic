@@ -22,7 +22,7 @@ interface UserProfile {
 }
 
 export default function Dashboard() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, isPremium, checkSubscription } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   useDebateStatus(); // Auto-redirect to active debates
@@ -275,18 +275,29 @@ export default function Dashboard() {
                       Manage Subscription
                     </Button>
                   </div>
-                ) : (
-                  <div>
-                    <div className="space-y-2 text-sm text-muted-foreground mb-4">
-                      <div>• 5 debates per day</div>
-                      <div>• Ads between debates</div>
-                    </div>
-                    <p className="text-sm font-medium mb-2">$15/month</p>
-                    <Button onClick={upgradeToPremium} className="w-full">
-                      Upgrade to Premium
-                    </Button>
-                  </div>
-                )}
+                 ) : (
+                   <div>
+                     <div className="space-y-2 text-sm text-muted-foreground mb-4">
+                       <div>• 5 debates per day</div>
+                       <div>• Ads between debates</div>
+                     </div>
+                     <p className="text-sm font-medium mb-2">Dialectic Premium - $15/month</p>
+                     <p className="text-xs text-muted-foreground mb-2">
+                       Status: {isPremium ? '✅ Active' : '❌ Not Active'}
+                     </p>
+                     <Button onClick={upgradeToPremium} className="w-full mb-2">
+                       Upgrade to Premium
+                     </Button>
+                     <Button 
+                       onClick={checkSubscription} 
+                       variant="ghost" 
+                       size="sm" 
+                       className="w-full text-xs"
+                     >
+                       🔄 Refresh Status
+                     </Button>
+                   </div>
+                 )}
               </CardContent>
             </Card>
 

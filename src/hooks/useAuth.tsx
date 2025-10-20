@@ -58,16 +58,32 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     // Set up auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
+      async (event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
         setLoading(false);
         
         // Check subscription when auth state changes
         if (session) {
-          setTimeout(() => {
-            checkSubscription();
-          }, 0);
+          try {
+            const { data, error } = await supabase.functions.invoke('check-subscription', {
+              headers: {
+                Authorization: `Bearer ${session.access_token}`,
+              },
+            });
+
+            if (error) {
+              console.error('Subscription check error:', error);
+              setIsPremium(false);
+              return;
+            }
+
+            console.log('Subscription check result:', data);
+            setIsPremium(data?.subscribed || false);
+          } catch (error) {
+            console.error('Subscription check failed:', error);
+            setIsPremium(false);
+          }
         } else {
           setIsPremium(false);
         }
@@ -75,15 +91,31 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     );
 
     // Check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
       
       if (session) {
-        setTimeout(() => {
-          checkSubscription();
-        }, 0);
+        try {
+          const { data, error } = await supabase.functions.invoke('check-subscription', {
+            headers: {
+              Authorization: `Bearer ${session.access_token}`,
+            },
+          });
+
+          if (error) {
+            console.error('Subscription check error:', error);
+            setIsPremium(false);
+            return;
+          }
+
+          console.log('Subscription check result:', data);
+          setIsPremium(data?.subscribed || false);
+        } catch (error) {
+          console.error('Subscription check failed:', error);
+          setIsPremium(false);
+        }
       }
     });
 
