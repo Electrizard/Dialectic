@@ -95,7 +95,15 @@ export default function Dashboard() {
     try {
       const { data, error } = await supabase.functions.invoke('customer-portal');
 
-      if (error) throw error;
+      if (error) {
+        console.error('Portal error:', error);
+        toast({
+          title: "Portal Not Configured",
+          description: "Please set up your Stripe Customer Portal first at dashboard.stripe.com/test/settings/billing/portal",
+          variant: "destructive",
+        });
+        return;
+      }
 
       if (data?.url) {
         window.open(data.url, '_blank');
@@ -104,7 +112,7 @@ export default function Dashboard() {
       console.error('Portal error:', error);
       toast({
         title: "Error",
-        description: "Failed to open customer portal",
+        description: "Failed to open customer portal. Please configure it in your Stripe dashboard first.",
         variant: "destructive",
       });
     }
