@@ -63,11 +63,11 @@ Invitations expire after 24 hours according to the row default and frontend chec
 
 - Only the active player's composer is intended to permit a message. A local sending flag and local turn marker discourage double submissions.
 - A message insertion is followed by a separate debate update: deduct the active player's elapsed time, switch `current_turn`, refresh `turn_started_at`, and clear `end_requested_by`.
-- Users can request a tie or an early end; the opponent can accept or decline.
+- Early-end request/accept/decline controls are rendered. Tie request/response handlers exist, but the inspected action area does not render controls that call them; an accessible tie-voting workflow is not currently confirmed.
 - An accepted early end or a clock expiry marks the debate finished and invokes AI judgment.
 - An accepted tie writes a synthetic judgment and calls the Elo RPC directly; it does not request an AI evaluation.
 - Forfeit gives the opponent the win; the client calls the Elo RPC for ranked games.
-- Manual abort is offered before both players have made their first moves. The write path is not independently server-enforced.
+- Manual abort is offered while the current user has not sent their own first message. This is a per-user UI condition, not a check that both participants are still on their first moves; the write path is not independently server-enforced.
 - Scheduled first-move inactivity checks can abort a debate without applying Elo.
 - A finished/forfeited debate displays the result screen. A stored judgment enables **View Full Judgment** at `/judgment/:debateId`.
 
@@ -140,7 +140,7 @@ The following tables and key columns were confirmed against the live database. U
 - `created_at`, `updated_at`.
 - `user_id` references `auth.users(id)`.
 
-**The real column is `debates_today`, not `debates_today` under a different spelling such as `debates_today_count` or `debates_today` renamed to `debates_today`. More importantly, it is not `debates_today` replaced by `debates_today` in a new schema: preserve the inspected name.**
+Preserve the inspected column name `debates_today`; do not invent a replacement such as `debates_today_count` when connecting existing profile views and RPCs.
 
 ### `debates`
 
@@ -326,7 +326,7 @@ No bespoke font was configured in the inspected global styling. Metadata remains
 | Realtime transcript/debate updates | Source-confirmed; migration publication setup exists; reconnect/delivery unverified. |
 | Turn-based clocks | Source-confirmed; no continuous persistence; timestamp initialization and authority issues remain. |
 | One message per turn | Local safeguards only; missing database uniqueness/turn enforcement. |
-| End/tie/forfeit actions | Source-confirmed; mixed result contracts and idempotency/source defects remain. |
+| End/tie/forfeit actions | End/forfeit controls and all handlers are source-confirmed; tie handlers lack rendered controls, and result/idempotency/source defects remain. |
 | Manual/automatic abort | Source-confirmed; live cron active; actual cron/function run success unverified. |
 | Custom invitation creation/cancellation | Source-confirmed; live schema confirmed; cancellation error handling incomplete. |
 | Custom join/start | Source-confirmed but known RLS/status conflict; not verified working. |
@@ -356,6 +356,7 @@ No bespoke font was configured in the inspected global styling. Metadata remains
 - Timer starts on page arrival rather than guaranteed creation; device-clock skew, simultaneous clients and zero fallback remain concerns.
 - Realtime messages append without deduplication; refresh/reconnect can race initial fetch; full judgment does not refresh when pending.
 - Aborts are mislabeled ties; manual abort write lacks complete lifecycle fields and checks its Supabase result incompletely.
+- Tie-voting handlers are not connected to rendered action controls in the current Debate page.
 - AI output has no strict validation; synthetic and AI result schemas differ; generic quote commentary is not actual adjudicator evidence.
 - Three older Edge Functions use `error.message` on unknown catch values; matchmaking has non-null assertions and uninitialized-variable patterns. Frontend type-check configuration does not cover Deno code; a separate Edge Function check is needed.
 - No tests for game rules, daily limits, Elo, subscription status, or concurrent submissions. No recorded passing test suite.
