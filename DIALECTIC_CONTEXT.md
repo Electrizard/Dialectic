@@ -2,6 +2,8 @@
 
 Last reviewed: **2026-12-05 (UTC)**. This is a documentation-only snapshot, not a release certification.
 
+**2026-12-14 verification follow-up:** The auth watchdog timer annotation was changed from `NodeJS.Timeout` to `ReturnType<typeof setTimeout>` to match the available timer typings without changing runtime behavior. References below to TS2503 describe the December 5 snapshot, not an outstanding error after this correction; consult the latest preview verification output for current status. No gameplay, authentication flow, or payment behavior was changed.
+
 ## 1. Evidence, scope, and how to use this document
 
 Dialectic already has substantial implementations. Read them before adding replacements. This document consolidates the preceding comprehensive audit, but corrects it using current repository files and read-only queries against the connected Supabase project.
