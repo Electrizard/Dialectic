@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,6 +18,15 @@ interface AuthModalProps {
 export const AuthModal = ({ isOpen, onClose, defaultMode = 'signin' }: AuthModalProps) => {
   const [mode, setMode] = useState<Mode>(defaultMode);
   const [resetSent, setResetSent] = useState(false);
+
+  // Each time the dialog opens, start in the mode the button asked for
+  // ("Sign In" or "Sign Up"), not wherever it was left last time.
+  useEffect(() => {
+    if (isOpen) {
+      setMode(defaultMode);
+      setResetSent(false);
+    }
+  }, [isOpen, defaultMode]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
