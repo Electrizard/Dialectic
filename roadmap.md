@@ -12,6 +12,7 @@ Background: the full repository audit of 2026-12-14 (sections 9–10 hold the or
 - [x] **Reliable judging** — exactly-once results and Elo, 3 retries then "no contest", a timeout sweeper in the every-minute job. *(deployed 2026-12-14)*
 - [x] **Frontend on the new rules** — route guard, error boundary, TopicSelection crash fixed, abort and no-contest shown correctly, Realtime fixed, judgment page shows only the judge's words. *(deployed 2026-12-14, commit `45885f3`)*
 - [x] **Payments** — signed Stripe webhook is the source of truth for `is_premium` (re-reads subscriptions from Stripe; active/trialing only); server-only `billing_customers` links each user to one customer; checkout tagged with the user ID, no second subscription; return from checkout reconciles by session ID; pre-existing customers linked by confirmed email. Stripe **sandbox**: webhook endpoint + `STRIPE_WEBHOOK_SECRET` set, key/price/portal checked; sandbox purchase and cancel confirmed working by the user. *(deployed 2026-12-15, commit `bd2753b`)* Going live later needs a live-mode endpoint, signing secret, key and price.
+- [x] **One topic source** — `debate_topics` table (30 curated topics, 6 categories) feeds Choose Topic and Quick Play; `join_queue` only accepts listed, active propositions; the 10 hardcoded Quick Play topics and `src/data/debate-prompts.json` are gone. Add topics with SQL; `active = false` retires one. Custom games keep free-text topics. *(deployed 2026-12-15, commit `ce7ec12`)*
 
 ## Open items
 
@@ -20,14 +21,8 @@ Background: the full repository audit of 2026-12-14 (sections 9–10 hold the or
 
 ## Next, in order
 
-1. [ ] **One topic source** — *code done and tested locally 2026-12-15 (branch `one-topic-source`); waiting for approval to push the migration, then merge (the new frontend needs the table, so the migration goes first).*
-   - [x] `debate_topics` table seeded with the 30 curated topics (6 categories); signed-in users read active topics only; no client writes.
-   - [x] Quick Play draws a random active topic from it; the 10 old hardcoded Quick Play topics are retired (past debates keep their text).
-   - [x] `join_queue` only accepts listed, active propositions (no more made-up topics via the URL). Custom games still take free text.
-   - [x] Topic selection loads from the table; `src/data/debate-prompts.json` and its test removed. Add or retire topics with SQL (`active = false` hides one).
-   - [x] Tests: `03_topics.test.sql` (12 checks); 126 database and 24 end-to-end tests pass.
-2. [ ] **Password reset**.
-3. [ ] **Leaderboard and debate history**.
-4. [ ] **Metadata and branding** — page title, social images, README, footer year.
-5. [ ] **Cleanup** — unused dependencies and shadcn UI files, `App.css`, split large pages, stricter TypeScript.
-6. [ ] *(optional)* **Commit the two-browser game test** — needs `playwright-core` as a devDependency (ask first).
+1. [ ] **Password reset**.
+2. [ ] **Leaderboard and debate history**.
+3. [ ] **Metadata and branding** — page title, social images, README, footer year.
+4. [ ] **Cleanup** — unused dependencies and shadcn UI files, `App.css`, split large pages, stricter TypeScript.
+5. [ ] *(optional)* **Commit the two-browser game test** — needs `playwright-core` as a devDependency (ask first).
