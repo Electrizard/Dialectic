@@ -11,7 +11,9 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "typecheck:functions": "npx -y deno@2 check --node-modules-dir=none supabase/functions/*/index.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",

@@ -1,92 +1,38 @@
-import "https://deno.land/x/xhr@0.1.0/mod.ts";
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// Judges a finished debate with OpenAI and records the result exactly once.
+//
+// Callers: a participant of the debate (user JWT), or the maintenance function
+// (service role key). The database does the bookkeeping:
+//   claim_debate_judging  - only one judge at a time; stale claims retry after 5 min
+//   apply_debate_result   - writes the result and applies Elo exactly once
+import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const openAIApiKey = Deno.env.get('OPENAI_API_KEY');
+const MODEL = "gpt-3.5-turbo";
+const MAX_ATTEMPTS = 3;
 
-serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
-  }
+type Json = Record<string, unknown>;
 
-  try {
-    const { debate_id } = await req.json();
-    
-    if (!debate_id) {
-      throw new Error('Debate ID is required');
-    }
+interface Debate {
+  id: string;
+  topic: string;
+  player1_id: string;
+  player2_id: string;
+  source: string;
+  judging_attempts: number;
+}
 
-    const supabaseClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    );
+function json(body: Json, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
 
-    console.log(`Starting AI judgment for debate ${debate_id}`);
-
-    // Fetch debate data
-    const { data: debate, error: debateError } = await supabaseClient
-      .from('debates')
-      .select('*')
-      .eq('id', debate_id)
-      .single();
-
-    if (debateError) throw debateError;
-
-    // Check if already processed to prevent double processing
-    if (debate.result_processed) {
-      console.log(`Debate ${debate_id} already processed, skipping`);
-      return new Response(
-        JSON.stringify({ 
-          success: true, 
-          message: 'Already processed'
-        }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    // Fetch all messages for this debate
-    const { data: messages, error: messagesError } = await supabaseClient
-      .from('debate_messages')
-      .select('*, profiles!inner(username)')
-      .eq('debate_id', debate_id)
-      .order('turn_number', { ascending: true });
-
-    if (messagesError) throw messagesError;
-
-    // Fetch player profiles
-    const { data: profiles, error: profilesError } = await supabaseClient
-      .from('profiles')
-      .select('user_id, username')
-      .in('user_id', [debate.player1_id, debate.player2_id]);
-
-    if (profilesError) throw profilesError;
-
-    const player1 = profiles.find(p => p.user_id === debate.player1_id);
-    const player2 = profiles.find(p => p.user_id === debate.player2_id);
-
-    // Build the debate transcript
-    let transcript = `DEBATE TOPIC: ${debate.topic}\n\n`;
-    transcript += `PARTICIPANTS:\n`;
-    transcript += `Player 1: ${player1?.username}\n`;
-    transcript += `Player 2: ${player2?.username}\n\n`;
-    transcript += `DEBATE TRANSCRIPT:\n`;
-
-    messages.forEach((message: any) => {
-      const username = profiles.find(p => p.user_id === message.user_id)?.username;
-      transcript += `\n${username} (Turn ${message.turn_number}):\n${message.message}\n`;
-    });
-
-    // Prepare the AI judgment prompt
-    const judgmentPrompt = `Here is the debate to judge:
-
-${transcript}`;
-
-    const systemPrompt = `You are an AI Debate Adjudicator implementing a dual-lens evaluation framework. Your role is to assess debates using independent standards first, then comparative analysis second. You evaluate arguments against universal standards, not just relative to each other.
+const SYSTEM_PROMPT = `You are an AI Debate Adjudicator implementing a dual-lens evaluation framework. Your role is to assess debates using independent standards first, then comparative analysis second. You evaluate arguments against universal standards, not just relative to each other.
 
 ## CORE PHILOSOPHICAL PRINCIPLE
 "What makes a good argument?" - You evaluate each argument independently against objective criteria. Even if one argument is better than another, both could fail minimum standards. You can declare no winner if both arguments are inadequate.
@@ -112,7 +58,7 @@ Can declare "No clear winner" if both fail minimum standards.
 - Free from excessive jargon or vagueness?
 Assessment: High / Medium / Low
 
-### 2. RELEVANCE  
+### 2. RELEVANCE
 "The essence of reasoning is to relate statements to the issue at hand." — Toulmin
 - Does it directly address the central proposition?
 - Avoids red herrings and tangential points?
@@ -152,30 +98,22 @@ You must respond with this exact JSON structure:
 
 {
   "winner": "Player 1" | "Player 2" | "No clear winner",
-  "winner_id": "user_id_of_winner" | null,
   "reasoning": "Concise comparative judgment explaining the verdict",
   "criteria_assessments": {
     "player1": {
       "clarity": "High" | "Medium" | "Low",
-      "relevance": "On-topic" | "Tangential" | "Off-topic", 
+      "relevance": "On-topic" | "Tangential" | "Off-topic",
       "coherence": "Logical" | "Incomplete" | "Contradictory",
       "responsiveness": "Engaged" | "Avoided" | "Ignored",
       "justification": "Well-supported" | "Partial" | "Unsupported",
       "logical_validity": "Valid" | "Questionable" | "Invalid"
     },
-    "player2": {
-      "clarity": "High" | "Medium" | "Low",
-      "relevance": "On-topic" | "Tangential" | "Off-topic",
-      "coherence": "Logical" | "Incomplete" | "Contradictory", 
-      "responsiveness": "Engaged" | "Avoided" | "Ignored",
-      "justification": "Well-supported" | "Partial" | "Unsupported",
-      "logical_validity": "Valid" | "Questionable" | "Invalid"
-    }
+    "player2": { same fields as player1 }
   },
   "detailed_analysis": {
     "player1_strengths": "What this debater did well",
     "player1_weaknesses": "Areas for improvement with specific examples",
-    "player2_strengths": "What this debater did well", 
+    "player2_strengths": "What this debater did well",
     "player2_weaknesses": "Areas for improvement with specific examples",
     "overall_assessment": "Why the winner won or why it's a draw/no winner"
   },
@@ -200,111 +138,144 @@ You must respond with this exact JSON structure:
 - Slightly supportive, acknowledging effort
 - Consistent reference to the six criteria`;
 
-    // Call OpenAI API
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${openAIApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'gpt-3.5-turbo',
-        messages: [
-          {
-            role: 'system',
-            content: systemPrompt
-          },
-          {
-            role: 'user',
-            content: judgmentPrompt
-          }
-        ],
-        temperature: 0.3,
-      }),
+// Throws if the model's answer does not have the fields the app relies on.
+function validateJudgment(raw: unknown): Json {
+  if (typeof raw !== "object" || raw === null) throw new Error("Judgment is not an object");
+  const j = raw as Json;
+  if (!["Player 1", "Player 2", "No clear winner"].includes(j.winner as string)) {
+    throw new Error(`Unexpected winner value: ${String(j.winner)}`);
+  }
+  if (typeof j.reasoning !== "string" || j.reasoning.trim() === "") {
+    throw new Error("Judgment has no reasoning");
+  }
+  return j;
+}
+
+async function callOpenAI(apiKey: string, transcript: string): Promise<Json> {
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: MODEL,
+      temperature: 0.3,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: SYSTEM_PROMPT },
+        { role: "user", content: `Here is the debate to judge:\n\n${transcript}` },
+      ],
+    }),
+  });
+  if (!response.ok) {
+    throw new Error(`OpenAI API error ${response.status}: ${(await response.text()).slice(0, 300)}`);
+  }
+  const body = await response.json();
+  const content: string = body?.choices?.[0]?.message?.content ?? "";
+  return validateJudgment(JSON.parse(content));
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+
+  let debateId: string;
+  try {
+    const body = await req.json();
+    debateId = body?.debate_id;
+    if (typeof debateId !== "string" || !/^[0-9a-f-]{36}$/i.test(debateId)) {
+      return json({ error: "debate_id is required" }, 400);
+    }
+  } catch {
+    return json({ error: "Invalid JSON body" }, 400);
+  }
+
+  // Authorize: the service role, or a signed-in participant of this debate.
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!token) return json({ error: "Unauthorized" }, 401);
+  if (token !== serviceKey) {
+    const { data: userData, error: userError } = await admin.auth.getUser(token);
+    if (userError || !userData.user) return json({ error: "Unauthorized" }, 401);
+    const { data: players } = await admin
+      .from("debates").select("player1_id, player2_id").eq("id", debateId).maybeSingle();
+    if (!players || ![players.player1_id, players.player2_id].includes(userData.user.id)) {
+      return json({ error: "Debate not found" }, 404);
+    }
+  }
+
+  // Claim it. Null means already judged, still being judged, or not finished.
+  const { data: claimed, error: claimError } = await admin.rpc("claim_debate_judging", { p_debate_id: debateId });
+  if (claimError) {
+    console.error("claim failed", claimError);
+    return json({ error: "Could not claim debate for judging" }, 500);
+  }
+  if (!claimed) return json({ success: true, message: "Nothing to judge" });
+  const debate = claimed as Debate;
+
+  const recordNoContest = async (reasoning: string) => {
+    const { error } = await admin.rpc("apply_debate_result", {
+      p_debate_id: debate.id,
+      p_winner_id: null,
+      p_judgment: JSON.stringify({ winner: "No contest", winner_id: null, reasoning }),
+      p_rated: false,
     });
+    if (error) throw error;
+  };
 
-    if (!response.ok) {
-      throw new Error(`OpenAI API error: ${response.statusText}`);
+  try {
+    const [{ data: messages, error: messagesError }, { data: profiles, error: profilesError }] = await Promise.all([
+      admin.from("debate_messages").select("user_id, message, turn_number")
+        .eq("debate_id", debate.id).order("turn_number", { ascending: true }),
+      admin.from("profiles").select("user_id, username").in("user_id", [debate.player1_id, debate.player2_id]),
+    ]);
+    if (messagesError) throw messagesError;
+    if (profilesError) throw profilesError;
+
+    if (!messages || messages.length === 0) {
+      await recordNoContest("No arguments were submitted, so there is nothing to judge. Ratings were not changed.");
+      return json({ success: true, no_contest: true });
     }
 
-    const aiResponse = await response.json();
-    let content = aiResponse.choices[0].message.content.trim();
-    
-    // Remove markdown code blocks if present
-    if (content.startsWith('```json')) {
-      content = content.replace(/```json\n?/, '').replace(/\n?```$/, '');
-    } else if (content.startsWith('```')) {
-      content = content.replace(/```\n?/, '').replace(/\n?```$/, '');
-    }
-    
-    const judgment = JSON.parse(content);
-
-    console.log('AI Judgment:', judgment);
-
-    // Determine winner ID
-    let winnerId = null;
-    let isTie = false;
-    
-    if (judgment.winner === "Player 1") {
-      winnerId = debate.player1_id;
-    } else if (judgment.winner === "Player 2") {
-      winnerId = debate.player2_id;
-    } else {
-      isTie = true;
+    const name = (id: string) => profiles?.find((p) => p.user_id === id)?.username ?? "Unknown";
+    const label = (id: string) => (id === debate.player1_id ? "Player 1" : "Player 2");
+    let transcript = `DEBATE TOPIC: ${debate.topic}\n\nPARTICIPANTS:\n`;
+    transcript += `Player 1: ${name(debate.player1_id)}\nPlayer 2: ${name(debate.player2_id)}\n\nDEBATE TRANSCRIPT:\n`;
+    for (const m of messages) {
+      transcript += `\n${label(m.user_id)} (${name(m.user_id)}, turn ${m.turn_number}):\n${m.message}\n`;
     }
 
-    // Update debate with AI judgment and mark as processed
-    const { error: updateError } = await supabaseClient
-      .from('debates')
-      .update({
-        status: 'finished',
-        winner_id: winnerId,
-        ai_judgment: JSON.stringify(judgment),
-        ended_at: new Date().toISOString(),
-        result_processed: true
-      })
-      .eq('id', debate_id);
+    const apiKey = Deno.env.get("OPENAI_API_KEY");
+    if (!apiKey) throw new Error("OPENAI_API_KEY is not set");
+    const judgment = await callOpenAI(apiKey, transcript);
 
-    if (updateError) throw updateError;
+    const winnerId = judgment.winner === "Player 1" ? debate.player1_id
+      : judgment.winner === "Player 2" ? debate.player2_id
+      : null;
+    const stored = { ...judgment, winner_id: winnerId };
 
-    // Update Elo ratings only for ranked games
-    if (debate.source === 'ranked') {
-      if (isTie) {
-        await supabaseClient.rpc('update_elo_ratings', {
-          winner_id: debate.player1_id,
-          loser_id: debate.player2_id,
-          is_tie: true
-        });
-      } else if (winnerId) {
-        const loserId = winnerId === debate.player1_id ? debate.player2_id : debate.player1_id;
-        await supabaseClient.rpc('update_elo_ratings', {
-          winner_id: winnerId,
-          loser_id: loserId,
-          is_tie: false
-        });
-      }
-    }
-
-    console.log(`AI judgment completed for debate ${debate_id}`);
-
-    return new Response(
-      JSON.stringify({ 
-        success: true, 
-        judgment,
-        winner_id: winnerId,
-        is_tie: isTie
-      }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
-
+    const { data: applied, error: applyError } = await admin.rpc("apply_debate_result", {
+      p_debate_id: debate.id,
+      p_winner_id: winnerId,
+      p_judgment: JSON.stringify(stored),
+      p_rated: true,
+    });
+    if (applyError) throw applyError;
+    return json({ success: true, applied, winner_id: winnerId });
   } catch (error) {
-    console.error('AI judging error:', error);
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      { 
-        status: 500, 
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`Judging debate ${debate.id} failed (attempt ${debate.judging_attempts}):`, message);
+    // After the last attempt, close it as a no contest so players are not left waiting.
+    if (debate.judging_attempts >= MAX_ATTEMPTS) {
+      try {
+        await recordNoContest("The AI judge could not evaluate this debate, so it was closed as a no contest. Ratings were not changed.");
+        return json({ success: true, no_contest: true });
+      } catch (inner) {
+        console.error("Recording no contest failed:", inner);
       }
-    );
+    }
+    // Otherwise the claim expires after 5 minutes and the maintenance job retries.
+    return json({ error: "Judging failed; it will be retried" }, 502);
   }
 });

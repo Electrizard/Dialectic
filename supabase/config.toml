@@ -1,8 +1,8 @@
 project_id = "mwdtotrdypexuqvnfdka"
 
-[functions.matchmaking]
-verify_jwt = false
-
+# These functions check authorization themselves (ai-judge: a participant's JWT
+# or the service role key; auto-abort-check: idempotent maintenance called by
+# cron), so the gateway's JWT check is off.
 [functions.ai-judge]
 verify_jwt = false
 

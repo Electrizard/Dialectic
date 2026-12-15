@@ -1,138 +1,124 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// Debate maintenance, run every minute by the `auto-abort-check` cron job.
+//   1. Abort active debates whose current player never made a first move in
+//      time (min(2 minutes, half their clock)). No result, no Elo.
+//   2. Finish debates whose current player's clock ran out (server clock), even
+//      if nobody has the page open.
+//   3. Ask ai-judge to judge finished debates that are still unjudged (new
+//      timeouts, and retries of failed judging).
+// Every step is idempotent, so extra invocations are harmless.
+import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
-  }
+const FIRST_MOVE_LIMIT_MS = 120_000;
+const MAX_JUDGING_ATTEMPTS = 3;
+
+function json(body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+  const summary = { aborted: 0, timed_out: 0, judging_requested: 0, errors: 0 };
 
   try {
-    const supabaseClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    );
+    // 1. First-move inactivity.
+    const { data: active, error: activeError } = await admin
+      .from("debates")
+      .select("id, player1_id, player2_id, current_turn, player1_time_remaining, player2_time_remaining, turn_started_at")
+      .eq("status", "active")
+      .not("turn_started_at", "is", null);
+    if (activeError) throw activeError;
 
-    console.log('Starting auto-abort check');
+    for (const d of active ?? []) {
+      if (!d.current_turn) continue;
+      const { count, error: countError } = await admin
+        .from("debate_messages")
+        .select("id", { count: "exact", head: true })
+        .eq("debate_id", d.id)
+        .eq("user_id", d.current_turn);
+      if (countError) {
+        summary.errors++;
+        continue;
+      }
+      if ((count ?? 0) > 0) continue;
 
-    // Find all active debates
-    const { data: debates, error: debatesError } = await supabaseClient
-      .from('debates')
-      .select('*')
-      .eq('status', 'active');
+      const isPlayer1 = d.current_turn === d.player1_id;
+      const clock = isPlayer1 ? d.player1_time_remaining : d.player2_time_remaining;
+      const limitMs = Math.min(FIRST_MOVE_LIMIT_MS, (clock * 1000) / 2);
+      if (Date.now() - new Date(d.turn_started_at).getTime() < limitMs) continue;
 
-    if (debatesError) throw debatesError;
-
-    if (!debates || debates.length === 0) {
-      console.log('No active debates found');
-      return new Response(
-        JSON.stringify({ success: true, message: 'No active debates to check' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      const reasoning = `Game automatically aborted: Player ${isPlayer1 ? 1 : 2} did not make a first move in time.`;
+      const { data: updated, error: updateError } = await admin
+        .from("debates")
+        .update({
+          status: "finished",
+          winner_id: null,
+          ended_reason: "abort",
+          ended_at: new Date().toISOString(),
+          result_processed: true,
+          end_requested_by: null,
+          ai_judgment: JSON.stringify({ winner: "Aborted", winner_id: null, reasoning }),
+        })
+        .eq("id", d.id)
+        .eq("status", "active") // never overwrite a debate that ended meanwhile
+        .eq("current_turn", d.current_turn)
+        .select("id");
+      if (updateError) summary.errors++;
+      else if (updated?.length) summary.aborted++;
     }
 
-    console.log(`Checking ${debates.length} active debates for auto-abort`);
-
-    for (const debate of debates) {
-      // Skip if game hasn't started yet (no turn_started_at or current_turn)
-      if (!debate.turn_started_at || !debate.current_turn) {
-        continue;
-      }
-
-      // Get all messages for this debate
-      const { data: allMessages, error: messagesError } = await supabaseClient
-        .from('debate_messages')
-        .select('*')
-        .eq('debate_id', debate.id)
-        .order('created_at', { ascending: true });
-
-      if (messagesError) {
-        console.error(`Error fetching messages for debate ${debate.id}:`, messagesError);
-        continue;
-      }
-
-      // Check if the current player has made any moves
-      const currentPlayerMessages = allMessages?.filter(m => m.user_id === debate.current_turn) || [];
-      const currentPlayerHasMoved = currentPlayerMessages.length > 0;
-
-      // If the current player has already moved, no auto-abort needed
-      if (currentPlayerHasMoved) {
-        continue;
-      }
-
-      // Calculate elapsed time since turn started
-      const turnStarted = new Date(debate.turn_started_at).getTime();
-      const now = Date.now();
-      const elapsedMs = now - turnStarted;
-
-      // Determine current player's time and identity
-      const isPlayer1Turn = debate.current_turn === debate.player1_id;
-      const currentPlayerTime = isPlayer1Turn ? debate.player1_time_remaining : debate.player2_time_remaining;
-      const playerNumber = isPlayer1Turn ? '1' : '2';
-
-      // Calculate abort threshold for current player
-      const abortTimeoutMs = Math.min(120000, (currentPlayerTime * 1000) / 2);
-
-      let shouldAbort = false;
-      let abortReason = '';
-      let abortPlayer = '';
-
-      // Check if current player exceeded their first-turn timeout
-      if (elapsedMs >= abortTimeoutMs) {
-        shouldAbort = true;
-        abortReason = `Player ${playerNumber} failed to make their first move in time.`;
-        abortPlayer = `Player ${playerNumber}`;
-      }
-
-      if (shouldAbort) {
-        console.log(`Auto-aborting debate ${debate.id} - ${abortReason}`);
-
-        // Auto-abort the game
-        const { error: updateError } = await supabaseClient
-          .from('debates')
-          .update({
-            status: 'finished',
-            winner_id: null,
-            ai_judgment: JSON.stringify({
-              winner: 'Aborted',
-              winner_id: null,
-              reasoning: `Game automatically aborted: ${abortReason}`,
-              analysis: {
-                player1_analysis: 'Game was aborted before completion.',
-                player2_analysis: 'Game was aborted before completion.',
-                overall_assessment: `No winner - game aborted due to ${abortPlayer} inactivity on first turn.`
-              }
-            }),
-            ended_at: new Date().toISOString(),
-            result_processed: true
-          })
-          .eq('id', debate.id);
-
-        if (updateError) {
-          console.error(`Error aborting debate ${debate.id}:`, updateError);
-        } else {
-          console.log(`Successfully aborted debate ${debate.id}`);
-        }
-      }
+    // 2. Clock expiry, by the server clock.
+    const { data: expired, error: expireError } = await admin.rpc("expire_timed_out_debates");
+    if (expireError) {
+      console.error("expire_timed_out_debates failed", expireError);
+      summary.errors++;
+    } else {
+      summary.timed_out = (expired as string[] | null)?.length ?? 0;
     }
 
-    return new Response(
-      JSON.stringify({ success: true, message: 'Auto-abort check completed' }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    // 3. Judge finished, unjudged debates from the last day.
+    const staleClaim = new Date(Date.now() - 5 * 60_000).toISOString();
+    const since = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+    const { data: pending, error: pendingError } = await admin
+      .from("debates")
+      .select("id")
+      .eq("status", "finished")
+      .eq("result_processed", false)
+      .lte("judging_attempts", MAX_JUDGING_ATTEMPTS)
+      .gte("ended_at", since)
+      .or(`judging_started_at.is.null,judging_started_at.lt.${staleClaim}`)
+      .limit(10);
+    if (pendingError) throw pendingError;
 
+    // Fire the judge requests in parallel and do not wait for OpenAI here.
+    const requests = (pending ?? []).map((d) =>
+      fetch(`${supabaseUrl}/functions/v1/ai-judge`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ debate_id: d.id }),
+      }).catch((e) => console.error(`ai-judge request for ${d.id} failed`, e))
+    );
+    summary.judging_requested = requests.length;
+    // Keep the function alive until the requests are sent.
+    const runtime = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
+    if (runtime?.waitUntil) runtime.waitUntil(Promise.all(requests));
+    else await Promise.all(requests);
+
+    return json({ success: true, ...summary });
   } catch (error) {
-    console.error('Auto-abort check error:', error);
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      { 
-        status: 500, 
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
-      }
-    );
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("Debate maintenance failed:", message);
+    return json({ error: message, ...summary }, 500);
   }
 });
