@@ -35,3 +35,6 @@ supabase/.branches/
 *.njsproj
 *.sln
 *.sw?
+
+# TypeScript incremental build cache
+*.tsbuildinfo
