@@ -1,0 +1,2 @@
+# Hook scripts must keep LF line endings to run under sh
+.githooks/* text eol=lf
