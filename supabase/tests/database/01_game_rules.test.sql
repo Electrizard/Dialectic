@@ -21,6 +21,10 @@ insert into auth.users (id, email, raw_user_meta_data, aud, role) values
 -- with the test players (rolled back with everything else).
 delete from public.matchmaking_queue;
 
+-- Topic queues only accept listed topics; add the fixture topics (rolled back).
+insert into public.debate_topics (sort_order, category, question, proposition) values
+  (1001, 'Test', 'Topic X?', 'Topic X'), (1002, 'Test', 'Topic Y?', 'Topic Y'), (1003, 'Test', 'Topic Z?', 'Topic Z');
+
 -- Shared scratch space for values carried between role switches.
 create temp table t (k text primary key, v text);
 grant all on t to authenticated, service_role;

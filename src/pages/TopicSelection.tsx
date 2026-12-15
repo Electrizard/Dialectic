@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -6,9 +6,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ArrowLeft, MessageSquare, Shuffle, CheckCircle, XCircle, ChevronDown } from 'lucide-react';
-import debatePromptsData from '@/data/debate-prompts.json';
+import { supabase } from '@/integrations/supabase/client';
 
 interface DebatePrompt {
+  id: number;
   category: string;
   question: string;
   proposition: string;
@@ -18,27 +19,41 @@ const TopicSelection = () => {
   const navigate = useNavigate();
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [prompts, setPrompts] = useState<DebatePrompt[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({});
 
-  // Group prompts by category
-  const categorizedPrompts = useMemo(() => {
-    const prompts = debatePromptsData as DebatePrompt[];
-    const grouped: Record<string, DebatePrompt[]> = {};
-    
-    prompts.forEach((prompt) => {
-      if (!grouped[prompt.category]) {
-        grouped[prompt.category] = [];
-      }
-      grouped[prompt.category].push(prompt);
-    });
-    
-    return grouped;
+  // The topic list lives in the database (debate_topics), the same list Quick Play draws from.
+  useEffect(() => {
+    let cancelled = false;
+    supabase
+      .from('debate_topics')
+      .select('id, category, question, proposition')
+      .order('sort_order')
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (error) {
+          console.error('Error loading topics:', error);
+          setLoadError(true);
+          return;
+        }
+        setPrompts(data);
+        // The first category starts open.
+        if (data[0]) setOpenCategories({ [data[0].category]: true });
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  // The first category starts open.
-  const [openCategories, setOpenCategories] = useState<Record<string, boolean>>(() => {
-    const firstCategory = Object.keys(categorizedPrompts)[0];
-    return firstCategory ? { [firstCategory]: true } : {};
-  });
+  // Group prompts by category, keeping the list order.
+  const categorizedPrompts = useMemo(() => {
+    const grouped: Record<string, DebatePrompt[]> = {};
+    for (const prompt of prompts ?? []) {
+      (grouped[prompt.category] ??= []).push(prompt);
+    }
+    return grouped;
+  }, [prompts]);
 
   const handleTopicSelect = (proposition: string) => {
     setSelectedTopic(proposition);
@@ -72,6 +87,17 @@ const TopicSelection = () => {
           <h1 className="text-3xl font-bold text-foreground mb-2">Choose Your Topic</h1>
           <p className="text-muted-foreground">Select a topic that interests you, then pick your position</p>
         </div>
+
+        {!prompts && !loadError && (
+          <div className="flex justify-center py-12">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent"></div>
+          </div>
+        )}
+        {loadError && (
+          <p className="text-center text-muted-foreground py-12">
+            Couldn't load topics. Please refresh the page.
+          </p>
+        )}
 
         <div className="space-y-4">
           {Object.entries(categorizedPrompts).map(([category, prompts]) => (
@@ -109,7 +135,7 @@ const TopicSelection = () => {
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                       {prompts.map((prompt, index) => (
                         <Card
-                          key={index}
+                          key={prompt.id}
                           className="group hover:shadow-lg transition-all duration-300 cursor-pointer border hover:border-primary/30 bg-card/50"
                           onClick={() => handleTopicSelect(prompt.proposition)}
                         >

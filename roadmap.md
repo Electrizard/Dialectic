@@ -20,7 +20,12 @@ Background: the full repository audit of 2026-12-14 (sections 9–10 hold the or
 
 ## Next, in order
 
-1. [ ] **One topic source** — the database's 10 hardcoded Quick Play topics vs `src/data/debate-prompts.json`.
+1. [ ] **One topic source** — *code done and tested locally 2026-12-15 (branch `one-topic-source`); waiting for approval to push the migration, then merge (the new frontend needs the table, so the migration goes first).*
+   - [x] `debate_topics` table seeded with the 30 curated topics (6 categories); signed-in users read active topics only; no client writes.
+   - [x] Quick Play draws a random active topic from it; the 10 old hardcoded Quick Play topics are retired (past debates keep their text).
+   - [x] `join_queue` only accepts listed, active propositions (no more made-up topics via the URL). Custom games still take free text.
+   - [x] Topic selection loads from the table; `src/data/debate-prompts.json` and its test removed. Add or retire topics with SQL (`active = false` hides one).
+   - [x] Tests: `03_topics.test.sql` (12 checks); 126 database and 24 end-to-end tests pass.
 2. [ ] **Password reset**.
 3. [ ] **Leaderboard and debate history**.
 4. [ ] **Metadata and branding** — page title, social images, README, footer year.

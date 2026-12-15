@@ -5,7 +5,21 @@ export type Database = {
   
   "public": {
           Tables: {
-            "custom_games": {
+            "billing_customers": {
+                  Row: {
+                    "created_at": string,"current_period_end": string | null,"stripe_customer_id": string,"stripe_subscription_id": string | null,"subscription_status": string | null,"synced_at": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"current_period_end"?: string | null,"stripe_customer_id": string,"stripe_subscription_id"?: string | null,"subscription_status"?: string | null,"synced_at"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"current_period_end"?: string | null,"stripe_customer_id"?: string,"stripe_subscription_id"?: string | null,"subscription_status"?: string | null,"synced_at"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"custom_games": {
                   Row: {
                     "created_at": string,"creator_id": string,"creator_side": string,"debate_id": string | null,"expires_at": string,"id": string,"invite_link": string,"joiner_id": string | null,"status": string,"time_limit": number,"topic": string
                   }
@@ -44,6 +58,20 @@ isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["user_id"]
     }
+                  ]
+                },"debate_topics": {
+                  Row: {
+                    "active": boolean,"category": string,"created_at": string,"id": number,"proposition": string,"question": string,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"category": string,"created_at"?: string,"id"?: never,"proposition": string,"question": string,"sort_order": number
+                  }
+                  Update: {
+                    "active"?: boolean,"category"?: string,"created_at"?: string,"id"?: never,"proposition"?: string,"question"?: string,"sort_order"?: number
+                  }
+                  Relationships: [
+                    
                   ]
                 },"debates": {
                   Row: {
@@ -141,6 +169,9 @@ isOneToOne: true
 "apply_debate_result":
 { Args: { "p_debate_id": string,"p_judgment": string,"p_rated"?: boolean,"p_winner_id": string }; Returns: boolean
                            },
+"apply_stripe_subscription":
+{ Args: { "p_current_period_end": string,"p_customer_id": string,"p_status": string,"p_subscription_id": string,"p_synced_at": string }; Returns: string
+                           },
 "cancel_custom_game":
 { Args: { "p_invite_code": string }; Returns: boolean
                            },
@@ -155,6 +186,9 @@ isOneToOne: true
                            },
 "expire_timed_out_debates":
 { Args: Record<PropertyKey, never>; Returns: string[]
+                           },
+"find_confirmed_user_by_email":
+{ Args: { "p_email": string }; Returns: string
                            },
 "forfeit_debate":
 { Args: { "p_debate_id": string }; Returns: undefined
@@ -186,6 +220,9 @@ isOneToOne: true
         isOneToOne: true
         isSetofReturn: false
       } },
+"get_stripe_customer":
+{ Args: { "p_user_id": string }; Returns: string
+                           },
 "join_custom_game":
 { Args: { "p_invite_code": string }; Returns: string
                            },
@@ -194,6 +231,9 @@ isOneToOne: true
                            },
 "leave_queue":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"link_stripe_customer":
+{ Args: { "p_customer_id": string,"p_user_id": string }; Returns: string
                            },
 "request_end":
 { Args: { "p_debate_id": string }; Returns: undefined
