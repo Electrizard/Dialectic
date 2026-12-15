@@ -26,7 +26,7 @@ Background: the full repository audit of 2026-12-14 (sections 9–10 hold the or
    - [x] Customers from before this change are linked by **confirmed** email, by the webhook or by Refresh Status.
    - [x] Tests: `02_billing.test.sql` (24 checks) and `tests/integration/billing.test.ts` (14, against a fake Stripe).
    - [x] **Deployed with approval (2026-12-15):** migration `20261216000000_stripe_billing.sql`; functions `stripe-webhook`, `create-checkout`, `check-subscription`, `customer-portal`. Until `STRIPE_WEBHOOK_SECRET` is set the webhook answers 500 "Webhook not configured" (Stripe retries); checkout, portal and Refresh Status already work.
-   - [x] **Stripe sandbox webhook** (2026-12-15): endpoint `.../functions/v1/stripe-webhook`, snapshot payloads, the 6 events; signing secret set as `STRIPE_WEBHOOK_SECRET`. Still to check: `STRIPE_SECRET_KEY` is the sandbox key, the price exists in the sandbox (else set `STRIPE_PRICE_ID`), the customer portal is activated. Going live later needs a new endpoint, secret, key and price in live mode.
+   - [x] **Stripe sandbox webhook** (2026-12-15): endpoint `.../functions/v1/stripe-webhook`, snapshot payloads, the 6 events; signing secret set as `STRIPE_WEBHOOK_SECRET`. Checked 2026-12-15: `STRIPE_SECRET_KEY` is the sandbox key, the $15/month price exists and is active, the customer portal is activated with cancellation on. Going live later needs a new endpoint, secret, key and price in live mode.
    - [ ] One sandbox checkout (card 4242 4242 4242 4242) and cancel on the live site; webhook deliveries should show 200 in Stripe.
 2. [ ] **One topic source** — the database's 10 hardcoded Quick Play topics vs `src/data/debate-prompts.json`.
 3. [ ] **Password reset**.
