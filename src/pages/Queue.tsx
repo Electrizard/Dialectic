@@ -1,190 +1,108 @@
-import { useEffect, useState } from 'react';
-import { useAuth } from '@/hooks/useAuth';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Users, ArrowLeft, Clock } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/hooks/use-toast';
+import { errorMessage } from '@/lib/debate';
+
+const POLL_MS = 3000;
 
 export default function Queue() {
   const { user } = useAuth();
+  const userId = user!.id; // RequireAuth guarantees a user.
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [searchParams] = useSearchParams();
   const [inQueue, setInQueue] = useState(false);
-  const [loading, setLoading] = useState(false);
-  
-  // Get queue parameters from URL
-  const queueType = searchParams.get('type') || 'quick_play';
+  const [joining, setJoining] = useState(false);
+  const inQueueRef = useRef(false);
+
+  const queueType = searchParams.get('type') === 'choose_topic' ? 'choose_topic' : 'quick_play';
   const selectedTopic = searchParams.get('topic');
   const selectedSide = searchParams.get('side');
 
-  useEffect(() => {
-    if (!user) {
-      navigate('/');
-      return;
-    }
+  const setQueued = (value: boolean) => {
+    inQueueRef.current = value;
+    setInQueue(value);
+  };
 
-    // Check if user is already in an active debate
-    const checkActiveDebate = async () => {
-      const { data: activeDebates } = await supabase
+  const goToDebate = useCallback((debateId: string) => {
+    inQueueRef.current = false;
+    navigate(`/debate/${debateId}`, { replace: true });
+  }, [navigate]);
+
+  // If a debate is already running, go there; otherwise make sure we start outside the queue.
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase
         .from('debates')
         .select('id')
         .in('status', ['active', 'waiting'])
-        .or(`player1_id.eq.${user.id},player2_id.eq.${user.id}`)
+        .or(`player1_id.eq.${userId},player2_id.eq.${userId}`)
         .limit(1);
+      if (data?.length) goToDebate(data[0].id);
+    })();
+  }, [userId, goToDebate]);
 
-      if (activeDebates && activeDebates.length > 0) {
-        navigate(`/debate/${activeDebates[0].id}`);
-        return;
-      }
+  // While queued, ask the server for a match every few seconds (and listen for one).
+  useEffect(() => {
+    if (!inQueue) return;
+    const check = async () => {
+      const { data, error } = await supabase.rpc('try_match');
+      if (error) console.warn('try_match failed', error);
+      else if (data && inQueueRef.current) goToDebate(data);
     };
-
-    checkActiveDebate();
-
-    // Clean up queue on component mount in case user is still in queue
-    const cleanupQueue = async () => {
-      await supabase
-        .from('matchmaking_queue')
-        .delete()
-        .eq('user_id', user.id);
-    };
-    cleanupQueue();
-
-    // Listen for matchmaking updates and queue status
+    const timer = setInterval(check, POLL_MS);
     const channel = supabase
-      .channel('matchmaking')
-      .on('postgres_changes', {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'debates'
-      }, (payload) => {
-        const debate = payload.new as any;
-        if (debate.player1_id === user.id || debate.player2_id === user.id) {
-          navigate(`/debate/${debate.id}`);
-        }
-      })
-      .on('postgres_changes', {
-        event: 'DELETE',
-        schema: 'public',
-        table: 'matchmaking_queue',
-        filter: `user_id=eq.${user.id}`
-      }, () => {
-        // User was removed from queue - update UI
-        setInQueue(false);
+      .channel(`queue-${userId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'debates' }, (payload) => {
+        const d = payload.new as { id: string; player1_id: string; player2_id: string };
+        if (d.player1_id === userId || d.player2_id === userId) goToDebate(d.id);
       })
       .subscribe();
-
-    // Monitor queue status every 5 seconds
-    const queueMonitor = setInterval(async () => {
-      if (inQueue) {
-        const { data } = await supabase
-          .from('matchmaking_queue')
-          .select('id')
-          .eq('user_id', user.id)
-          .single();
-
-        if (!data) {
-          setInQueue(false);
-        }
-      }
-    }, 5000);
-
-    // Handle page unload/refresh - remove from queue
-    const handleBeforeUnload = async () => {
-      await supabase
-        .from('matchmaking_queue')
-        .delete()
-        .eq('user_id', user.id);
-    };
-
-    window.addEventListener('beforeunload', handleBeforeUnload);
-
     return () => {
+      clearInterval(timer);
       supabase.removeChannel(channel);
-      clearInterval(queueMonitor);
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-      // Also cleanup queue when component unmounts  
-      supabase
-        .from('matchmaking_queue')
-        .delete()
-        .eq('user_id', user.id);
     };
-  }, [user, navigate]);
+  }, [inQueue, userId, goToDebate]);
+
+  // Leave the queue when leaving the page (unless we are going to a debate).
+  useEffect(() => {
+    const leave = () => {
+      if (inQueueRef.current) supabase.rpc('leave_queue').then(() => undefined);
+    };
+    window.addEventListener('pagehide', leave);
+    return () => {
+      window.removeEventListener('pagehide', leave);
+      leave();
+    };
+  }, []);
 
   const joinQueue = async () => {
-    if (!user) return;
-    
-    setLoading(true);
+    setJoining(true);
     try {
-      console.log('Joining queue with params:', { 
-        queueType, 
-        selectedTopic, 
-        selectedSide 
+      const { data, error } = await supabase.rpc('join_queue', {
+        p_queue_type: queueType,
+        ...(queueType === 'choose_topic' ? { p_topic: selectedTopic ?? '', p_side: selectedSide ?? 'any' } : {}),
       });
-
-      // Get user's current elo rating
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('elo_rating')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!profile) throw new Error('Profile not found');
-
-      // Validate side value
-      const validSides = ['affirm', 'negate', 'any'];
-      const side = selectedSide && validSides.includes(selectedSide) ? selectedSide : null;
-
-      console.log('Inserting into queue with side:', side);
-
-      // Add to queue with topic and side preferences
-      const { data, error } = await supabase
-        .from('matchmaking_queue')
-        .insert({
-          user_id: user.id,
-          elo_rating: profile.elo_rating,
-          topic: selectedTopic,
-          side: side as 'affirm' | 'negate' | 'any' | null,
-          queue_type: queueType as 'quick_play' | 'choose_topic'
-        })
-        .select();
-
-      if (error) {
-        console.error('Database error:', error);
-        throw error;
-      }
-
-      console.log('Successfully joined queue:', data);
-      setInQueue(true);
-      
-      // Trigger matchmaking
-      const { error: matchmakingError } = await supabase.functions.invoke('matchmaking');
-      if (matchmakingError) {
-        console.error('Matchmaking error:', matchmakingError);
-      }
-      
+      if (error) throw error;
+      if (data) goToDebate(data);
+      else setQueued(true);
     } catch (error) {
-      console.error('Error joining queue:', error);
+      toast({ title: 'Could not join the queue', description: errorMessage(error), variant: 'destructive' });
     } finally {
-      setLoading(false);
+      setJoining(false);
     }
   };
 
   const leaveQueue = async () => {
-    if (!user) return;
-    
-    try {
-      const { error } = await supabase
-        .from('matchmaking_queue')
-        .delete()
-        .eq('user_id', user.id);
-
-      if (error) throw error;
-      setInQueue(false);
-    } catch (error) {
-      console.error('Error leaving queue:', error);
-    }
+    setQueued(false);
+    const { error } = await supabase.rpc('leave_queue');
+    if (error) toast({ title: 'Could not leave the queue', description: errorMessage(error), variant: 'destructive' });
   };
 
   return (
@@ -223,36 +141,27 @@ export default function Queue() {
                   </div>
                 </div>
               )}
-              
+
               {!inQueue ? (
                 <div className="text-center space-y-4">
                   <p className="text-muted-foreground">
-                    {queueType === 'choose_topic' 
-                      ? `Looking for an opponent to debate the opposite side of "${selectedTopic}"`
-                      : 'Ready to enter the debate arena? You\'ll be matched with a player of similar skill level on any topic.'
-                    }
+                    {queueType === 'choose_topic'
+                      ? `Looking for an opponent to debate "${selectedTopic}"`
+                      : "Ready to enter the debate arena? You'll be matched with the closest-rated player available, on a random topic."}
                   </p>
-                  <Button 
-                    onClick={joinQueue} 
-                    disabled={loading}
-                    className="w-full"
-                    size="lg"
-                  >
-                    {loading ? 'Joining...' : 'Find Opponent'}
+                  <Button onClick={joinQueue} disabled={joining} className="w-full" size="lg">
+                    {joining ? 'Joining...' : 'Find Opponent'}
                   </Button>
                 </div>
               ) : (
                 <div className="text-center space-y-4">
-                  <div className="relative">
-                    <div className="mx-auto w-16 h-16 border-4 border-accent border-t-transparent rounded-full animate-spin"></div>
-                  </div>
+                  <div className="mx-auto w-16 h-16 border-4 border-accent border-t-transparent rounded-full animate-spin" />
                   <div>
                     <h3 className="font-semibold text-lg">Finding an opponent...</h3>
                     <p className="text-muted-foreground text-sm">
-                      {queueType === 'choose_topic' 
-                        ? 'Looking for someone to argue the opposite position'
-                        : 'This usually takes less than a minute'
-                      }
+                      {queueType === 'choose_topic'
+                        ? 'Looking for someone to take the other side'
+                        : 'You will be matched as soon as another player joins'}
                     </p>
                     <div className="flex items-center justify-center gap-2 mt-2">
                       <Clock className="w-4 h-4 text-muted-foreground" />
@@ -261,11 +170,7 @@ export default function Queue() {
                       </span>
                     </div>
                   </div>
-                  <Button 
-                    onClick={leaveQueue} 
-                    variant="outline"
-                    className="w-full"
-                  >
+                  <Button onClick={leaveQueue} variant="outline" className="w-full">
                     Cancel
                   </Button>
                 </div>

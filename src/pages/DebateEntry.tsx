@@ -1,20 +1,11 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Zap, List } from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
 
 const DebateEntry = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
-
-  if (!user) {
-    navigate('/');
-    return null;
-  }
-
   const handleQuickPlay = () => {
     navigate('/queue?type=quick_play');
   };

@@ -6,7 +6,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ArrowLeft, MessageSquare, Shuffle, CheckCircle, XCircle, ChevronDown } from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
 import debatePromptsData from '@/data/debate-prompts.json';
 
 interface DebatePrompt {
@@ -17,15 +16,8 @@ interface DebatePrompt {
 
 const TopicSelection = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({});
-
-  if (!user) {
-    navigate('/');
-    return null;
-  }
 
   // Group prompts by category
   const categorizedPrompts = useMemo(() => {
@@ -42,13 +34,11 @@ const TopicSelection = () => {
     return grouped;
   }, []);
 
-  // Initialize first category as open
-  useMemo(() => {
+  // The first category starts open.
+  const [openCategories, setOpenCategories] = useState<Record<string, boolean>>(() => {
     const firstCategory = Object.keys(categorizedPrompts)[0];
-    if (firstCategory && !Object.keys(openCategories).length) {
-      setOpenCategories({ [firstCategory]: true });
-    }
-  }, [categorizedPrompts, openCategories]);
+    return firstCategory ? { [firstCategory]: true } : {};
+  });
 
   const handleTopicSelect = (proposition: string) => {
     setSelectedTopic(proposition);

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from './useAuth';
 import { supabase } from '@/integrations/supabase/client';
 
+/** Sends the player to their running debate, e.g. when a friend joins their custom game. */
 export const useDebateStatus = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -11,34 +12,27 @@ export const useDebateStatus = () => {
     if (!user) return;
 
     const checkActiveDebate = async () => {
-      try {
-        const { data: activeDebates } = await supabase
-          .from('debates')
-          .select('id, status')
-          .in('status', ['active', 'waiting'])
-          .or(`player1_id.eq.${user.id},player2_id.eq.${user.id}`)
-          .limit(1);
-
-        if (activeDebates && activeDebates.length > 0) {
-          const currentPath = window.location.pathname;
-          const debateId = activeDebates[0].id;
-          
-          // Only redirect if not already on the debate page
-          if (!currentPath.includes(`/debate/${debateId}`)) {
-            navigate(`/debate/${debateId}`, { replace: true });
-          }
-        }
-      } catch (error) {
-        console.error('Error checking active debates:', error);
-      }
+      const { data, error } = await supabase
+        .from('debates')
+        .select('id')
+        .in('status', ['active', 'waiting'])
+        .or(`player1_id.eq.${user.id},player2_id.eq.${user.id}`)
+        .limit(1);
+      if (error) console.error('Error checking active debates:', error);
+      else if (data.length) navigate(`/debate/${data[0].id}`, { replace: true });
     };
 
-    // Check immediately
     checkActiveDebate();
-
-    // Check every 10 seconds
     const interval = setInterval(checkActiveDebate, 10000);
+    // Realtime only delivers rows this player can read, i.e. their own debates.
+    const channel = supabase
+      .channel(`new-debates-${user.id}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'debates' }, checkActiveDebate)
+      .subscribe();
 
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      supabase.removeChannel(channel);
+    };
   }, [user, navigate]);
 };

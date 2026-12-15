@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useState, useRef } from 'react';
-import { User, Session } from '@supabase/supabase-js';
+import { createContext, useCallback, useContext, useEffect, useState, useRef } from 'react';
+import type { AuthError, User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
 interface AuthContextType {
@@ -8,8 +8,8 @@ interface AuthContextType {
   loading: boolean;
   isPremium: boolean;
   checkSubscription: () => Promise<void>;
-  signIn: (email: string, password: string) => Promise<{ error: any }>;
-  signUp: (email: string, password: string, username: string) => Promise<{ error: any }>;
+  signIn: (email: string, password: string) => Promise<{ error: AuthError | null }>;
+  signUp: (email: string, password: string, username: string) => Promise<{ error: AuthError | null }>;
   signOut: () => Promise<void>;
 }
 
@@ -32,7 +32,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [isPremium, setIsPremium] = useState(false);
   const loadingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const checkSubscription = async () => {
+  const checkSubscription = useCallback(async () => {
     const currentSession = await supabase.auth.getSession();
     
     if (!currentSession.data.session) {
@@ -58,7 +58,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       console.error('Subscription check failed:', error);
       setIsPremium(false);
     }
-  };
+  }, []);
 
   const handleSessionCheck = async (sessionToCheck: Session | null) => {
     if (sessionToCheck) {
@@ -113,6 +113,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         if (loadingTimeoutRef.current) {
           clearTimeout(loadingTimeoutRef.current);
         }
+
+        // Give Realtime the user's token before any channel joins. Otherwise channels
+        // join with the anon key, and row-level security hides every change from them.
+        // (With an explicit token this runs synchronously and makes no auth calls.)
+        if (session) supabase.realtime.setAuth(session.access_token);
 
         // Only synchronous state updates here
         setSession(session);

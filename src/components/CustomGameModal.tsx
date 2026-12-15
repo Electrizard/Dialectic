@@ -9,6 +9,7 @@ import { Copy, Share } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { errorMessage } from '@/lib/debate';
 
 interface CustomGameModalProps {
   open: boolean;
@@ -22,6 +23,7 @@ export default function CustomGameModal({ open, onOpenChange }: CustomGameModalP
   const [side, setSide] = useState<'affirm' | 'negate' | 'any'>('any');
   const [timeLimit, setTimeLimit] = useState<'60' | '180' | '300'>('300');
   const [generatedLink, setGeneratedLink] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
   const [loading, setLoading] = useState(false);
 
   const generateLink = async () => {
@@ -36,30 +38,16 @@ export default function CustomGameModal({ open, onOpenChange }: CustomGameModalP
 
     setLoading(true);
     try {
-      // Generate unique invite code
-      const inviteCode = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-      const inviteLink = `${window.location.origin}/custom-game/${inviteCode}`;
+      // The server generates an unguessable invite code.
+      const { data: code, error } = await supabase.rpc('create_custom_game', {
+        p_topic: prompt.trim(),
+        p_side: side,
+        p_time_limit: parseInt(timeLimit),
+      });
+      if (error) throw error;
 
-      console.log('Generated invite code:', inviteCode);
-      console.log('Full invite link:', inviteLink);
-
-      const { error } = await supabase
-        .from('custom_games')
-        .insert({
-          creator_id: user.id,
-          topic: prompt.trim(),
-          creator_side: side,
-          time_limit: parseInt(timeLimit),
-          invite_link: inviteCode
-        });
-
-      if (error) {
-        console.error('Database insertion error:', error);
-        throw error;
-      }
-
-      console.log('Successfully stored custom game with invite_link:', inviteCode);
-      setGeneratedLink(inviteLink);
+      setInviteCode(code);
+      setGeneratedLink(`${window.location.origin}/custom-game/${code}`);
       toast({
         title: "Link Generated!",
         description: "Share this link with a friend to start the debate"
@@ -68,7 +56,7 @@ export default function CustomGameModal({ open, onOpenChange }: CustomGameModalP
       console.error('Error creating custom game:', error);
       toast({
         title: "Error",
-        description: "Failed to create custom game. Please try again.",
+        description: errorMessage(error, "Failed to create custom game. Please try again."),
         variant: "destructive"
       });
     } finally {
@@ -98,24 +86,16 @@ export default function CustomGameModal({ open, onOpenChange }: CustomGameModalP
     setSide('any');
     setTimeLimit('300');
     setGeneratedLink('');
+    setInviteCode('');
     setLoading(false);
   };
 
   const handleOpenChange = async (newOpen: boolean) => {
     if (!newOpen) {
-      // If user closes modal and there's a generated link, invalidate the custom game
-      if (generatedLink && user) {
-        try {
-          const inviteCode = generatedLink.split('/').pop();
-          await supabase
-            .from('custom_games')
-            .update({ status: 'cancelled' })
-            .eq('creator_id', user.id)
-            .eq('invite_link', inviteCode)
-            .eq('status', 'waiting');
-        } catch (error) {
-          console.error('Error invalidating custom game:', error);
-        }
+      // Closing the dialog cancels an invite nobody has used yet.
+      if (inviteCode) {
+        const { error } = await supabase.rpc('cancel_custom_game', { p_invite_code: inviteCode });
+        if (error) console.error('Error cancelling custom game:', error);
       }
       resetModal();
     }

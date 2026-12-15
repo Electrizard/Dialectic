@@ -13,6 +13,8 @@ import Debate from "./pages/Debate";
 import Judgment from "./pages/Judgment";
 import CustomGameJoin from "./pages/CustomGameJoin";
 import NotFound from "./pages/NotFound";
+import RequireAuth from "@/components/RequireAuth";
+import ErrorBoundary from "@/components/ErrorBoundary";
 
 const queryClient = new QueryClient();
 
@@ -22,20 +24,22 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <Sonner />
+        <ErrorBoundary>
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Index />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/debate-entry" element={<DebateEntry />} />
-            <Route path="/topic-selection" element={<TopicSelection />} />
-            <Route path="/queue" element={<Queue />} />
-            <Route path="/debate/:debateId" element={<Debate />} />
-            <Route path="/judgment/:debateId" element={<Judgment />} />
+            <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
+            <Route path="/debate-entry" element={<RequireAuth><DebateEntry /></RequireAuth>} />
+            <Route path="/topic-selection" element={<RequireAuth><TopicSelection /></RequireAuth>} />
+            <Route path="/queue" element={<RequireAuth><Queue /></RequireAuth>} />
+            <Route path="/debate/:debateId" element={<RequireAuth><Debate /></RequireAuth>} />
+            <Route path="/judgment/:debateId" element={<RequireAuth><Judgment /></RequireAuth>} />
             <Route path="/custom-game/:inviteCode" element={<CustomGameJoin />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
+        </ErrorBoundary>
       </TooltipProvider>
     </AuthProvider>
   </QueryClientProvider>

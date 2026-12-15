@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useDebateStatus } from '@/hooks/useDebateStatus';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -24,49 +24,44 @@ interface UserProfile {
 export default function Dashboard() {
   const { user, signOut, isPremium, checkSubscription } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { toast } = useToast();
   useDebateStatus(); // Auto-redirect to active debates
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [showCustomGameModal, setShowCustomGameModal] = useState(false);
 
-  useEffect(() => {
-    if (!user) {
-      navigate('/');
-      return;
-    }
-    
-    fetchProfile();
-  }, [user, navigate]);
-
-  const fetchProfile = async () => {
-    if (!user) return;
-    
+  const fetchProfile = useCallback(async () => {
     try {
-      // Check and reset daily debates if needed
-      const { data: currentDebatesToday } = await supabase
-        .rpc('check_and_reset_daily_debates', { user_id_param: user.id });
-
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('user_id', user.id)
-        .single();
-      
+      // Today's count is computed by the server (it resets daily).
+      const { data, error } = await supabase.rpc('get_my_profile');
       if (error) throw error;
-      
-      // Update debates_today with the potentially reset value
-      if (currentDebatesToday !== null) {
-        data.debates_today = currentDebatesToday;
-      }
-      
       setProfile(data);
     } catch (error) {
       console.error('Error fetching profile:', error);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchProfile();
+  }, [fetchProfile]);
+
+  const refreshSubscription = useCallback(async () => {
+    await checkSubscription();
+    await fetchProfile();
+  }, [checkSubscription, fetchProfile]);
+
+  // Back from Stripe Checkout: confirm the subscription and show the new plan.
+  const checkoutSession = searchParams.get('session_id');
+  useEffect(() => {
+    if (!checkoutSession) return;
+    setSearchParams({}, { replace: true });
+    refreshSubscription().then(() =>
+      toast({ title: 'Thanks!', description: 'Your subscription status has been updated.' }),
+    );
+  }, [checkoutSession, setSearchParams, refreshSubscription, toast]);
 
   const upgradeToPremium = async () => {
     if (!user) return;
@@ -77,7 +72,7 @@ export default function Dashboard() {
       if (error) throw error;
 
       if (data?.url) {
-        window.open(data.url, '_blank');
+        window.location.assign(data.url);
       }
     } catch (error) {
       console.error('Checkout error:', error);
@@ -297,7 +292,7 @@ export default function Dashboard() {
                        Upgrade to Premium
                      </Button>
                      <Button 
-                       onClick={checkSubscription} 
+                       onClick={refreshSubscription} 
                        variant="ghost" 
                        size="sm" 
                        className="w-full text-xs"

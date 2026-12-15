@@ -1,79 +1,35 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Trophy, TrendingDown, MessageSquare } from 'lucide-react';
+import { ArrowLeft, Trophy, TrendingUp, Handshake, MessageSquare } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-
-interface Debate {
-  id: string;
-  topic: string;
-  player1_id: string;
-  player2_id: string;
-  winner_id: string | null;
-  ai_judgment: string | null;
-  status: string;
-}
+import { PageSpinner } from '@/components/RequireAuth';
+import {
+  getOutcome,
+  parseJudgment,
+  withUsernames,
+  type Debate,
+  type DebateMessage,
+} from '@/lib/debate';
 
 interface Profile {
   user_id: string;
   username: string;
-  elo_rating: number;
 }
 
-interface Message {
-  id: string;
-  user_id: string;
-  message: string;
-  turn_number: number;
-  created_at: string;
-}
+const POSITIVE = ['High', 'On-topic', 'Logical', 'Engaged', 'Well-supported', 'Valid'];
+const NEUTRAL = ['Medium', 'Tangential', 'Incomplete', 'Avoided', 'Partial', 'Questionable'];
+const NEGATIVE = ['Low', 'Off-topic', 'Contradictory', 'Ignored', 'Unsupported', 'Invalid'];
 
-interface AIJudgment {
-  winner: string;
-  winner_id: string | null;
-  reasoning: string;
-  criteria_assessments?: {
-    player1: {
-      clarity: "High" | "Medium" | "Low";
-      relevance: "On-topic" | "Tangential" | "Off-topic";
-      coherence: "Logical" | "Incomplete" | "Contradictory";
-      responsiveness: "Engaged" | "Avoided" | "Ignored";
-      justification: "Well-supported" | "Partial" | "Unsupported";
-      logical_validity: "Valid" | "Questionable" | "Invalid";
-    };
-    player2: {
-      clarity: "High" | "Medium" | "Low";
-      relevance: "On-topic" | "Tangential" | "Off-topic";
-      coherence: "Logical" | "Incomplete" | "Contradictory";
-      responsiveness: "Engaged" | "Avoided" | "Ignored";
-      justification: "Well-supported" | "Partial" | "Unsupported";
-      logical_validity: "Valid" | "Questionable" | "Invalid";
-    };
-  };
-  detailed_analysis?: {
-    player1_strengths: string;
-    player1_weaknesses: string;
-    player2_strengths: string;
-    player2_weaknesses: string;
-    overall_assessment: string;
-  };
-  minimum_standards_met?: {
-    player1: boolean;
-    player2: boolean;
-  };
-  // Legacy format support
-  analysis?: {
-    player1_analysis?: any;
-    player2_analysis?: any;
-  };
-  scores?: {
-    player1: { total: number };
-    player2: { total: number };
-  };
+function assessmentVariant(value: string): 'default' | 'secondary' | 'destructive' | 'outline' {
+  if (POSITIVE.includes(value)) return 'default';
+  if (NEUTRAL.includes(value)) return 'secondary';
+  if (NEGATIVE.includes(value)) return 'destructive';
+  return 'outline';
 }
 
 export default function Judgment() {
@@ -81,171 +37,92 @@ export default function Judgment() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
+  const userId = user!.id; // RequireAuth guarantees a user.
 
   const [debate, setDebate] = useState<Debate | null>(null);
   const [profiles, setProfiles] = useState<Record<string, Profile>>({});
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [judgment, setJudgment] = useState<AIJudgment | null>(null);
+  const [messages, setMessages] = useState<DebateMessage[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const loadDebate = useCallback(async () => {
+    if (!debateId) return null;
+    const { data, error } = await supabase.from('debates').select('*').eq('id', debateId).maybeSingle();
+    if (error) throw error;
+    setDebate(data);
+    return data;
+  }, [debateId]);
+
   useEffect(() => {
-    if (!user || !debateId) {
-      navigate('/');
-      return;
-    }
-
-    fetchJudgmentData();
-  }, [user, debateId, navigate]);
-
-  const fetchJudgmentData = async () => {
-    if (!debateId) return;
-    
-    try {
-      // Fetch debate
-      const { data: debateData, error: debateError } = await supabase
-        .from('debates')
-        .select('*')
-        .eq('id', debateId)
-        .single();
-
-      if (debateError) throw debateError;
-      setDebate(debateData);
-
-      // Fetch profiles
-      const { data: profilesData, error: profilesError } = await supabase
-        .from('profiles')
-        .select('*')
-        .in('user_id', [debateData.player1_id, debateData.player2_id]);
-
-      if (profilesError) throw profilesError;
-      
-      const profilesMap = profilesData.reduce((acc, profile) => {
-        acc[profile.user_id] = profile;
-        return acc;
-      }, {} as Record<string, Profile>);
-      setProfiles(profilesMap);
-
-      // Fetch messages
-      const { data: messagesData, error: messagesError } = await supabase
-        .from('debate_messages')
-        .select('*')
-        .eq('debate_id', debateId)
-        .order('turn_number', { ascending: true });
-
-      if (messagesError) throw messagesError;
-      setMessages(messagesData);
-
-      // Parse AI judgment
-      if (debateData.ai_judgment) {
-        try {
-          const parsedJudgment = JSON.parse(debateData.ai_judgment);
-          setJudgment(parsedJudgment);
-        } catch (error) {
-          console.error('Error parsing AI judgment:', error);
-        }
+    let cancelled = false;
+    (async () => {
+      try {
+        const d = await loadDebate();
+        if (!d || cancelled) return;
+        const [{ data: people, error: peopleError }, { data: msgs, error: msgError }] = await Promise.all([
+          supabase.from('profiles').select('user_id, username').in('user_id', [d.player1_id, d.player2_id]),
+          supabase.from('debate_messages').select('*').eq('debate_id', d.id).order('turn_number'),
+        ]);
+        if (peopleError) throw peopleError;
+        if (msgError) throw msgError;
+        if (cancelled) return;
+        setProfiles(Object.fromEntries(people.map((p) => [p.user_id, p])));
+        setMessages(msgs);
+      } catch (error) {
+        console.error('Error loading judgment', error);
+        toast({ title: 'Error loading judgment', description: 'Please try refreshing the page.', variant: 'destructive' });
+      } finally {
+        if (!cancelled) setLoading(false);
       }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [loadDebate, toast]);
 
-    } catch (error) {
-      console.error('Error fetching judgment data:', error);
-      toast({
-        title: "Error loading judgment",
-        description: "Please try refreshing the page.",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+  const outcome = debate ? getOutcome(debate, userId).kind : null;
+  const pending = outcome === 'active' || outcome === 'judging';
 
-  const getSelectedQuotes = () => {
-    if (!messages.length || !judgment) return [];
-    
-    // Select meaningful quotes that illustrate different aspects
-    const quotes = [];
-    const player1Messages = messages.filter(m => m.user_id === debate?.player1_id);
-    const player2Messages = messages.filter(m => m.user_id === debate?.player2_id);
-    
-    // Get first strong argument from each player
-    if (player1Messages.length > 0) {
-      quotes.push({
-        ...player1Messages[0],
-        context: "Opening argument"
-      });
-    }
-    
-    if (player2Messages.length > 0) {
-      quotes.push({
-        ...player2Messages[0],
-        context: "Counter-argument"
-      });
-    }
-    
-    // Get a later exchange if available
-    if (player1Messages.length > 1) {
-      quotes.push({
-        ...player1Messages[Math.min(1, player1Messages.length - 1)],
-        context: "Follow-up response"
-      });
-    }
-    
-    if (player2Messages.length > 1) {
-      quotes.push({
-        ...player2Messages[Math.min(1, player2Messages.length - 1)],
-        context: "Rebuttal"
-      });
-    }
-    
-    return quotes.slice(0, 4); // Limit to 4 quotes max
-  };
+  // Keep checking until the judge's verdict is recorded.
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setInterval(() => loadDebate().catch(() => undefined), 4000);
+    return () => clearInterval(timer);
+  }, [pending, loadDebate]);
 
-  if (loading) {
+  if (loading) return <PageSpinner />;
+
+  const judgment = debate ? parseJudgment(debate.ai_judgment) : null;
+  const judged = outcome === 'win' || outcome === 'loss' || outcome === 'draw';
+
+  if (!debate || !judged || !judgment) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent"></div>
-      </div>
-    );
-  }
-
-  if (!debate || !judgment) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Card className="max-w-md mx-auto">
-          <CardContent className="text-center p-8">
-            <p className="text-muted-foreground">Judgment not available or still processing.</p>
-            <Button onClick={() => navigate('/dashboard')} className="mt-4">
-              Return to Dashboard
-            </Button>
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <Card className="max-w-md w-full">
+          <CardContent className="text-center p-8 space-y-4">
+            {pending && <div className="mx-auto animate-spin rounded-full h-8 w-8 border-b-2 border-accent" />}
+            <p className="text-muted-foreground">
+              {!debate
+                ? 'Debate not found.'
+                : pending
+                  ? 'The AI judge is still reading this debate. This page updates automatically.'
+                  : 'This debate has no AI judgment.'}
+            </p>
+            <Button onClick={() => navigate('/dashboard')}>Return to Dashboard</Button>
           </CardContent>
         </Card>
       </div>
     );
   }
 
-  const player1Profile = profiles[debate.player1_id];
-  const player2Profile = profiles[debate.player2_id];
-  const winnerProfile = debate.winner_id ? profiles[debate.winner_id] : null;
-  const loserProfile = debate.winner_id ? profiles[debate.winner_id === debate.player1_id ? debate.player2_id : debate.player1_id] : null;
-  const selectedQuotes = getSelectedQuotes();
-
-  // Replace Player 1/2 with usernames in judgment text
-  const formatJudgmentText = (text: string) => {
-    if (!player1Profile || !player2Profile) return text;
-    return text
-      .replace(/Player 1/g, player1Profile.username)
-      .replace(/Player 2/g, player2Profile.username);
-  };
-
-  // Get badge variant based on assessment value
-  const getAssessmentVariant = (assessment: string): "default" | "secondary" | "destructive" | "outline" => {
-    const positiveValues = ["High", "On-topic", "Logical", "Engaged", "Well-supported", "Valid"];
-    const neutralValues = ["Medium", "Tangential", "Incomplete", "Avoided", "Partial", "Questionable"];
-    const negativeValues = ["Low", "Off-topic", "Contradictory", "Ignored", "Unsupported", "Invalid"];
-
-    if (positiveValues.includes(assessment)) return "default";
-    if (neutralValues.includes(assessment)) return "secondary";
-    if (negativeValues.includes(assessment)) return "destructive";
-    return "outline";
-  };
+  const p1 = profiles[debate.player1_id]?.username;
+  const p2 = profiles[debate.player2_id]?.username;
+  const text = (s?: string) => (s ? withUsernames(s, p1, p2) : '');
+  const winnerIsP1 = debate.winner_id === debate.player1_id;
+  const winnerName = debate.winner_id ? (winnerIsP1 ? p1 : p2) : null;
+  const loserName = debate.winner_id ? (winnerIsP1 ? p2 : p1) : null;
+  const analysis = judgment.detailed_analysis;
+  const winnerStrengths = analysis && (winnerIsP1 ? analysis.player1_strengths : analysis.player2_strengths);
+  const loserWeaknesses = analysis && (winnerIsP1 ? analysis.player2_weaknesses : analysis.player1_weaknesses);
 
   return (
     <div className="min-h-screen bg-background">
@@ -258,258 +135,130 @@ export default function Judgment() {
         </div>
       </header>
 
-      <div className="container mx-auto px-4 py-6 max-w-4xl">
-        {/* Header */}
-        <div className="text-center mb-8">
+      <div className="container mx-auto px-4 py-6 max-w-4xl space-y-8">
+        <div className="text-center">
           <h1 className="text-3xl font-bold mb-2">Debate Judgment</h1>
           <p className="text-muted-foreground">{debate.topic}</p>
         </div>
 
-        {/* Main Judgment Summary */}
-        {winnerProfile && (
-          <Card className="mb-8">
-            <CardContent className="pt-6">
-              <p className="text-lg text-foreground leading-relaxed text-center">
-                <strong>{winnerProfile.username}</strong> won because they provided a more compelling case, 
-                responding clearly to their opponent's points and demonstrating stronger logical reasoning throughout the debate.
-              </p>
-            </CardContent>
-          </Card>
-        )}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              {winnerName ? <Trophy className="h-5 w-5 text-yellow-500" /> : <Handshake className="h-5 w-5 text-yellow-500" />}
+              {winnerName ? `${winnerName} won` : 'No clear winner'}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {judgment.reasoning && <p className="leading-relaxed whitespace-pre-wrap">{text(judgment.reasoning)}</p>}
+            {analysis?.overall_assessment && (
+              <p className="leading-relaxed text-muted-foreground whitespace-pre-wrap">{text(analysis.overall_assessment)}</p>
+            )}
+          </CardContent>
+        </Card>
 
-        {/* Detailed Winner Analysis with Integrated Quotes */}
-        {winnerProfile && (
-          <Card className="mb-8">
+        {winnerName && winnerStrengths && (
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Trophy className="h-5 w-5 text-yellow-500" />
-                Why {winnerProfile.username} Won
+                What {winnerName} did well
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-6">
-                <p className="text-foreground leading-relaxed">
-                  {judgment.detailed_analysis 
-                    ? (debate.winner_id === debate.player1_id 
-                       ? judgment.detailed_analysis.player1_strengths 
-                       : judgment.detailed_analysis.player2_strengths)
-                    : formatJudgmentText(judgment.reasoning)}
-                </p>
-                
-                {/* Integrated Quotes */}
-                {selectedQuotes.length > 0 && (
-                  <div className="space-y-4">
-                    {selectedQuotes.slice(0, 2).map((quote, index) => {
-                      const sender = profiles[quote.user_id];
-                      const isWinnerQuote = quote.user_id === debate.winner_id;
-                      return (
-                        <div key={quote.id} className="border-l-4 border-accent/30 pl-4 bg-muted/30 p-4 rounded-r-lg">
-                          <div className="flex items-center gap-2 mb-2">
-                            <Badge variant={isWinnerQuote ? "default" : "outline"} className="text-xs">
-                              💬 {sender?.username} - Turn {quote.turn_number}
-                            </Badge>
-                          </div>
-                          <blockquote className="text-sm italic text-foreground/90 leading-relaxed">
-                            "{quote.message}"
-                          </blockquote>
-                          <p className="text-xs text-muted-foreground mt-2">
-                            {index === 0 && isWinnerQuote && "This demonstrates strong opening arguments and clear engagement with the topic."}
-                            {index === 0 && !isWinnerQuote && "In contrast, this response lacked the depth and clarity needed to counter the winner's points."}
-                            {index === 1 && isWinnerQuote && "This shows effective rebuttal skills and logical reasoning."}
-                            {index === 1 && !isWinnerQuote && "This illustrates the gaps in argumentation that ultimately weakened their position."}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              <p className="leading-relaxed whitespace-pre-wrap">{text(winnerStrengths)}</p>
             </CardContent>
           </Card>
         )}
 
-        {/* Loser Improvement Section */}
-        {loserProfile && (
-          <Card className="mb-8">
+        {loserName && loserWeaknesses && (
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <TrendingDown className="h-5 w-5 text-blue-500" />
-                What {loserProfile.username} Could Have Improved
+                <TrendingUp className="h-5 w-5 text-blue-500" />
+                What {loserName} could improve
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-6">
-                <p className="text-foreground leading-relaxed">
-                  {judgment.detailed_analysis 
-                    ? (debate.winner_id === debate.player1_id 
-                       ? judgment.detailed_analysis.player2_weaknesses 
-                       : judgment.detailed_analysis.player1_weaknesses)
-                    : `While ${loserProfile.username} presented their position, there were several areas where their argument could have been strengthened. Their approach lacked the depth and strategic engagement needed to effectively counter their opponent's points.`}
-                </p>
-                
-                {/* Critical quotes showing weaknesses */}
-                {selectedQuotes.length > 0 && (
-                  <div className="space-y-4">
-                    {selectedQuotes.slice(2, 4).map((quote, index) => {
-                      const sender = profiles[quote.user_id];
-                      const isLoserQuote = quote.user_id !== debate.winner_id;
-                      if (!isLoserQuote) return null;
-                      return (
-                        <div key={quote.id} className="border-l-4 border-destructive/30 pl-4 bg-muted/30 p-4 rounded-r-lg">
-                          <div className="flex items-center gap-2 mb-2">
-                            <Badge variant="outline" className="text-xs">
-                              💬 {sender?.username} - Turn {quote.turn_number}
-                            </Badge>
-                          </div>
-                          <blockquote className="text-sm italic text-foreground/90 leading-relaxed">
-                            "{quote.message}"
-                          </blockquote>
-                          <p className="text-xs text-muted-foreground mt-2">
-                            {index === 0 && "This response could have been more specific and directly addressed the opponent's key arguments rather than making broad statements."}
-                            {index === 1 && "Here, a more structured approach with concrete examples would have strengthened the position significantly."}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-                
-                <p className="text-foreground leading-relaxed">
-                  To improve in future debates, {loserProfile.username} should focus on directly addressing their opponent's specific claims, providing more concrete evidence to support their arguments, and maintaining clearer logical structure throughout their responses.
-                </p>
-              </div>
+              <p className="leading-relaxed whitespace-pre-wrap">{text(loserWeaknesses)}</p>
             </CardContent>
           </Card>
         )}
 
-        {/* Tie Section */}
-        {!debate.winner_id && (
-          <Card className="mb-8">
+        {!winnerName && analysis && (
+          <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Trophy className="h-5 w-5 text-yellow-500" />
-                It's a Tie!
-              </CardTitle>
+              <CardTitle>Feedback for both players</CardTitle>
             </CardHeader>
-            <CardContent>
-              <p className="text-foreground leading-relaxed">
-                {formatJudgmentText(judgment.reasoning)}
-              </p>
+            <CardContent className="grid md:grid-cols-2 gap-6">
+              {[
+                { name: p1, strengths: analysis.player1_strengths, weaknesses: analysis.player1_weaknesses },
+                { name: p2, strengths: analysis.player2_strengths, weaknesses: analysis.player2_weaknesses },
+              ].map((p, i) => (
+                <div key={i} className="space-y-2">
+                  <h4 className="font-semibold">{p.name}</h4>
+                  {p.strengths && <p className="text-sm whitespace-pre-wrap"><strong>Strengths:</strong> {text(p.strengths)}</p>}
+                  {p.weaknesses && <p className="text-sm whitespace-pre-wrap"><strong>To improve:</strong> {text(p.weaknesses)}</p>}
+                </div>
+              ))}
             </CardContent>
           </Card>
         )}
 
-        {/* Criteria Assessments */}
         {judgment.criteria_assessments && (
-          <Card className="mb-8">
+          <Card>
             <CardHeader>
               <CardTitle>Evaluation Criteria</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="grid md:grid-cols-2 gap-6">
-                {/* Player 1 Assessment */}
-                <div className="space-y-4">
-                  <h4 className="font-semibold text-lg">{player1Profile?.username}</h4>
-                  <div className="space-y-3">
-                    {Object.entries(judgment.criteria_assessments.player1).map(([criterion, assessment]) => (
-                      <div key={criterion} className="flex items-center justify-between">
-                        <span className="text-sm font-medium capitalize">
-                          {criterion.replace('_', ' ')}:
-                        </span>
-                        <Badge 
-                          variant={getAssessmentVariant(assessment)}
-                          className="text-xs"
-                        >
-                          {assessment}
-                        </Badge>
-                      </div>
-                    ))}
-                  </div>
-                  {judgment.minimum_standards_met && (
-                    <div className="pt-2 border-t">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium">Minimum Standards:</span>
-                        <Badge 
-                          variant={judgment.minimum_standards_met.player1 ? "default" : "destructive"}
-                          className="text-xs"
-                        >
-                          {judgment.minimum_standards_met.player1 ? "Met" : "Not Met"}
-                        </Badge>
-                      </div>
+            <CardContent className="grid md:grid-cols-2 gap-6">
+              {([
+                [p1, judgment.criteria_assessments.player1, judgment.minimum_standards_met?.player1],
+                [p2, judgment.criteria_assessments.player2, judgment.minimum_standards_met?.player2],
+              ] as const).map(([name, criteria, standardsMet], i) => (
+                <div key={i} className="space-y-3">
+                  <h4 className="font-semibold text-lg">{name}</h4>
+                  {Object.entries(criteria ?? {}).map(([criterion, value]) => (
+                    <div key={criterion} className="flex items-center justify-between">
+                      <span className="text-sm font-medium capitalize">{criterion.replace(/_/g, ' ')}:</span>
+                      <Badge variant={assessmentVariant(value)} className="text-xs">{value}</Badge>
+                    </div>
+                  ))}
+                  {standardsMet !== undefined && (
+                    <div className="pt-2 border-t flex items-center justify-between">
+                      <span className="text-sm font-medium">Minimum Standards:</span>
+                      <Badge variant={standardsMet ? 'default' : 'destructive'} className="text-xs">
+                        {standardsMet ? 'Met' : 'Not Met'}
+                      </Badge>
                     </div>
                   )}
                 </div>
-
-                {/* Player 2 Assessment */}
-                <div className="space-y-4">
-                  <h4 className="font-semibold text-lg">{player2Profile?.username}</h4>
-                  <div className="space-y-3">
-                    {Object.entries(judgment.criteria_assessments.player2).map(([criterion, assessment]) => (
-                      <div key={criterion} className="flex items-center justify-between">
-                        <span className="text-sm font-medium capitalize">
-                          {criterion.replace('_', ' ')}:
-                        </span>
-                        <Badge 
-                          variant={getAssessmentVariant(assessment)}
-                          className="text-xs"
-                        >
-                          {assessment}
-                        </Badge>
-                      </div>
-                    ))}
-                  </div>
-                  {judgment.minimum_standards_met && (
-                    <div className="pt-2 border-t">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium">Minimum Standards:</span>
-                        <Badge 
-                          variant={judgment.minimum_standards_met.player2 ? "default" : "destructive"}
-                          className="text-xs"
-                        >
-                          {judgment.minimum_standards_met.player2 ? "Met" : "Not Met"}
-                        </Badge>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
+              ))}
             </CardContent>
           </Card>
         )}
 
-        {/* Legacy Scores Section */}
-        {judgment.scores && !judgment.criteria_assessments && (
-          <Card className="mb-8">
+        {messages.length > 0 && (
+          <Card>
             <CardHeader>
-              <CardTitle>Detailed Scores</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <MessageSquare className="h-5 w-5 text-accent" />
+                Transcript
+              </CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="grid md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <h4 className="font-semibold">{player1Profile?.username}</h4>
-                  <div className="text-2xl font-bold text-accent">
-                    {judgment.scores.player1.total}/50
-                  </div>
+            <CardContent className="space-y-3">
+              {messages.map((m) => (
+                <div key={m.id} className="border-l-4 border-accent/30 pl-4 py-2">
+                  <p className="text-xs text-muted-foreground mb-1">
+                    {profiles[m.user_id]?.username} · Turn {m.turn_number}
+                  </p>
+                  <p className="text-sm whitespace-pre-wrap break-words">{m.message}</p>
                 </div>
-                <div className="space-y-2">
-                  <h4 className="font-semibold">{player2Profile?.username}</h4>
-                  <div className="text-2xl font-bold text-accent">
-                    {judgment.scores.player2.total}/50
-                  </div>
-                </div>
-              </div>
+              ))}
             </CardContent>
           </Card>
         )}
 
-        {/* Navigation */}
-        <div className="text-center">
-          <Button onClick={() => navigate(`/debate/${debateId}`)} variant="outline" className="mr-4">
-            Back to Debate
-          </Button>
-          <Button onClick={() => navigate('/dashboard')}>
-            Return to Dashboard
-          </Button>
+        <div className="text-center pb-8">
+          <Button onClick={() => navigate('/dashboard')}>Return to Dashboard</Button>
         </div>
       </div>
     </div>

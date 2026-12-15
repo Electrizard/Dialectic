@@ -17,6 +17,10 @@ insert into auth.users (id, email, raw_user_meta_data, aud, role) values
   ('c0000000-0000-0000-0000-00000000000c', 'carol@test.local', '{"username":"carol"}', 'authenticated', 'authenticated'),
   ('e0000000-0000-0000-0000-00000000000e', 'erin@test.local',  '{"username":"erin"}',  'authenticated', 'authenticated');
 
+-- Start from an empty queue, so leftovers in a dev database cannot be matched
+-- with the test players (rolled back with everything else).
+delete from public.matchmaking_queue;
+
 -- Shared scratch space for values carried between role switches.
 create temp table t (k text primary key, v text);
 grant all on t to authenticated, service_role;
@@ -37,11 +41,14 @@ select is(public.join_queue('choose_topic', 'Topic Y', 'negate'), null, 'bob on 
 select isnt(public.join_queue('choose_topic', 'Topic X', 'negate'), null, 'bob negating Topic X is matched with alice');
 reset role;
 
-select is((select count(*)::int from public.matchmaking_queue), 0, 'both players left the queue');
+select is((select count(*)::int from public.matchmaking_queue
+             where user_id in ('a0000000-0000-0000-0000-00000000000a', 'b0000000-0000-0000-0000-00000000000b')),
+          0, 'both players left the queue');
 select results_eq(
   $$ select topic, player1_id, player1_side, player2_side, current_turn, status, source,
             turn_started_at is not null
-       from public.debates $$,
+       from public.debates
+      where 'a0000000-0000-0000-0000-00000000000a' in (player1_id, player2_id) $$,
   $$ values ('Topic X', 'a0000000-0000-0000-0000-00000000000a'::uuid, 'affirm', 'negate',
              'a0000000-0000-0000-0000-00000000000a'::uuid, 'active', 'ranked', true) $$,
   'ranked debate honors both sides, affirm speaks first, clock starts at creation');
@@ -51,7 +58,8 @@ select results_eq(
   $$ values (1, 1, true), (1, 1, true) $$,
   'both daily counts incremented');
 
-insert into t select 'debate1', id::text from public.debates;
+insert into t select 'debate1', id::text from public.debates
+  where 'a0000000-0000-0000-0000-00000000000a' in (player1_id, player2_id);
 
 -- In a debate already: cannot queue again; try_match returns the debate.
 select pg_temp.act_as('a0000000-0000-0000-0000-00000000000a'); set local role authenticated;
@@ -132,7 +140,8 @@ select results_eq(
   $$ values ('b0000000-0000-0000-0000-00000000000b'::uuid, 280, 300) $$,
   'turn passes to bob and alice''s 20 seconds are deducted by the server clock');
 select results_eq(
-  $$ select message, turn_number from public.debate_messages $$,
+  $$ select message, turn_number from public.debate_messages
+      where debate_id = (select v::uuid from t where k = 'debate1') $$,
   $$ values ('Opening argument', 1) $$, 'message stored trimmed as turn 1');
 
 -- Bob cannot claim a timeout that has not happened.
@@ -150,7 +159,7 @@ select results_eq(
   $$ select status, ended_reason, player2_time_remaining, result_processed from public.debates
       where id = (select v::uuid from t where k = 'debate1') $$,
   $$ values ('finished', 'timeout', 0, false) $$, 'debate finished on timeout, awaiting judgment');
-select is((select count(*)::int from public.debate_messages), 1, 'the late argument was not stored');
+select is((select count(*)::int from public.debate_messages where debate_id = (select v::uuid from pg_temp.t where k = 'debate1')), 1, 'the late argument was not stored');
 
 -- =====================================================================
 -- Judging: claim once, apply once, Elo once
