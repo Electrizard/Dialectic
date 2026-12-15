@@ -5,6 +5,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
+import { MIN_PASSWORD_LENGTH } from '@/lib/authRedirect';
+
+type Mode = 'signin' | 'signup' | 'forgot';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -13,12 +16,13 @@ interface AuthModalProps {
 }
 
 export const AuthModal = ({ isOpen, onClose, defaultMode = 'signin' }: AuthModalProps) => {
-  const [mode, setMode] = useState<'signin' | 'signup'>(defaultMode);
+  const [mode, setMode] = useState<Mode>(defaultMode);
+  const [resetSent, setResetSent] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
   const [loading, setLoading] = useState(false);
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, requestPasswordReset } = useAuth();
   const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -26,7 +30,18 @@ export const AuthModal = ({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
     setLoading(true);
 
     try {
-      if (mode === 'signin') {
+      if (mode === 'forgot') {
+        const { error } = await requestPasswordReset(email);
+        if (error) {
+          toast({
+            title: "Couldn't send the email",
+            description: error.message,
+            variant: "destructive",
+          });
+        } else {
+          setResetSent(true);
+        }
+      } else if (mode === 'signin') {
         const { error } = await signIn(email, password);
         if (error) {
           toast({
@@ -76,16 +91,38 @@ export const AuthModal = ({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
     }
   };
 
+  const switchMode = (next: Mode) => {
+    setMode(next);
+    setResetSent(false);
+  };
+
+  const title = mode === 'signin' ? 'Welcome Back' : mode === 'signup' ? 'Join Dialectic' : 'Reset your password';
+  const submitLabel = mode === 'signin' ? 'Sign In' : mode === 'signup' ? 'Create Account' : 'Send reset link';
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-center">
-            {mode === 'signin' ? 'Welcome Back' : 'Join Dialectic'}
+            {title}
           </DialogTitle>
         </DialogHeader>
         
+        {mode === 'forgot' && resetSent ? (
+          <div className="space-y-4 text-sm text-muted-foreground">
+            <p>
+              If an account uses <span className="font-medium text-foreground">{email}</span>, we've sent it a link
+              to choose a new password. The link works once.
+            </p>
+            <p>Not there? Check your spam folder, or try again in a minute.</p>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
+          {mode === 'forgot' && (
+            <p className="text-sm text-muted-foreground">
+              Enter your account's email and we'll send you a link to choose a new password.
+            </p>
+          )}
           {mode === 'signup' && (
             <div className="space-y-2">
               <Label htmlFor="username">Username</Label>
@@ -112,8 +149,20 @@ export const AuthModal = ({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
             />
           </div>
           
+          {mode !== 'forgot' && (
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="password">Password</Label>
+              {mode === 'signin' && (
+                <button
+                  type="button"
+                  onClick={() => switchMode('forgot')}
+                  className="text-xs text-accent hover:underline"
+                >
+                  Forgot password?
+                </button>
+              )}
+            </div>
             <Input
               id="password"
               type="password"
@@ -121,22 +170,32 @@ export const AuthModal = ({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
               required
-              minLength={6}
+              minLength={MIN_PASSWORD_LENGTH}
             />
           </div>
-          
+          )}
+
           <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? 'Loading...' : mode === 'signin' ? 'Sign In' : 'Create Account'}
+            {loading ? 'Loading...' : submitLabel}
           </Button>
         </form>
+        )}
         
         <div className="text-center text-sm">
-          {mode === 'signin' ? (
+          {mode === 'forgot' ? (
+            <button
+              type="button"
+              onClick={() => switchMode('signin')}
+              className="text-accent hover:underline"
+            >
+              Back to sign in
+            </button>
+          ) : mode === 'signin' ? (
             <>
               Don't have an account?{' '}
               <button
                 type="button"
-                onClick={() => setMode('signup')}
+                onClick={() => switchMode('signup')}
                 className="text-accent hover:underline"
               >
                 Sign up
@@ -147,7 +206,7 @@ export const AuthModal = ({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
               Already have an account?{' '}
               <button
                 type="button"
-                onClick={() => setMode('signin')}
+                onClick={() => switchMode('signin')}
                 className="text-accent hover:underline"
               >
                 Sign in

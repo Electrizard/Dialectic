@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, useRef } from 'react';
 import type { AuthError, User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { RESET_PASSWORD_PATH } from '@/lib/authRedirect';
 
 interface AuthContextType {
   user: User | null;
@@ -15,6 +16,10 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<{ error: AuthError | null }>;
   signUp: (email: string, password: string, username: string) => Promise<{ error: AuthError | null }>;
   signOut: () => Promise<void>;
+  /** Email a password-reset link. Succeeds whether or not the address has an account. */
+  requestPasswordReset: (email: string) => Promise<{ error: AuthError | null }>;
+  /** Set a new password for the signed-in (or recovering) user. */
+  updatePassword: (password: string) => Promise<{ error: AuthError | null }>;
 }
 
 const AuthContext = createContext<AuthContextType>({} as AuthContextType);
@@ -80,6 +85,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         setSession(session);
         setUser(session?.user ?? null);
         setLoading(false);
+
+        // A reset link signs the user in for recovery. If Supabase sent them to
+        // the site's home page (the reset URL not being on its redirect list),
+        // take them to the page where they choose the new password.
+        if (event === 'PASSWORD_RECOVERY' && window.location.pathname !== RESET_PASSWORD_PATH) {
+          window.location.replace(RESET_PASSWORD_PATH);
+          return;
+        }
 
         // Handle token refresh errors by signing out
         if (event === 'TOKEN_REFRESHED' && !session) {
@@ -176,6 +189,18 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     await supabase.auth.signOut();
   };
 
+  const requestPasswordReset = async (email: string) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}${RESET_PASSWORD_PATH}`,
+    });
+    return { error };
+  };
+
+  const updatePassword = async (password: string) => {
+    const { error } = await supabase.auth.updateUser({ password });
+    return { error };
+  };
+
   const value = {
     user,
     session,
@@ -184,6 +209,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     signIn,
     signUp,
     signOut,
+    requestPasswordReset,
+    updatePassword,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
