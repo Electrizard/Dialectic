@@ -19,7 +19,7 @@ Background: the full repository audit of 2026-12-14 (sections 9–10 hold the or
 
 ## Next, in order
 
-1. [ ] **Payments** — *code done and tested locally 2026-12-15 (branch `stripe-webhook-billing`, merged to main); not deployed yet.*
+1. [ ] **Payments** — *code done and tested locally 2026-12-15 (commit `bd2753b`, merged to main); not deployed yet.*
    - [x] Signed `stripe-webhook` function re-reads the customer's subscriptions from Stripe and sets `is_premium` (active/trialing only; past_due loses it).
    - [x] Server-only `billing_customers` table links each user to one Stripe customer; checkout tags the session and subscription with the user ID; no second subscription; portal uses the stored customer.
    - [x] Return from checkout reconciles with the session ID (only the user who started it may claim it); the app no longer calls Stripe on every sign-in.
