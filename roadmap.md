@@ -19,13 +19,13 @@ Background: the full repository audit of 2026-12-14 (sections 9–10 hold the or
 
 ## Next, in order
 
-1. [ ] **Payments** — *code done and tested locally 2026-12-15 (commit `bd2753b`, merged to main); not deployed yet.*
+1. [ ] **Payments** — *code done 2026-12-15 (commit `bd2753b`); migration and functions deployed 2026-12-15; waiting for the Stripe webhook setup.*
    - [x] Signed `stripe-webhook` function re-reads the customer's subscriptions from Stripe and sets `is_premium` (active/trialing only; past_due loses it).
    - [x] Server-only `billing_customers` table links each user to one Stripe customer; checkout tags the session and subscription with the user ID; no second subscription; portal uses the stored customer.
    - [x] Return from checkout reconciles with the session ID (only the user who started it may claim it); the app no longer calls Stripe on every sign-in.
    - [x] Customers from before this change are linked by **confirmed** email, by the webhook or by Refresh Status.
    - [x] Tests: `02_billing.test.sql` (24 checks) and `tests/integration/billing.test.ts` (14, against a fake Stripe).
-   - [ ] **Deploy (needs the user's approval):** push migration `20261216000000_stripe_billing.sql`; deploy `stripe-webhook`, `create-checkout`, `check-subscription`, `customer-portal`.
+   - [x] **Deployed with approval (2026-12-15):** migration `20261216000000_stripe_billing.sql`; functions `stripe-webhook`, `create-checkout`, `check-subscription`, `customer-portal`. Until `STRIPE_WEBHOOK_SECRET` is set the webhook answers 500 "Webhook not configured" (Stripe retries); checkout, portal and Refresh Status already work.
    - [ ] **User, in the Stripe dashboard:** add a webhook endpoint `https://mwdtotrdypexuqvnfdka.supabase.co/functions/v1/stripe-webhook` for `checkout.session.completed` and `customer.subscription.created/updated/deleted/paused/resumed`; set its signing secret as the Supabase secret `STRIPE_WEBHOOK_SECRET`. Optional: `STRIPE_PRICE_ID` (defaults to the current price). Turn on the customer portal if not already.
    - [ ] After deploy: one test-mode checkout and cancel on the live site.
 2. [ ] **One topic source** — the database's 10 hardcoded Quick Play topics vs `src/data/debate-prompts.json`.
