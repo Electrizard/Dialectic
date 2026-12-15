@@ -1,0 +1,19 @@
+#!/bin/sh
+# Blocks commits that contain secrets. Enable once per clone with:
+#   git config core.hooksPath .githooks
+# Requires gitleaks (https://github.com/gitleaks/gitleaks), e.g.
+#   winget install Gitleaks.Gitleaks   |   brew install gitleaks
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks is not installed, so staged changes cannot be checked for secrets." >&2
+  echo "Install it (see .githooks/pre-commit) and commit again." >&2
+  exit 1
+fi
+
+gitleaks git --pre-commit --staged --redact --no-banner
+status=$?
+if [ $status -ne 0 ]; then
+  echo "pre-commit: gitleaks found a possible secret in the staged changes. Commit blocked." >&2
+  echo "Remove it, keep it in .env (ignored) or Supabase secrets, and try again." >&2
+fi
+exit $status

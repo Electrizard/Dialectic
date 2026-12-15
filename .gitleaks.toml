@@ -1,0 +1,16 @@
+# Gitleaks configuration: the default rules, plus one narrow allowlist entry.
+#
+# The Supabase anon (public) key for project mwdtotrdypexuqvnfdka is meant to
+# ship in the browser bundle, so it is allowed. The regex matches only JWTs
+# whose payload begins {"iss":"supabase","ref":"mwdtotrdypexuqvnfdka","role":"anon"
+# A service_role key (or any other JWT) encodes differently and is still reported.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Supabase anon key for this project (public by design)"
+regexTarget = "match"
+regexes = [
+  '''eyJ[A-Za-z0-9_-]*\.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13ZHRvdHJkeXBleHVxdm5mZGthIiwicm9sZSI6ImFub24i[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+''',
+]
