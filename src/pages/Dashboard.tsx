@@ -22,7 +22,7 @@ interface UserProfile {
 }
 
 export default function Dashboard() {
-  const { user, signOut, isPremium, checkSubscription } = useAuth();
+  const { user, signOut, checkSubscription } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { toast } = useToast();
@@ -48,18 +48,22 @@ export default function Dashboard() {
     fetchProfile();
   }, [fetchProfile]);
 
-  const refreshSubscription = useCallback(async () => {
-    await checkSubscription();
+  const refreshSubscription = useCallback(async (checkoutSessionId?: string) => {
+    const result = await checkSubscription(checkoutSessionId);
     await fetchProfile();
+    return result;
   }, [checkSubscription, fetchProfile]);
 
-  // Back from Stripe Checkout: confirm the subscription and show the new plan.
+  // Back from Stripe Checkout: confirm this checkout with Stripe right away
+  // (the webhook may not have arrived yet) and show the new plan.
   const checkoutSession = searchParams.get('session_id');
   useEffect(() => {
     if (!checkoutSession) return;
     setSearchParams({}, { replace: true });
-    refreshSubscription().then(() =>
-      toast({ title: 'Thanks!', description: 'Your subscription status has been updated.' }),
+    refreshSubscription(checkoutSession).then((result) =>
+      toast(result?.subscribed
+        ? { title: 'Welcome to Premium!', description: 'Unlimited debates are unlocked.' }
+        : { title: 'Payment received', description: 'Your plan will update in a moment. Use Refresh Status if it does not.' }),
     );
   }, [checkoutSession, setSearchParams, refreshSubscription, toast]);
 
@@ -69,7 +73,15 @@ export default function Dashboard() {
     try {
       const { data, error } = await supabase.functions.invoke('create-checkout');
 
-      if (error) throw error;
+      if (error) {
+        // 409: already subscribed (e.g. paid in another tab). Show the plan.
+        if ((error as { context?: Response }).context?.status === 409) {
+          await refreshSubscription();
+          toast({ title: 'You already have Premium' });
+          return;
+        }
+        throw error;
+      }
 
       if (data?.url) {
         window.location.assign(data.url);
@@ -89,16 +101,7 @@ export default function Dashboard() {
 
     try {
       const { data, error } = await supabase.functions.invoke('customer-portal');
-
-      if (error) {
-        console.error('Portal error:', error);
-        toast({
-          title: "Portal Not Configured",
-          description: "Please set up your Stripe Customer Portal first at dashboard.stripe.com/test/settings/billing/portal",
-          variant: "destructive",
-        });
-        return;
-      }
+      if (error) throw error;
 
       if (data?.url) {
         window.open(data.url, '_blank');
@@ -107,7 +110,7 @@ export default function Dashboard() {
       console.error('Portal error:', error);
       toast({
         title: "Error",
-        description: "Failed to open customer portal. Please configure it in your Stripe dashboard first.",
+        description: "Couldn't open subscription settings. Please try again.",
         variant: "destructive",
       });
     }
@@ -285,14 +288,11 @@ export default function Dashboard() {
                        <div>• Ads between debates</div>
                      </div>
                      <p className="text-sm font-medium mb-2">Dialectic Premium - $15/month</p>
-                     <p className="text-xs text-muted-foreground mb-2">
-                       Status: {isPremium ? '✅ Active' : '❌ Not Active'}
-                     </p>
                      <Button onClick={upgradeToPremium} className="w-full mb-2">
                        Upgrade to Premium
                      </Button>
                      <Button 
-                       onClick={refreshSubscription} 
+                       onClick={() => refreshSubscription()}
                        variant="ghost" 
                        size="sm" 
                        className="w-full text-xs"

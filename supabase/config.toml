@@ -8,3 +8,7 @@ verify_jwt = false
 
 [functions.auto-abort-check]
 verify_jwt = false
+
+# Stripe calls this; it checks the Stripe signature instead of a JWT.
+[functions.stripe-webhook]
+verify_jwt = false

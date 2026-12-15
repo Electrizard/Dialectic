@@ -6,8 +6,12 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
-  isPremium: boolean;
-  checkSubscription: () => Promise<void>;
+  /**
+   * Ask the server to reconcile the user's plan with Stripe (the webhook
+   * normally keeps profiles.is_premium current). Pass the Checkout session ID
+   * when returning from Stripe Checkout. Read the plan from the profile.
+   */
+  checkSubscription: (checkoutSessionId?: string) => Promise<{ subscribed: boolean } | null>;
   signIn: (email: string, password: string) => Promise<{ error: AuthError | null }>;
   signUp: (email: string, password: string, username: string) => Promise<{ error: AuthError | null }>;
   signOut: () => Promise<void>;
@@ -29,64 +33,18 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isPremium, setIsPremium] = useState(false);
   const loadingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const checkSubscription = useCallback(async () => {
-    const currentSession = await supabase.auth.getSession();
-    
-    if (!currentSession.data.session) {
-      setIsPremium(false);
-      return;
-    }
-
-    try {
-      const { data, error } = await supabase.functions.invoke('check-subscription', {
-        headers: {
-          Authorization: `Bearer ${currentSession.data.session.access_token}`,
-        },
-      });
-
-      if (error) {
-        console.error('Subscription check error:', error);
-        setIsPremium(false);
-        return;
-      }
-
-      setIsPremium(data?.subscribed || false);
-    } catch (error) {
+  const checkSubscription = useCallback(async (checkoutSessionId?: string) => {
+    const { data, error } = await supabase.functions.invoke('check-subscription', {
+      body: checkoutSessionId ? { session_id: checkoutSessionId } : {},
+    });
+    if (error) {
       console.error('Subscription check failed:', error);
-      setIsPremium(false);
+      return null;
     }
+    return { subscribed: !!data?.subscribed };
   }, []);
-
-  const handleSessionCheck = async (sessionToCheck: Session | null) => {
-    if (sessionToCheck) {
-      // Defer subscription check to avoid blocking auth callback
-      setTimeout(async () => {
-        try {
-          const { data, error } = await supabase.functions.invoke('check-subscription', {
-            headers: {
-              Authorization: `Bearer ${sessionToCheck.access_token}`,
-            },
-          });
-
-          if (error) {
-            console.error('Subscription check error:', error);
-            setIsPremium(false);
-            return;
-          }
-
-          setIsPremium(data?.subscribed || false);
-        } catch (error) {
-          console.error('Subscription check failed:', error);
-          setIsPremium(false);
-        }
-      }, 0);
-    } else {
-      setIsPremium(false);
-    }
-  };
 
   useEffect(() => {
     let isMounted = true;
@@ -99,7 +57,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           setLoading(false);
           setSession(null);
           setUser(null);
-          setIsPremium(false);
         });
       }
     }, LOADING_TIMEOUT);
@@ -130,9 +87,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           supabase.auth.signOut();
           return;
         }
-
-        // Defer subscription check to avoid deadlock
-        handleSessionCheck(session);
       }
     );
 
@@ -154,8 +108,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
               setSession(null);
               setUser(null);
               setLoading(false);
-              setIsPremium(false);
-            }
+                }
             return;
           }
 
@@ -163,7 +116,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             setSession(sessionData.session);
             setUser(sessionData.session?.user ?? null);
             setLoading(false);
-            handleSessionCheck(sessionData.session);
           }
         } else {
           // Refresh succeeded
@@ -171,7 +123,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             setSession(refreshData.session);
             setUser(refreshData.session?.user ?? null);
             setLoading(false);
-            handleSessionCheck(refreshData.session);
           }
         }
       } catch (error) {
@@ -182,7 +133,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           setSession(null);
           setUser(null);
           setLoading(false);
-          setIsPremium(false);
         }
       }
     };
@@ -230,7 +180,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     user,
     session,
     loading,
-    isPremium,
     checkSubscription,
     signIn,
     signUp,

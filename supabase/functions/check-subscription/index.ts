@@ -1,126 +1,45 @@
-import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import Stripe from "https://esm.sh/stripe@18.5.0";
-import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+// Reconcile the signed-in user's plan with Stripe. The webhook normally keeps
+// is_premium current; this covers the return from Checkout (before the webhook
+// may have arrived), a missed webhook, and linking customers created before
+// customer IDs were stored.
+//
+// Body (optional): { "session_id": "cs_..." } after returning from Checkout.
+import {
+  adminClient, corsHeaders, customerIdOf, errorResponse, findLegacyCustomer, HttpError, json, linkCustomer,
+  requireUser, storedCustomer, stripeClient, syncCustomer,
+} from "../_shared/billing.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
-
-const logStep = (step: string, details?: unknown) => {
-  const detailsStr = details ? ` - ${JSON.stringify(details)}` : '';
-  console.log(`[CHECK-SUBSCRIPTION] ${step}${detailsStr}`);
-};
-
-serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
-  const supabaseClient = createClient(
-    Deno.env.get("SUPABASE_URL") ?? "",
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
-    { auth: { persistSession: false } }
-  );
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    logStep("Function started");
+    const admin = adminClient();
+    const user = await requireUser(req, admin);
+    const stripe = stripeClient();
+    const body = await req.json().catch(() => ({}));
+    const sessionId = typeof body?.session_id === "string" ? body.session_id : null;
 
-    const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
-    if (!stripeKey) throw new Error("STRIPE_SECRET_KEY is not set");
-    logStep("Stripe key verified");
+    let customerId = await storedCustomer(admin, user.id);
 
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) throw new Error("No authorization header provided");
-    logStep("Authorization header found");
-
-    const token = authHeader.replace("Bearer ", "");
-    logStep("Authenticating user with token");
-    
-    const { data: userData, error: userError } = await supabaseClient.auth.getUser(token);
-    if (userError) throw new Error(`Authentication error: ${userError.message}`);
-    const user = userData.user;
-    if (!user?.email) throw new Error("User not authenticated or email not available");
-    logStep("User authenticated", { userId: user.id, email: user.email });
-
-    const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
-    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
-    
-    if (customers.data.length === 0) {
-      logStep("No customer found, updating unsubscribed state");
-      
-      // Update profile to non-premium
-      await supabaseClient
-        .from('profiles')
-        .update({ is_premium: false })
-        .eq('user_id', user.id);
-      
-      return new Response(JSON.stringify({ subscribed: false }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 200,
-      });
+    if (sessionId) {
+      if (!/^cs_[A-Za-z0-9_]+$/.test(sessionId)) throw new HttpError(400, "Invalid checkout session");
+      const session = await stripe.checkout.sessions.retrieve(sessionId);
+      // Only the user who started the checkout may claim it.
+      if (session.client_reference_id !== user.id) throw new HttpError(403, "This checkout belongs to another account");
+      const sessionCustomer = customerIdOf(session.customer);
+      if (sessionCustomer) customerId = await linkCustomer(admin, user.id, sessionCustomer);
     }
 
-    const customerId = customers.data[0].id;
-    logStep("Found Stripe customer", { customerId });
-
-    const subscriptions = await stripe.subscriptions.list({
-      customer: customerId,
-      status: "active",
-      limit: 1,
-    });
-    
-    const hasActiveSub = subscriptions.data.length > 0;
-    let productId = null;
-    let subscriptionEnd = null;
-
-    if (hasActiveSub) {
-      const subscription = subscriptions.data[0];
-      logStep("Raw subscription data", { 
-        subscriptionId: subscription.id, 
-        currentPeriodEnd: subscription.current_period_end,
-        status: subscription.status 
-      });
-      
-      if (subscription.current_period_end) {
-        subscriptionEnd = new Date(subscription.current_period_end * 1000).toISOString();
-      }
-      logStep("Active subscription found", { subscriptionId: subscription.id, endDate: subscriptionEnd });
-      
-      if (subscription.items?.data?.[0]?.price?.product) {
-        productId = subscription.items.data[0].price.product;
-      }
-      logStep("Determined subscription tier", { productId });
-      
-      // Update profile to premium
-      await supabaseClient
-        .from('profiles')
-        .update({ is_premium: true })
-        .eq('user_id', user.id);
-    } else {
-      logStep("No active subscription found");
-      
-      // Update profile to non-premium
-      await supabaseClient
-        .from('profiles')
-        .update({ is_premium: false })
-        .eq('user_id', user.id);
+    if (!customerId) {
+      const legacy = await findLegacyCustomer(stripe, user);
+      if (legacy) customerId = await linkCustomer(admin, user.id, legacy);
     }
 
-    return new Response(JSON.stringify({
-      subscribed: hasActiveSub,
-      product_id: productId,
-      subscription_end: subscriptionEnd
-    }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-      status: 200,
-    });
+    if (!customerId) return json({ subscribed: false, subscription_end: null });
+
+    const result = await syncCustomer(stripe, admin, customerId);
+    return json({ subscribed: result.subscribed, subscription_end: result.subscriptionEnd });
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    logStep("ERROR in check-subscription", { message: errorMessage });
-    return new Response(JSON.stringify({ error: errorMessage }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-      status: 500,
-    });
+    return errorResponse("CHECK-SUBSCRIPTION", error);
   }
 });
