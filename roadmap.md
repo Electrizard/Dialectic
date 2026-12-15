@@ -23,7 +23,12 @@ Background: the full repository audit of 2026-12-14 (sections 9–10 hold the or
 
 ## Next, in order
 
-1. [ ] **Leaderboard and debate history**.
+1. [ ] **Leaderboard and debate history** — *code done and tested locally 2026-12-15 (branch `leaderboard-history`); waiting for approval to push the migration, then merge (the pages need the new functions).* Decisions (user, 2026-12-15): signed-in players only, 3+ rated games to be listed, top 50, history 20 at a time, record rating changes from now on.
+   - [x] Ranked results record each player's rating change on the debate (`player1_elo_change`/`player2_elo_change`, via `private.rate_debate`, which also locks both profiles). Debates before this have none.
+   - [x] `get_leaderboard()` returns only rank, username, rating and record; your own row is included if you rank below the top 50.
+   - [x] `get_my_debate_history()`: topic, opponent, side, result (win/loss/draw/aborted/no contest/being judged), rating change, judgment link.
+   - [x] `/leaderboard` and `/history` pages, linked from the dashboard's stats card.
+   - [x] Tests: `04_leaderboard_history.test.sql` (26), `src/lib/history.test.ts`; 152 database, 25 unit and 28 end-to-end tests pass.
 2. [ ] **Metadata and branding** — page title, social images, README, footer year.
 3. [ ] **Cleanup** — unused dependencies and shadcn UI files, `App.css`, split large pages, stricter TypeScript.
 4. [ ] *(optional)* **Commit the two-browser game test** — needs `playwright-core` as a devDependency (ask first).

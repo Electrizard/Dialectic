@@ -75,14 +75,14 @@ isOneToOne: false
                   ]
                 },"debates": {
                   Row: {
-                    "ai_judgment": string | null,"created_at": string,"current_turn": string | null,"end_requested_by": string | null,"ended_at": string | null,"ended_reason": string | null,"id": string,"judging_attempts": number,"judging_started_at": string | null,"player1_id": string,"player1_side": string | null,"player1_time_remaining": number,"player2_id": string,"player2_side": string | null,"player2_time_remaining": number,"result_processed": boolean | null,"source": string,"started_at": string | null,"status": string,"tie_requested_by": string | null,"topic": string,"turn_started_at": string | null,"updated_at": string,"winner_id": string | null
+                    "ai_judgment": string | null,"created_at": string,"current_turn": string | null,"end_requested_by": string | null,"ended_at": string | null,"ended_reason": string | null,"id": string,"judging_attempts": number,"judging_started_at": string | null,"player1_elo_change": number | null,"player1_id": string,"player1_side": string | null,"player1_time_remaining": number,"player2_elo_change": number | null,"player2_id": string,"player2_side": string | null,"player2_time_remaining": number,"result_processed": boolean | null,"source": string,"started_at": string | null,"status": string,"tie_requested_by": string | null,"topic": string,"turn_started_at": string | null,"updated_at": string,"winner_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_judgment"?: string | null,"created_at"?: string,"current_turn"?: string | null,"end_requested_by"?: string | null,"ended_at"?: string | null,"ended_reason"?: string | null,"id"?: string,"judging_attempts"?: number,"judging_started_at"?: string | null,"player1_id": string,"player1_side"?: string | null,"player1_time_remaining"?: number,"player2_id": string,"player2_side"?: string | null,"player2_time_remaining"?: number,"result_processed"?: boolean | null,"source"?: string,"started_at"?: string | null,"status"?: string,"tie_requested_by"?: string | null,"topic": string,"turn_started_at"?: string | null,"updated_at"?: string,"winner_id"?: string | null
+                    "ai_judgment"?: string | null,"created_at"?: string,"current_turn"?: string | null,"end_requested_by"?: string | null,"ended_at"?: string | null,"ended_reason"?: string | null,"id"?: string,"judging_attempts"?: number,"judging_started_at"?: string | null,"player1_elo_change"?: number | null,"player1_id": string,"player1_side"?: string | null,"player1_time_remaining"?: number,"player2_elo_change"?: number | null,"player2_id": string,"player2_side"?: string | null,"player2_time_remaining"?: number,"result_processed"?: boolean | null,"source"?: string,"started_at"?: string | null,"status"?: string,"tie_requested_by"?: string | null,"topic": string,"turn_started_at"?: string | null,"updated_at"?: string,"winner_id"?: string | null
                   }
                   Update: {
-                    "ai_judgment"?: string | null,"created_at"?: string,"current_turn"?: string | null,"end_requested_by"?: string | null,"ended_at"?: string | null,"ended_reason"?: string | null,"id"?: string,"judging_attempts"?: number,"judging_started_at"?: string | null,"player1_id"?: string,"player1_side"?: string | null,"player1_time_remaining"?: number,"player2_id"?: string,"player2_side"?: string | null,"player2_time_remaining"?: number,"result_processed"?: boolean | null,"source"?: string,"started_at"?: string | null,"status"?: string,"tie_requested_by"?: string | null,"topic"?: string,"turn_started_at"?: string | null,"updated_at"?: string,"winner_id"?: string | null
+                    "ai_judgment"?: string | null,"created_at"?: string,"current_turn"?: string | null,"end_requested_by"?: string | null,"ended_at"?: string | null,"ended_reason"?: string | null,"id"?: string,"judging_attempts"?: number,"judging_started_at"?: string | null,"player1_elo_change"?: number | null,"player1_id"?: string,"player1_side"?: string | null,"player1_time_remaining"?: number,"player2_elo_change"?: number | null,"player2_id"?: string,"player2_side"?: string | null,"player2_time_remaining"?: number,"result_processed"?: boolean | null,"source"?: string,"started_at"?: string | null,"status"?: string,"tie_requested_by"?: string | null,"topic"?: string,"turn_started_at"?: string | null,"updated_at"?: string,"winner_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -196,6 +196,16 @@ isOneToOne: true
 "get_custom_game":
 { Args: { "p_invite_code": string }; Returns: {
               "creator_side": string,"creator_username": string,"expires_at": string,"is_creator": boolean,"time_limit": number,"topic": string
+            }[]
+                           },
+"get_leaderboard":
+{ Args: { "p_limit"?: number }; Returns: {
+              "elo_rating": number,"games": number,"is_me": boolean,"losses": number,"rank": number,"ties": number,"username": string,"wins": number
+            }[]
+                           },
+"get_my_debate_history":
+{ Args: { "p_limit"?: number,"p_offset"?: number }; Returns: {
+              "ended_at": string,"ended_reason": string,"has_judgment": boolean,"id": string,"my_elo_change": number,"my_side": string,"opponent_username": string,"result": string,"source": string,"topic": string
             }[]
                            },
 "get_my_profile":

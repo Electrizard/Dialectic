@@ -5,7 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Crown, Zap, Users, Trophy, Star, Link } from 'lucide-react';
+import { Crown, Zap, Users, Trophy, Star, Link, History as HistoryIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import CustomGameModal from '@/components/CustomGameModal';
 import { useToast } from '@/hooks/use-toast';
@@ -164,10 +164,22 @@ export default function Dashboard() {
           <div className="lg:col-span-2 space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Trophy className="h-5 w-5 text-accent" />
-                  Your Stats
-                </CardTitle>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle className="flex items-center gap-2">
+                    <Trophy className="h-5 w-5 text-accent" />
+                    Your Stats
+                  </CardTitle>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => navigate('/leaderboard')}>
+                      <Trophy className="h-4 w-4 mr-2" />
+                      Leaderboard
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => navigate('/history')}>
+                      <HistoryIcon className="h-4 w-4 mr-2" />
+                      History
+                    </Button>
+                  </div>
+                </div>
               </CardHeader>
               <CardContent className="grid sm:grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="text-center">

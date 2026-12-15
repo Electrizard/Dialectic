@@ -14,6 +14,8 @@ import Judgment from "./pages/Judgment";
 import CustomGameJoin from "./pages/CustomGameJoin";
 import NotFound from "./pages/NotFound";
 import ResetPassword from "./pages/ResetPassword";
+import Leaderboard from "./pages/Leaderboard";
+import History from "./pages/History";
 import RequireAuth from "@/components/RequireAuth";
 import ErrorBoundary from "@/components/ErrorBoundary";
 
@@ -37,6 +39,8 @@ const App = () => (
             <Route path="/judgment/:debateId" element={<RequireAuth><Judgment /></RequireAuth>} />
             <Route path="/custom-game/:inviteCode" element={<CustomGameJoin />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/leaderboard" element={<RequireAuth><Leaderboard /></RequireAuth>} />
+            <Route path="/history" element={<RequireAuth><History /></RequireAuth>} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
