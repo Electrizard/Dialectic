@@ -1,14 +1,16 @@
-import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useAuthDialog } from '@/components/auth/AuthDialogProvider';
+import { useAccount } from '@/components/ds/account';
+import { TickLoader } from '@/components/ds/TickLoader';
+import { TopBar } from '@/components/ds/TopBar';
+import { usePageClass } from '@/components/ds/page';
+import { FIELD, useSingularity, type Horizon } from '@/components/ds/singularity';
 import { useAuth } from '@/hooks/useAuth';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Clock, Users, MessageSquare } from 'lucide-react';
+import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
-import { PageSpinner } from '@/components/RequireAuth';
 import { errorMessage } from '@/lib/debate';
+import '@/styles/pages/join.css';
 
 interface InvitePreview {
   topic: string;
@@ -19,38 +21,38 @@ interface InvitePreview {
   is_creator: boolean;
 }
 
-const SIDE_TEXT: Record<string, string> = { affirm: 'Affirm', negate: 'Negate', any: 'Any' };
+type State = 'checking' | 'valid' | 'signed-out' | 'own' | 'expired' | 'joining';
 
-function formatLimit(seconds: number) {
-  return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m`;
-}
+const MINUTES: Record<number, string> = { 60: 'One minute', 180: 'Three minutes', 300: 'Five minutes' };
+const SIDE: Record<string, string> = { affirm: 'For', negate: 'Against' };
+const LOOK: Record<State, { scale: number; disperse: number; glow: number }> = {
+  checking: { scale: 0.92, disperse: -0.24, glow: 0.6 },
+  valid: { scale: 1.04, disperse: 0, glow: 0.72 },
+  'signed-out': { scale: 1.04, disperse: 0, glow: 0.72 },
+  own: { scale: 1, disperse: -0.1, glow: 0.66 },
+  expired: { scale: 0.96, disperse: 0.12, glow: 0.36 },
+  joining: { scale: 0.98, disperse: -0.3, glow: 0.8 },
+};
 
-function Message({ title, text, action }: { title: string; text: string; action: React.ReactNode }) {
-  return (
-    <div className="min-h-screen bg-background flex items-center justify-center">
-      <Card className="max-w-md w-full mx-4">
-        <CardHeader>
-          <CardTitle className="text-center">{title}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-center text-muted-foreground">{text}</p>
-          {action}
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
+/**
+ * /custom-game/:code — Invite A, An Open Seat: the proposition in the void, the inviter at the rim
+ * on their side, your side waiting. Readable signed out. Accepting joins the private debate and
+ * opens Match found (`/match/:id`), which lines up with the server's start like any match.
+ */
 export default function CustomGameJoin() {
   const { inviteCode } = useParams<{ inviteCode: string }>();
   const { user, loading: authLoading } = useAuth();
+  const { profile } = useAccount();
+  const openAuth = useAuthDialog();
   const navigate = useNavigate();
-  const { toast } = useToast();
+  usePageClass('join');
+
   const [game, setGame] = useState<InvitePreview | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [checked, setChecked] = useState(false);
   const [joining, setJoining] = useState(false);
 
   // The preview is readable signed out, so a friend can see the invite before signing in.
+  // Re-read on sign-in: whether it's your own invite depends on who you are.
   useEffect(() => {
     if (authLoading || !inviteCode) return;
     let cancelled = false;
@@ -59,108 +61,122 @@ export default function CustomGameJoin() {
       if (cancelled) return;
       if (error) console.error('Error loading invite', error);
       setGame(data?.[0] ?? null);
-      setLoading(false);
+      setChecked(true);
     })();
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [inviteCode, authLoading, user?.id]);
 
-  const joinGame = async () => {
-    if (!inviteCode) return;
+  const usable = !!game && new Date(game.expires_at) > new Date();
+  const state: State = !checked || authLoading ? 'checking'
+    : !usable ? 'expired'
+      : joining ? 'joining'
+        : !user ? 'signed-out'
+          : game.is_creator ? 'own' : 'valid';
+
+  const join = async () => {
+    if (!inviteCode || joining) return;
     setJoining(true);
     try {
       const { data: debateId, error } = await supabase.rpc('join_custom_game', { p_invite_code: inviteCode });
       if (error) throw error;
-      navigate(`/debate/${debateId}`, { replace: true });
+      navigate(`/match/${debateId}`, { replace: true });
     } catch (error) {
-      toast({ title: 'Could not join', description: errorMessage(error), variant: 'destructive' });
-    } finally {
       setJoining(false);
+      toast({ title: 'You couldn’t join', description: errorMessage(error, 'Check your connection and try again.') });
     }
   };
 
-  if (authLoading || (loading && inviteCode)) return <PageSpinner />;
+  const link = `${window.location.host}/custom-game/${inviteCode}`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/custom-game/${inviteCode}`);
+      toast({ title: 'Link copied', description: 'Send it to the person you want to debate.' });
+    } catch {
+      toast({ title: 'The link wasn’t copied', description: 'Select it and copy it yourself.' });
+    }
+  };
 
-  const home = (
-    <Button onClick={() => navigate('/')} className="w-full">
-      Go Home
-    </Button>
-  );
+  // The void: the singularity sized to the circle, its look following the state.
+  const mainRef = useRef<HTMLElement>(null);
+  const voidRef = useRef<HTMLDivElement>(null);
+  const look = useRef(LOOK.checking);
+  look.current = LOOK[state];
+  const place = useCallback((h: Horizon | null, immediate = false) => {
+    const v = voidRef.current, main = mainRef.current;
+    if (!h || !v || !main) return;
+    const r = v.getBoundingClientRect();
+    const R = r.width / 2, y = r.top + R;
+    h.setStyle({ spread: Math.min(0.2, 30 / R), glow: look.current.glow });
+    h.set({ x: r.left + R, y, radius: R * look.current.scale, disperse: look.current.disperse, fade: 1 }, immediate);
+    main.style.setProperty('--off', `${R * 1.42 + 24}px`);
+    main.style.setProperty('--cy', `${y - main.getBoundingClientRect().top}px`);
+  }, []);
+  const { canvasRef, horizon } = useSingularity(FIELD, (h) => requestAnimationFrame(() => place(h, true)));
+  useLayoutEffect(() => { place(horizon.current); }, [state, place, horizon]);
+  useEffect(() => {
+    const onResize = () => place(horizon.current, true);
+    window.addEventListener('resize', onResize);
+    document.fonts?.ready.then(onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [place, horizon]);
 
-  if (!game || new Date(game.expires_at) < new Date()) {
-    return <Message title="Game Not Found" text="This invite link is invalid, has been used or has expired." action={home} />;
+  const g = game;
+  const theirSide = g ? SIDE[g.creator_side] ?? null : null;           // null: drawn at random
+  const mySide = theirSide === 'For' ? 'Against' : theirSide === 'Against' ? 'For' : null;
+  const minutes = g ? MINUTES[g.time_limit] ?? `${Math.round(g.time_limit / 60)} minutes` : '';
+  const sides = theirSide ? '' : ' Sides are drawn when it starts.';
+  const met = state === 'valid' || state === 'signed-out' || state === 'joining' || state === 'own';
+
+  let mode: React.ReactNode = '', sub: React.ReactNode = '', act: React.ReactNode = null;
+  if (state === 'checking') {
+    mode = <TickLoader label="Checking the invite" />;
+    sub = 'Checking the invite';
+  } else if (state === 'valid') {
+    mode = `${g!.creator_username} invites you to debate`;
+    sub = `${minutes} each. A private debate, so it isn’t rated.${sides}`;
+    act = <><button className="v-btn primary" type="button" onClick={join}>Accept and start</button><Link className="v-link" to="/dashboard">Not now</Link></>;
+  } else if (state === 'signed-out') {
+    mode = `${g!.creator_username} invites you to debate`;
+    sub = `${minutes} each. Sign in or create an account to take the other side.`;
+    act = <><button className="v-btn primary" type="button" onClick={() => openAuth('signin')}>Sign in to accept</button><button className="v-link" type="button" onClick={() => openAuth('signup')}>Create an account</button></>;
+  } else if (state === 'own') {
+    mode = 'This is your invite';
+    sub = 'Send the link to the person you want to debate. It starts when they accept, and works for 24 hours.';
+    act = <><code className="link">{link}</code><button className="v-btn" type="button" onClick={copy}>Copy link</button></>;
+  } else if (state === 'expired') {
+    mode = 'This invite can’t be used';
+    sub = 'It has expired, someone has already accepted it, or the link is incomplete. Ask whoever sent it for a new one.';
+    act = <Link className="v-btn primary" to={user ? '/dashboard' : '/'}>{user ? 'Back to the arena' : 'Go to Dialectic'}</Link>;
+  } else if (state === 'joining') {
+    mode = 'Opening the debate';
+    sub = <TickLoader label="Opening the debate" />;
   }
 
-  const preview = (
-    <div className="space-y-4">
-      <div className="text-center space-y-2">
-        <h2 className="text-lg font-semibold">{game.topic}</h2>
-        <p className="text-sm text-muted-foreground">
-          Invited by <span className="font-medium">{game.creator_username}</span>
-        </p>
-      </div>
-      <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
-        <div className="flex items-center gap-2">
-          <Users className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm">Creator's Side</span>
-        </div>
-        <Badge variant="outline">{SIDE_TEXT[game.creator_side] ?? game.creator_side}</Badge>
-      </div>
-      <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
-        <div className="flex items-center gap-2">
-          <Clock className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm">Time per player</span>
-        </div>
-        <Badge variant="outline">{formatLimit(game.time_limit)}</Badge>
-      </div>
-    </div>
-  );
-
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center">
-      <Card className="max-w-lg w-full mx-4">
-        <CardHeader>
-          <CardTitle className="text-center flex items-center justify-center gap-2">
-            <MessageSquare className="h-5 w-5" />
-            Join Custom Debate
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {preview}
-          {!user ? (
-            <div className="space-y-3">
-              <p className="text-center text-sm text-muted-foreground">
-                Sign in or create an account, then open this link again to join.
-              </p>
-              <Button onClick={() => navigate('/')} className="w-full">
-                Go to Sign In
-              </Button>
-            </div>
-          ) : game.is_creator ? (
-            <div className="space-y-3">
-              <p className="text-center text-sm text-muted-foreground">
-                This is your invite. Send the link to a friend; the debate starts when they join.
-              </p>
-              <Button onClick={() => navigate('/dashboard')} className="w-full">
-                Back to Dashboard
-              </Button>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <Button onClick={joinGame} disabled={joining} className="w-full" size="lg">
-                {joining ? 'Joining...' : 'Join Debate'}
-              </Button>
-              <Button variant="outline" onClick={() => navigate('/')} className="w-full">
-                Cancel
-              </Button>
-              <p className="text-xs text-muted-foreground text-center">
-                You'll take the opposite side{game.creator_side === 'any' ? ' (sides are assigned at random)' : ''}.
-              </p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+    <>
+      <canvas className="backdrop" aria-hidden="true" ref={canvasRef} />
+      <TopBar active={null} onSignIn={() => openAuth('signin')} />
+      <main className={`stage${met ? ' met' : ''}`} ref={mainRef}>
+        <div className={`void ${state}`} ref={voidRef} aria-live="polite">
+          <p className="v-mode">{mode}</p>
+          <h1 className="v-prop">{state === 'expired' || state === 'checking' ? '' : g?.topic}</h1>
+          <p className="v-sub">{sub}</p>
+          {act && <div className="v-act">{act}</div>}
+        </div>
+        <div className={`rim me ${mySide === 'Against' ? 'against' : 'for'}`}>
+          <span className="rim-side">{mySide ?? 'Either side'}</span>
+          <span className="rim-name">{state === 'own' ? 'Open' : 'You'}</span>
+          <span className="rim-elo">
+            {state === 'own' ? 'Whoever accepts' : state === 'signed-out' ? 'once you sign in' : profile ? `${profile.username}, ${profile.elo_rating}` : ''}
+          </span>
+        </div>
+        <div className={`rim opp ${theirSide === 'Against' ? 'against' : 'for'}`}>
+          <span className="rim-side">{theirSide ?? 'Either side'}</span>
+          <span className="rim-name">{state === 'own' ? 'You' : g?.creator_username ?? ''}</span>
+          {/* The preview has no rating for the inviter; an empty line keeps the two rims level. */}
+          <span className="rim-elo">{state === 'own' && profile ? `${profile.username}, ${profile.elo_rating}` : '\u00a0'}</span>
+        </div>
+      </main>
+    </>
   );
 }

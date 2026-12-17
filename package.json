@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:integration": "vitest run --config vitest.integration.config.ts",
-    "typecheck:functions": "npx -y deno@2 check --node-modules-dir=none supabase/functions/*/index.ts"
+    "typecheck:functions": "npx -y deno@2 check --node-modules-dir=none supabase/functions/*/index.ts",
+    "styles:scope": "node scripts/scope-all-css.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",

@@ -251,6 +251,9 @@ isOneToOne: true
 "respond_end":
 { Args: { "p_accept": boolean,"p_debate_id": string }; Returns: boolean
                            },
+"server_now":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "submit_turn":
 { Args: { "p_debate_id": string,"p_message": string }; Returns: Json
                            },

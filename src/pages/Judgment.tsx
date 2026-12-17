@@ -1,52 +1,36 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { Cover, ReloadButton } from '@/components/ds/Cover';
+import { TopBar } from '@/components/ds/TopBar';
+import { usePageClass } from '@/components/ds/page';
+import { FIELD, useSingularity } from '@/components/ds/singularity';
 import { useAuth } from '@/hooks/useAuth';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Trophy, TrendingUp, Handshake, MessageSquare } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
-import { PageSpinner } from '@/components/RequireAuth';
-import {
-  getOutcome,
-  parseJudgment,
-  withUsernames,
-  type Debate,
-  type DebateMessage,
-} from '@/lib/debate';
+import { getOutcome, type Debate, type DebateMessage } from '@/lib/debate';
+import { judgmentView, type CriterionView } from '@/lib/judgment';
+import { motionAllowed } from '@/visual/motion.js';
+import { DebateNotOpen } from './NotFound';
+import '@/styles/pages/judgment.css';
 
-interface Profile {
-  user_id: string;
-  username: string;
-}
-
-const POSITIVE = ['High', 'On-topic', 'Logical', 'Engaged', 'Well-supported', 'Valid'];
-const NEUTRAL = ['Medium', 'Tangential', 'Incomplete', 'Avoided', 'Partial', 'Questionable'];
-const NEGATIVE = ['Low', 'Off-topic', 'Contradictory', 'Ignored', 'Unsupported', 'Invalid'];
-
-function assessmentVariant(value: string): 'default' | 'secondary' | 'destructive' | 'outline' {
-  if (POSITIVE.includes(value)) return 'default';
-  if (NEUTRAL.includes(value)) return 'secondary';
-  if (NEGATIVE.includes(value)) return 'destructive';
-  return 'outline';
-}
-
+/**
+ * /judgment/:id — Judgment A, Re-reading: the whole debate on the left; on the right the judge's
+ * six criteria with both players' levels, then the written verdict. Every word is the judge's own
+ * (ai-judge's stored JSON, with names in place of "Player 1/2"); nothing is added to it.
+ */
 export default function Judgment() {
-  const { debateId } = useParams();
-  const navigate = useNavigate();
+  const { debateId } = useParams<{ debateId: string }>();
   const { user } = useAuth();
-  const { toast } = useToast();
   const userId = user!.id; // RequireAuth guarantees a user.
+  usePageClass('judgment');
 
   const [debate, setDebate] = useState<Debate | null>(null);
-  const [profiles, setProfiles] = useState<Record<string, Profile>>({});
+  const [names, setNames] = useState<Record<string, string>>({});
   const [messages, setMessages] = useState<DebateMessage[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   const loadDebate = useCallback(async () => {
-    if (!debateId) return null;
-    const { data, error } = await supabase.from('debates').select('*').eq('id', debateId).maybeSingle();
+    const { data, error } = await supabase.from('debates').select('*').eq('id', debateId!).maybeSingle();
     if (error) throw error;
     setDebate(data);
     return data;
@@ -58,209 +42,211 @@ export default function Judgment() {
       try {
         const d = await loadDebate();
         if (!d || cancelled) return;
-        const [{ data: people, error: peopleError }, { data: msgs, error: msgError }] = await Promise.all([
+        const [{ data: people, error: e1 }, { data: msgs, error: e2 }] = await Promise.all([
           supabase.from('profiles').select('user_id, username').in('user_id', [d.player1_id, d.player2_id]),
           supabase.from('debate_messages').select('*').eq('debate_id', d.id).order('turn_number'),
         ]);
-        if (peopleError) throw peopleError;
-        if (msgError) throw msgError;
+        if (e1) throw e1;
+        if (e2) throw e2;
         if (cancelled) return;
-        setProfiles(Object.fromEntries(people.map((p) => [p.user_id, p])));
+        setNames(Object.fromEntries(people.map((p) => [p.user_id, p.username])));
         setMessages(msgs);
       } catch (error) {
         console.error('Error loading judgment', error);
-        toast({ title: 'Error loading judgment', description: 'Please try refreshing the page.', variant: 'destructive' });
+        if (!cancelled) setFailed(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
     })();
-    return () => {
-      cancelled = true;
-    };
-  }, [loadDebate, toast]);
+    return () => { cancelled = true; };
+  }, [loadDebate]);
 
   const outcome = debate ? getOutcome(debate, userId).kind : null;
-  const pending = outcome === 'active' || outcome === 'judging';
+  const pending = outcome === 'judging';
 
-  // Keep checking until the judge's verdict is recorded.
+  // Still judging: keep checking until the verdict is recorded (it opens here on its own).
   useEffect(() => {
     if (!pending) return;
     const timer = setInterval(() => loadDebate().catch(() => undefined), 4000);
     return () => clearInterval(timer);
   }, [pending, loadDebate]);
 
-  if (loading) return <PageSpinner />;
+  const arena = <Link className="btn btn-secondary" to="/dashboard">Back to the arena</Link>;
+  const frame = (body: JSX.Element) => (<><TopBar active="history" />{body}</>);
 
-  const judgment = debate ? parseJudgment(debate.ai_judgment) : null;
-  const judged = outcome === 'win' || outcome === 'loss' || outcome === 'draw';
-
-  if (!debate || !judged || !judgment) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="max-w-md w-full">
-          <CardContent className="text-center p-8 space-y-4">
-            {pending && <div className="mx-auto animate-spin rounded-full h-8 w-8 border-b-2 border-accent" />}
-            <p className="text-muted-foreground">
-              {!debate
-                ? 'Debate not found.'
-                : pending
-                  ? 'The AI judge is still reading this debate. This page updates automatically.'
-                  : 'This debate has no AI judgment.'}
-            </p>
-            <Button onClick={() => navigate('/dashboard')}>Return to Dashboard</Button>
-          </CardContent>
-        </Card>
-      </div>
+  if (loading) return frame(<Cover loading title="Opening the judgment" />);
+  if (failed) {
+    return frame(
+      <Cover title="The judgment didn’t load." text="Check your connection, then reload. The verdict is saved, so nothing is lost.">
+        <ReloadButton />{arena}
+      </Cover>,
     );
   }
+  if (!debate) return <DebateNotOpen />;
+  if (outcome === 'active') {
+    return frame(
+      <Cover title="This debate is still going." text="The judgment is written once it ends.">
+        <Link className="btn btn-primary" to={`/debate/${debate.id}`}>Back to the debate</Link>{arena}
+      </Cover>,
+    );
+  }
+  if (pending) {
+    return frame(
+      <Cover loading title="The judge is still reading this debate" text="The judgment opens here as soon as it’s ready, usually within a few seconds.">
+        {arena}
+      </Cover>,
+    );
+  }
+  const judged = outcome === 'win' || outcome === 'loss' || outcome === 'draw';
+  const view = judged ? judgmentView(debate, userId, names) : null;
+  if (!view) {
+    return frame(
+      <Cover title="This debate has no judgment." text="It ended without a verdict: it was aborted, forfeited, or the judge couldn’t read it, so there is nothing written to show.">
+        <Link className="btn btn-primary" to="/history">Open your history</Link>{arena}
+      </Cover>,
+    );
+  }
+  return <JudgmentPage debate={debate} messages={messages} view={view} />;
+}
 
-  const p1 = profiles[debate.player1_id]?.username;
-  const p2 = profiles[debate.player2_id]?.username;
-  const text = (s?: string) => (s ? withUsernames(s, p1, p2) : '');
-  const winnerIsP1 = debate.winner_id === debate.player1_id;
-  const winnerName = debate.winner_id ? (winnerIsP1 ? p1 : p2) : null;
-  const loserName = debate.winner_id ? (winnerIsP1 ? p2 : p1) : null;
-  const analysis = judgment.detailed_analysis;
-  const winnerStrengths = analysis && (winnerIsP1 ? analysis.player1_strengths : analysis.player2_strengths);
-  const loserWeaknesses = analysis && (winnerIsP1 ? analysis.player2_weaknesses : analysis.player1_weaknesses);
+function JudgmentPage({ debate, messages, view }: {
+  debate: Debate; messages: DebateMessage[]; view: NonNullable<ReturnType<typeof judgmentView>>;
+}) {
+  const { canvasRef } = useSingularity(
+    { ...FIELD, base: '#01020A', glow: 0.6, spread: 0.2, speed: motionAllowed() ? 0.4 : 0, maxDpr: 2 },
+    (h) => h.set({ x: 66, y: 66, radius: 24 }, true),
+  );
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card">
-        <div className="container mx-auto px-4 py-4">
-          <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Dashboard
-          </Button>
-        </div>
-      </header>
+    <>
+      <TopBar active="history" />
+      <main className="jd">
+        <header className="jd-head">
+          <canvas className="mini-void" aria-hidden="true" ref={canvasRef} />
+          <div>
+            <p className="meta">{view.meta}</p>
+            <h1 className="j-prop">{debate.topic}</h1>
+            <p className="headline">
+              {view.winner ? <><b className={view.winner.side}>{view.winner.name}</b> won, arguing {view.winner.side}.</> : 'No clear winner.'}
+            </p>
+            <p className="sub">{view.sub}</p>
+          </div>
+        </header>
 
-      <div className="container mx-auto px-4 py-6 max-w-4xl space-y-8">
-        <div className="text-center">
-          <h1 className="text-3xl font-bold mb-2">Debate Judgment</h1>
-          <p className="text-muted-foreground">{debate.topic}</p>
-        </div>
+        <div className="jd-body">
+          <section className="tr-col" aria-labelledby="tr-title">
+            <h2 className="col-title" id="tr-title">The debate</h2>
+            <div className="tr-scroll" tabIndex={0} aria-label="Transcript">
+              {messages.length === 0 ? <p className="tr-empty">No arguments were recorded.</p> : (
+                <ol className="transcript">
+                  {messages.map((m) => {
+                    const who = view.sideOf[m.user_id];
+                    return (
+                      <li key={m.id} className={who?.side ?? 'for'} id={`t-${m.turn_number}`}>
+                        <p className="by"><b>{who?.name ?? 'Unknown'}</b> &nbsp;Turn {m.turn_number}</p>
+                        <p>{m.message}</p>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </div>
+          </section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              {winnerName ? <Trophy className="h-5 w-5 text-yellow-500" /> : <Handshake className="h-5 w-5 text-yellow-500" />}
-              {winnerName ? `${winnerName} won` : 'No clear winner'}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {judgment.reasoning && <p className="leading-relaxed whitespace-pre-wrap">{text(judgment.reasoning)}</p>}
-            {analysis?.overall_assessment && (
-              <p className="leading-relaxed text-muted-foreground whitespace-pre-wrap">{text(analysis.overall_assessment)}</p>
+          <section className="rr-col" aria-labelledby="rr-title">
+            {view.criteria ? (
+              <>
+                <h2 className="col-title" id="rr-title">The judge re-reads it, one criterion at a time</h2>
+                <Criteria criteria={view.criteria} names={[nameOn(view, 'for'), nameOn(view, 'against')]} />
+              </>
+            ) : (
+              <>
+                <h2 className="col-title" id="rr-title">The criteria</h2>
+                <p className="no-crit">This judgment was recorded without levels for the six criteria.</p>
+              </>
             )}
-          </CardContent>
-        </Card>
 
-        {winnerName && winnerStrengths && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Trophy className="h-5 w-5 text-yellow-500" />
-                What {winnerName} did well
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="leading-relaxed whitespace-pre-wrap">{text(winnerStrengths)}</p>
-            </CardContent>
-          </Card>
-        )}
-
-        {loserName && loserWeaknesses && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5 text-blue-500" />
-                What {loserName} could improve
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="leading-relaxed whitespace-pre-wrap">{text(loserWeaknesses)}</p>
-            </CardContent>
-          </Card>
-        )}
-
-        {!winnerName && analysis && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Feedback for both players</CardTitle>
-            </CardHeader>
-            <CardContent className="grid md:grid-cols-2 gap-6">
-              {[
-                { name: p1, strengths: analysis.player1_strengths, weaknesses: analysis.player1_weaknesses },
-                { name: p2, strengths: analysis.player2_strengths, weaknesses: analysis.player2_weaknesses },
-              ].map((p, i) => (
-                <div key={i} className="space-y-2">
-                  <h4 className="font-semibold">{p.name}</h4>
-                  {p.strengths && <p className="text-sm whitespace-pre-wrap"><strong>Strengths:</strong> {text(p.strengths)}</p>}
-                  {p.weaknesses && <p className="text-sm whitespace-pre-wrap"><strong>To improve:</strong> {text(p.weaknesses)}</p>}
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        )}
-
-        {judgment.criteria_assessments && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Evaluation Criteria</CardTitle>
-            </CardHeader>
-            <CardContent className="grid md:grid-cols-2 gap-6">
-              {([
-                [p1, judgment.criteria_assessments.player1, judgment.minimum_standards_met?.player1],
-                [p2, judgment.criteria_assessments.player2, judgment.minimum_standards_met?.player2],
-              ] as const).map(([name, criteria, standardsMet], i) => (
-                <div key={i} className="space-y-3">
-                  <h4 className="font-semibold text-lg">{name}</h4>
-                  {Object.entries(criteria ?? {}).map(([criterion, value]) => (
-                    <div key={criterion} className="flex items-center justify-between">
-                      <span className="text-sm font-medium capitalize">{criterion.replace(/_/g, ' ')}:</span>
-                      <Badge variant={assessmentVariant(value)} className="text-xs">{value}</Badge>
+            <section className="verdict" aria-labelledby="v-title">
+              <h2 id="v-title">The verdict</h2>
+              {view.reasoning && <p className="reasoning">{view.reasoning}</p>}
+              {view.overall.length > 0 && <div className="overall">{view.overall.map((p, i) => <p key={i}>{p}</p>)}</div>}
+              {view.feedback.length > 0 && (
+                <div className="feedback">
+                  {groupFeedback(view.feedback).map((g, i) => (
+                    <div key={i} className={g.side}>
+                      {g.items.map((f, k) => (
+                        <div key={k} style={k ? { marginTop: 'var(--s-3)' } : undefined}><h3>{f.title}</h3><p>{f.text}</p></div>
+                      ))}
                     </div>
                   ))}
-                  {standardsMet !== undefined && (
-                    <div className="pt-2 border-t flex items-center justify-between">
-                      <span className="text-sm font-medium">Minimum Standards:</span>
-                      <Badge variant={standardsMet ? 'default' : 'destructive'} className="text-xs">
-                        {standardsMet ? 'Met' : 'Not Met'}
-                      </Badge>
-                    </div>
-                  )}
                 </div>
-              ))}
-            </CardContent>
-          </Card>
-        )}
-
-        {messages.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <MessageSquare className="h-5 w-5 text-accent" />
-                Transcript
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {messages.map((m) => (
-                <div key={m.id} className="border-l-4 border-accent/30 pl-4 py-2">
-                  <p className="text-xs text-muted-foreground mb-1">
-                    {profiles[m.user_id]?.username} · Turn {m.turn_number}
-                  </p>
-                  <p className="text-sm whitespace-pre-wrap break-words">{m.message}</p>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        )}
-
-        <div className="text-center pb-8">
-          <Button onClick={() => navigate('/dashboard')}>Return to Dashboard</Button>
+              )}
+              {view.standards && <p className="standards">{view.standards}</p>}
+            </section>
+            <div className="end-acts">
+              <Link className="btn btn-primary" to="/dashboard">Back to the arena</Link>
+              <Link className="btn btn-quiet" to="/history">See all your debates</Link>
+            </div>
+          </section>
         </div>
+      </main>
+    </>
+  );
+}
+
+const nameOn = (v: NonNullable<ReturnType<typeof judgmentView>>, side: 'for' | 'against') =>
+  Object.values(v.sideOf).find((s) => s.side === side)?.name ?? side;
+
+/** A draw's four blocks become two columns, one per player; a decision keeps its two. */
+function groupFeedback(items: { side: 'for' | 'against'; title: string; text: string }[]) {
+  const out: { side: 'for' | 'against'; items: typeof items }[] = [];
+  for (const f of items) {
+    const last = out[out.length - 1];
+    if (last && last.side === f.side) last.items.push(f);
+    else out.push({ side: f.side, items: [f] });
+  }
+  return out;
+}
+
+function Criteria({ criteria, names }: { criteria: CriterionView[]; names: [string, string] }) {
+  const [at, setAt] = useState(0);
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const c = criteria[at];
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const next = (at + (e.key === 'ArrowRight' ? 1 : criteria.length - 1)) % criteria.length;
+    setAt(next);
+    tabs.current[next]?.focus();
+  };
+  return (
+    <>
+      <div className="crit-tabs" role="tablist" aria-label="Criteria" onKeyDown={onKey}>
+        {criteria.map((x, i) => (
+          <button key={x.key} ref={(el) => { tabs.current[i] = el; }} type="button" role="tab" id={`tab-${i}`} aria-controls="crit"
+            aria-selected={i === at} tabIndex={i === at ? 0 : -1} onClick={() => setAt(i)}>{x.name}</button>
+        ))}
       </div>
-    </div>
+      <article className="crit" id="crit" role="tabpanel" aria-labelledby={`tab-${at}`}>
+        <h3>{c.name}</h3>
+        <p className="test">{c.test}</p>
+        <div className="scores">
+          {(['for', 'against'] as const).map((side, k) => (
+            <div key={side} className={side}>
+              <span className="who"><b>{names[k]}</b> {side}</span>
+              <span className="lvl">
+                <span className="dots" aria-hidden="true">{[0, 1, 2].map((i) => <i key={i} className={i < c.scores[k].level ? 'on' : ''} />)}</span>
+                <span>{c.scores[k].word ?? 'Not assessed'}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+        <p className="finding">{c.comparison}</p>
+      </article>
+      <div className="crit-nav">
+        <button className="btn btn-secondary" type="button" disabled={at === 0} onClick={() => setAt(at - 1)}>Previous criterion</button>
+        <button className="btn btn-secondary" type="button" disabled={at === criteria.length - 1} onClick={() => setAt(at + 1)}>Next criterion</button>
+      </div>
+    </>
   );
 }

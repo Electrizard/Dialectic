@@ -1,108 +1,121 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { PageSpinner } from '@/components/RequireAuth';
+import { useAuthDialog } from '@/components/auth/AuthDialogProvider';
+import { PasswordField } from '@/components/ds/Field';
+import { Brand, TopBar } from '@/components/ds/TopBar';
+import { usePageClass } from '@/components/ds/page';
+import { FIELD, useSingularity, type Horizon } from '@/components/ds/singularity';
+import { useAccount } from '@/components/ds/account';
 import { useAuth } from '@/hooks/useAuth';
-import { useToast } from '@/hooks/use-toast';
-import { authRedirectError, MIN_PASSWORD_LENGTH, newPasswordProblem } from '@/lib/authRedirect';
+import { toast } from '@/hooks/use-toast';
+import { authRedirectError, MIN_PASSWORD_LENGTH } from '@/lib/authRedirect';
+import '@/styles/pages/reset.css';
 
 /**
- * Landing page of the password-reset email. Supabase signs the user in from
- * the link (a recovery session), then they choose a new password here.
- * A signed-in user can also use it to change their password.
+ * Password reset A, A Narrow Column. The landing page of the reset email: Supabase signs the user
+ * in from the link (a recovery session) and they choose a new password here. Signed in from the
+ * account menu, the same page changes the password, under the usual top bar.
  */
 export default function ResetPassword() {
+  usePageClass('reset');
   const { user, loading, updatePassword } = useAuth();
-  const navigate = useNavigate();
-  const { toast } = useToast();
-  // Read once: the auth client may clear the URL fragment after reading it.
+  const { profile } = useAccount();
+  const openAuth = useAuthDialog();
+  // Read once: the auth client may clear the URL after reading it.
   const [linkError] = useState(() => authRedirectError(window.location.hash, window.location.search));
-  const [password, setPassword] = useState('');
-  const [confirmation, setConfirmation] = useState('');
-  const [problem, setProblem] = useState<string | null>(null);
+  const [fromLink] = useState(() => /type=recovery|access_token|[?&]code=/.test(window.location.hash + window.location.search));
+  const [pw1, setPw1] = useState('');
+  const [pw2, setPw2] = useState('');
+  const [errors, setErrors] = useState<{ pw1?: string; pw2?: string; form?: string }>({});
   const [saving, setSaving] = useState(false);
+  const [done, setDone] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // A still, distant singularity above the column; a changed password brightens the ring.
+  const mark = useRef<HTMLDivElement>(null);
+  const place = useCallback((h: Horizon | null, lit: boolean, immediate = true) => {
+    const el = mark.current;
+    if (!h || !el) return;
+    const r = el.getBoundingClientRect();
+    h.setStyle({ spread: 0.2, glow: lit ? 0.85 : 0.55 });
+    h.set({ x: r.left + r.width / 2, y: r.top + r.height / 2, radius: r.width / 2, fade: 1 }, immediate);
+  }, []);
+  const { canvasRef, horizon } = useSingularity({ ...FIELD, glow: 0.55, dust: 0.16, speed: 0.25 });
+  useEffect(() => {
+    const again = () => place(horizon.current, done);
+    requestAnimationFrame(() => place(horizon.current, done, false));
+    window.addEventListener('resize', again);
+    window.addEventListener('scroll', again, { passive: true });
+    document.fonts?.ready.then(again);
+    return () => { window.removeEventListener('resize', again); window.removeEventListener('scroll', again); };
+  }, [horizon, place, done, loading, user]);
+
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const issue = newPasswordProblem(password, confirmation);
-    setProblem(issue);
-    if (issue) return;
-
+    const next = {
+      pw1: pw1.length < MIN_PASSWORD_LENGTH ? `Use at least ${MIN_PASSWORD_LENGTH} characters.` : undefined,
+      pw2: pw1.length >= MIN_PASSWORD_LENGTH && pw1 !== pw2 ? 'The two passwords don’t match.' : undefined,
+    };
+    setErrors(next);
+    if (next.pw1 || next.pw2) return;
     setSaving(true);
-    const { error } = await updatePassword(password);
+    const { error } = await updatePassword(pw1);
     setSaving(false);
-    if (error) {
-      setProblem(error.message);
-      return;
-    }
-    toast({ title: 'Password updated', description: 'You are signed in with your new password.' });
-    navigate('/dashboard', { replace: true });
+    if (error) { setErrors({ form: error.message }); return; }
+    if (!fromLink) toast({ title: 'Password changed' });
+    setDone(true);
   };
 
   if (loading) return <PageSpinner />;
 
+  const changing = !!user && !fromLink;
+  const top = changing ? <TopBar /> : <header className="top out"><Brand to={user ? '/dashboard' : '/'} /><span /><span /></header>;
+
+  let body;
+  if (done) {
+    body = (<>
+      <h1>Password changed</h1>
+      <p className="lead">Use it the next time you sign in.</p>
+      <div className="acts"><Link className="btn btn-primary" to="/dashboard">Go to the arena</Link></div>
+    </>);
+  } else if (!user) {
+    body = (<>
+      <h1>This link no longer works</h1>
+      <p className="lead">{linkError ?? 'Reset links work once, and only the newest one counts.'} Ask for another and open the latest email.</p>
+      <div className="acts">
+        <button className="btn btn-primary" type="button" onClick={() => openAuth('forgot')}>Send a new link</button>
+        <button className="btn btn-quiet" type="button" onClick={() => openAuth('signin')}>Sign in</button>
+      </div>
+    </>);
+  } else {
+    body = (<>
+      <h1>{changing ? 'Change your password' : 'Choose a new password'}</h1>
+      <p className="lead">
+        {changing
+          ? <>You’re signed in as <b>{profile?.username ?? user.email}</b>. Other devices stay signed in.</>
+          : <>For <b>{user.email}</b>. You’ll be signed in when it’s saved.</>}
+      </p>
+      <form id="form" noValidate onSubmit={submit}>
+        {errors.form && <p className="form-err" role="alert">{errors.form}</p>}
+        <PasswordField id="pw1" label="New password" autoComplete="new-password" value={pw1} onChange={setPw1} error={errors.pw1}
+          hint={`At least ${MIN_PASSWORD_LENGTH} characters.`} readOnly={saving} autoFocus />
+        <PasswordField id="pw2" label="Confirm new password" autoComplete="new-password" value={pw2} onChange={setPw2} error={errors.pw2} readOnly={saving} />
+        <button className="btn btn-primary" type="submit" aria-busy={saving} disabled={saving}>
+          {saving ? 'Saving' : changing ? 'Change password' : 'Save new password'}
+        </button>
+      </form>
+      {changing && <p className="back"><Link className="linkish" to="/dashboard">Back to the arena</Link></p>}
+    </>);
+  }
+
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>Choose a new password</CardTitle>
-          {user?.email && <CardDescription>For {user.email}</CardDescription>}
-        </CardHeader>
-        <CardContent>
-          {!user ? (
-            <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                {linkError ?? 'This reset link is not valid or has expired. Request a new one.'}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                On the home page, choose <span className="font-medium text-foreground">Sign In</span>, then{' '}
-                <span className="font-medium text-foreground">Forgot password?</span>
-              </p>
-              <Button asChild className="w-full">
-                <Link to="/">Go to the home page</Link>
-              </Button>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-              <div className="space-y-2">
-                <Label htmlFor="new-password">New password</Label>
-                <Input
-                  id="new-password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
-                  required
-                  autoFocus
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="confirm-password">Confirm new password</Label>
-                <Input
-                  id="confirm-password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={confirmation}
-                  onChange={(e) => setConfirmation(e.target.value)}
-                  required
-                />
-              </div>
-              {problem && (
-                <p role="alert" className="text-sm text-destructive">
-                  {problem}
-                </p>
-              )}
-              <Button type="submit" className="w-full" disabled={saving}>
-                {saving ? 'Saving...' : 'Save new password'}
-              </Button>
-            </form>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+    <>
+      <canvas className="backdrop" ref={canvasRef} aria-hidden="true" />
+      {top}
+      <main className="col">
+        <div className="mark" ref={mark} aria-hidden="true" />
+        <div id="body" aria-live="polite">{body}</div>
+      </main>
+    </>
   );
 }

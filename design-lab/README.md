@@ -6,6 +6,21 @@ Samples A and B, and three dashboards (D–F) built from Dashboard B. Round thre
 (refined consolidation), Homepage G (experimental refinement) and Dashboard G (refined Dashboard D). They are prototypes with mock interactions, kept apart from the
 app. Nothing here imports from `src/`, talks to Supabase or is part of the production build.
 
+## Now the reference for the app
+
+The selected prototypes (Homepage K, Dashboard H, Match found C, Debate room F, Result C,
+Judgment A, and round eight's Sign in A, Password reset A, Invite A, Leaderboard A, History A,
+Not found A, Error A, with Components A as the reference sheet) were built into the app on the
+`ui-integration` branch (December 2026). The gallery stays as it is, as the reference: change the
+app, not these pages. Where things went in the app:
+
+- Tokens, chrome and shared components: `src/styles/tokens.css`, `src/styles/app.css`, `src/components/ds/`.
+- Each screen's stylesheet: `src/styles/source/<name>.css` (copied from the prototype's `style.css`),
+  scoped to `html.<name>-page` by `npm run styles:scope` into `src/styles/pages/`.
+- Visual engines (singularity, homepage choreography, beam and the rest): `src/visual/`, mounted by
+  the React pages.
+- Deviations from the prototypes are listed in `roadmap.md` under "UI integration".
+
 ## Run it
 
 From the repository root:

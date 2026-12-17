@@ -10,6 +10,9 @@ export default {
 		"./src/**/*.{ts,tsx}",
 	],
 	prefix: "",
+	// The design system (src/styles) uses these as its own class names (the room's outline, the
+	// result's ring, a running clock); Tailwind's utilities of the same name would draw on them.
+	blocklist: ["outline", "ring", "running"],
 	theme: {
 		container: {
 			center: true,
@@ -42,7 +45,7 @@ export default {
 					foreground: 'hsl(var(--muted-foreground))'
 				},
 				accent: {
-					DEFAULT: 'hsl(var(--accent))',
+					DEFAULT: 'hsl(var(--ui-accent))',
 					foreground: 'hsl(var(--accent-foreground))'
 				},
 				popover: {
@@ -74,9 +77,9 @@ export default {
 				'card': 'var(--shadow-card)'
 			},
 			borderRadius: {
-				lg: 'var(--radius)',
-				md: 'calc(var(--radius) - 2px)',
-				sm: 'calc(var(--radius) - 4px)'
+				lg: 'var(--ui-radius)',
+				md: 'calc(var(--ui-radius) - 2px)',
+				sm: 'calc(var(--ui-radius) - 4px)'
 			},
 			keyframes: {
 				'accordion-down': {

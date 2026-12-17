@@ -1,0 +1,33 @@
+/* Sign in A: the sign-in dialog, over whatever page opened it (design-lab/auth-a/style.css).
+   Sign in and Create account are one dialog with a switch; Forgot password and the two "check your
+   email" panes replace the switch with a way back. Errors are ivory words on an ivory rule. */
+dialog.auth { position: fixed; inset: 0; margin: auto; z-index: 50; height: fit-content; width: min(27rem, calc(100vw - 2rem)); padding: var(--s-5) var(--s-6) var(--s-6); max-height: calc(100vh - 2rem); overflow: auto; }
+
+.a-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 2.5rem; margin-bottom: var(--s-5); }
+.a-top .seg[hidden] + .close { margin-left: auto; }
+.a-top .seg button { padding: 0.45rem 0.9rem; }
+.a-top .close { margin-right: calc(-1 * var(--s-2)); }
+.auth h2 { font-family: var(--serif); font-weight: 500; font-size: var(--t-2xl); line-height: 1.05; }
+.a-lead { margin-top: var(--s-3); color: var(--ivory-2); }
+.a-lead b { color: var(--ivory); font-weight: 500; overflow-wrap: anywhere; }
+.a-note { margin-top: var(--s-3); font-size: var(--t-sm); color: var(--ash); }
+.a-form { display: grid; gap: var(--s-4); margin-top: var(--s-5); }
+.lbl-row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); }
+.lbl-row > span { font-size: var(--t-sm); color: var(--ash); }
+.lbl-row .linkish { font-size: var(--t-sm); }
+.submit { width: 100%; margin-top: var(--s-2); }
+.a-foot { margin-top: var(--s-5); font-size: var(--t-sm); color: var(--ash); }
+.a-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-6); }
+.form-err .linkish { font-size: inherit; }
+
+.a-top .seg button { white-space: nowrap; }
+dialog.auth::backdrop { background: rgba(0, 0, 0, 0.7); }
+@media (max-width: 760px) {
+  dialog.auth { padding: var(--s-4) var(--s-5) var(--s-5); }
+  .a-top .seg button { padding: 0.4rem 0.6rem; font-size: var(--t-xs); }
+}
+/* The password field's label sits in a row with its link (a <label> in the app, a <span> in the lab). */
+.lbl-row > label { font-size: var(--t-sm); color: var(--ash); }
+/* The dialog also opens over the homepage, whose buttons are smaller: keep the app's controls. */
+dialog.auth .btn { min-height: 2.75rem; font-size: var(--t-base); }
+dialog.auth .btn-quiet { min-height: 2.5rem; }

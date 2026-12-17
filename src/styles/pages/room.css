@@ -1,0 +1,196 @@
+/* Scoped to html.room-page from src/styles/source/room.css by scripts/scope-css.mjs. Edit the source, then re-run. */
+
+html.room-page {
+  --head-h: 13rem; --dock-h: 14rem;
+  --outline-w: 12.5rem; --notes-w: 21.5rem; --col: 42rem;
+  --left: var(--gutter); --right: var(--gutter);
+}
+@media (min-width: 1180px) {
+  html.room-page { --left: calc(var(--outline-w) + 2 * var(--gutter)); }
+  :where(html.room-page) .room.notes-open { --right: calc(var(--notes-w) + 2 * var(--gutter)); }
+}
+html.room-page body { padding-bottom: calc(var(--dock-h) + var(--s-5)); }
+
+/* ---------- Head, as Room A ---------- */
+:where(html.room-page) .head {
+  position: sticky; top: 0; z-index: 10;
+  background: linear-gradient(to bottom, var(--bg) calc(100% - var(--s-6)), rgba(1, 2, 10, 0));
+  padding-bottom: var(--s-6);
+}
+:where(html.room-page) .rtop {
+  display: grid; grid-template-columns: 1fr minmax(0, 2.4fr) 1fr; align-items: center; gap: var(--s-5);
+  min-height: var(--top-h); padding: 0 var(--gutter);
+}
+:where(html.room-page) .r-prop { text-align: center; font-family: var(--serif); font-weight: 500; font-size: clamp(1.25rem, 1.9vw, 1.6rem); line-height: 1.15; text-wrap: balance; }
+:where(html.room-page) .r-acts { justify-self: end; display: flex; align-items: center; gap: var(--s-2); }
+:where(html.room-page) .notes-toggle[aria-expanded="true"] { color: var(--ivory); box-shadow: inset 0 -1.5px 0 var(--ivory); border-radius: 0; }
+:where(html.room-page) .notes-toggle .num { color: var(--ivory); }
+:where(html.room-page) .clocks {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--s-5);
+  width: min(100%, 62rem); margin: 0 auto; padding: 0 var(--gutter);
+}
+:where(html.room-page) .clocks .ticks { width: min(100%, 18rem); }
+:where(html.room-page) .mini-void {
+  width: 128px; height: 128px;
+  -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent);
+  mask-image: radial-gradient(closest-side, #000 62%, transparent);
+}
+
+/* ---------- The column ---------- */
+:where(html.room-page) .page { margin: 0 var(--right) 0 var(--left); padding-top: var(--s-5); transition: margin 420ms var(--ease); }
+:where(html.room-page) .page > * { width: min(100%, var(--col)); margin-left: auto; margin-right: auto; }
+:where(html.room-page) .opening { padding: var(--s-6) 0; display: grid; gap: var(--s-3); }
+:where(html.room-page) .o-lead { font-family: var(--serif); font-weight: 500; font-size: var(--t-2xl); line-height: 1.05; }
+:where(html.room-page) .o-note { color: var(--ivory-2); max-width: 34em; }
+
+:where(html.room-page) .args { display: grid; gap: var(--s-6); }
+:where(html.room-page) .arg { display: grid; gap: var(--s-2); scroll-margin-top: calc(var(--head-h) + 1rem); }
+:where(html.room-page) .arg .by { display: flex; gap: var(--s-3); align-items: baseline; font-size: var(--t-sm); color: var(--ash); }
+:where(html.room-page) .arg .by b { font-weight: 500; color: var(--ivory-2); }
+:where(html.room-page) .arg.against .by b { color: var(--accent); }
+:where(html.room-page) .arg .body { font-family: var(--serif); font-weight: 500; font-size: var(--t-lg); line-height: 1.46; overflow-wrap: anywhere; white-space: pre-wrap; }
+:where(html.room-page) .arg.against { margin-left: clamp(1rem, 4vw, 3rem); padding-left: var(--s-5); box-shadow: inset 1px 0 0 var(--accent); }
+:where(html.room-page) .arg.against .body::selection { background: var(--accent); color: #000; }
+:where(html.room-page) .arg.writing .body { display: flex; align-items: center; gap: var(--s-3); font-family: var(--sans); font-size: var(--t-sm); color: var(--ivory-2); }
+:where(html.room-page) .arg.fresh { animation: arrive 420ms var(--ease); }
+@keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
+:where(html.room-page) .pin-btn { margin-left: auto; font-size: var(--t-xs); color: var(--ash); opacity: 0; transition: opacity 160ms, color 160ms; }
+:where(html.room-page) .arg:hover .pin-btn, :where(html.room-page) .pin-btn:focus-visible { opacity: 1; }
+:where(html.room-page) .pin-btn:hover { color: var(--ivory); }
+
+:where(html.room-page) .pin-pop {
+  position: fixed; z-index: 45; padding: 0.4rem 0.7rem; font-size: var(--t-xs); font-weight: 500;
+  background: var(--ivory); color: #000; border-radius: var(--radius); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6);
+}
+
+/* ---------- The outline, left ---------- */
+:where(html.room-page) .outline {
+  position: fixed; z-index: 5; left: var(--gutter); top: calc(var(--head-h) + var(--s-2)); bottom: calc(var(--s-5) + var(--lab-h, 0px));
+  width: var(--outline-w); display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: var(--s-4);
+}
+:where(html.room-page) .outline ol { overflow-y: auto; scrollbar-width: none; display: grid; align-content: start; gap: 1px; }
+:where(html.room-page) .outline li a, :where(html.room-page) .outline li.next { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: var(--s-2); align-items: baseline; padding: 0.3rem 0.4rem 0.3rem 0.55rem; border-radius: 2px; font-size: var(--t-xs); line-height: 1.35; color: var(--ash); }
+:where(html.room-page) .outline li.against a, :where(html.room-page) .outline li.against.next { box-shadow: inset 1px 0 0 rgba(147, 164, 240, 0.45); }
+:where(html.room-page) .outline li a:hover { color: var(--ivory); background: rgba(236, 230, 216, 0.05); }
+:where(html.room-page) .outline li.here a { color: var(--ivory); background: rgba(236, 230, 216, 0.06); }
+:where(html.room-page) .outline .o-n { color: var(--ash); }
+:where(html.room-page) .outline .o-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:where(html.room-page) .outline .o-s { font-size: 0.6875rem; }
+:where(html.room-page) .outline li.pinned .o-n { color: var(--ivory); }
+:where(html.room-page) .outline li.pinned .o-n::after { content: ""; display: inline-block; width: 4px; height: 4px; margin-left: 4px; vertical-align: 2px; background: var(--ivory); }
+:where(html.room-page) .outline li.next { color: var(--ivory-2); }
+:where(html.room-page) .outline li.next.mine .o-t { color: var(--ivory); }
+:where(html.room-page) .pace { font-size: var(--t-xs); line-height: 1.5; color: var(--ash); padding-left: 0.55rem; }
+:where(html.room-page) .pace:empty { display: none; }
+:where(html.room-page) .pace .num { color: var(--ivory-2); }
+
+/* ---------- Notes, right ---------- */
+:where(html.room-page) .notes {
+  position: fixed; z-index: 20; right: var(--gutter); top: calc(var(--head-h) + var(--s-2)); bottom: calc(var(--s-5) + var(--lab-h, 0px));
+  width: var(--notes-w); display: flex; flex-direction: column; gap: var(--s-4); overflow-y: auto; scrollbar-width: thin;
+  padding: var(--s-4) var(--s-5) var(--s-5); background: rgba(3, 5, 16, 0.7); border: 1px solid var(--line); border-radius: 4px;
+  transition: transform 420ms var(--ease), opacity 300ms var(--ease), visibility 0s 420ms;
+  transform: translateX(calc(100% + var(--gutter) + 2px)); opacity: 0; visibility: hidden;
+}
+:where(html.room-page) .notes-open .notes { transform: none; opacity: 1; visibility: visible; transition: transform 420ms var(--ease), opacity 300ms var(--ease), visibility 0s; }
+:where(html.room-page) .n-head { display: flex; justify-content: space-between; align-items: center; margin: -0.25rem -0.5rem 0 0; }
+:where(html.room-page) .n-head h2 { font-size: var(--t-base); font-weight: 500; }
+:where(html.room-page) .n-head .btn { min-height: 2rem; padding: 0 var(--s-3); font-size: var(--t-sm); }
+:where(html.room-page) .n-private { font-size: var(--t-xs); color: var(--ash); margin-top: calc(-1 * var(--s-3)); }
+:where(html.room-page) .n-sec { display: grid; gap: var(--s-2); }
+:where(html.room-page) .n-sec h3 { font-size: var(--t-sm); font-weight: 500; color: var(--ivory-2); }
+:where(html.room-page) .n-empty { font-size: var(--t-xs); color: var(--ash); }
+
+:where(html.room-page) .pins { display: grid; gap: var(--s-2); }
+:where(html.room-page) .pin { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-1) var(--s-3); padding: var(--s-2) 0 var(--s-2); border-top: 1px solid var(--line); border-radius: 2px; }
+:where(html.room-page) .pin input {
+  appearance: none; width: 15px; height: 15px; margin: 3px 0 0; border: 1px solid var(--line-strong); border-radius: 2px; background: transparent; cursor: pointer; display: grid; place-content: center;
+}
+:where(html.room-page) .pin input:checked { background: var(--ivory-2); border-color: var(--ivory-2); }
+:where(html.room-page) .pin input:checked::after { content: ""; width: 7px; height: 4px; border: solid #000; border-width: 0 0 1.5px 1.5px; transform: rotate(-45deg) translate(1px, -1px); }
+:where(html.room-page) .pin input:focus-visible { outline: 1.5px solid var(--ivory); outline-offset: 2px; }
+:where(html.room-page) .pin label { display: grid; gap: 2px; font-size: var(--t-sm); line-height: 1.4; color: var(--ivory); cursor: pointer; }
+:where(html.room-page) .pin q { quotes: "“" "”"; }
+:where(html.room-page) .pin label span { font-size: var(--t-xs); color: var(--ivory); }
+:where(html.room-page) .pin.done label { color: var(--ash); }
+:where(html.room-page) .pin.done q { text-decoration: line-through; text-decoration-color: rgba(142, 139, 131, 0.6); }
+:where(html.room-page) .pin.done label span { color: var(--ash); }
+:where(html.room-page) .pin-acts { grid-column: 2; display: flex; gap: var(--s-4); }
+:where(html.room-page) .pin-acts button { font-size: var(--t-xs); color: var(--ivory-2); }
+:where(html.room-page) .pin-acts button:hover { color: var(--ivory); }
+:where(html.room-page) .pin-acts [data-act="drop"] { color: var(--ash); }
+:where(html.room-page) .pin.done .pin-acts [data-act="use"] { display: none; }
+
+:where(html.room-page) .scratch-sec { flex: 1; grid-template-rows: auto minmax(8rem, 1fr); }
+:where(html.room-page) #scratch {
+  width: 100%; height: 100%; min-height: 8rem; resize: none; padding: var(--s-3); border-radius: var(--radius);
+  background: rgba(0, 0, 0, 0.45); border: 1px solid var(--line); font-family: var(--sans); font-size: var(--t-sm); line-height: 1.55; color: var(--ivory);
+  transition: opacity 300ms var(--ease);
+}
+:where(html.room-page) #scratch:focus { outline: none; border-color: var(--ivory); }
+:where(html.room-page) #scratch::placeholder { color: var(--ash); }
+:where(html.room-page) .n-keys { font-size: var(--t-xs); color: var(--ash); }
+:where(html.room-page) .n-keys kbd { font-family: var(--mono); font-size: 0.92em; padding: 0 4px; border: 1px solid var(--line-strong); border-radius: 2px; }
+/* Under twenty seconds, the scratchpad steps back; what you still have to answer doesn't. */
+:where(html.room-page) .low #scratch { opacity: 0.4; }
+:where(html.room-page) .n-scrim { display: none; }
+
+/* ---------- The dock, under the column ---------- */
+:where(html.room-page) .dock {
+  position: fixed; z-index: 10; left: var(--left); right: var(--right); bottom: 0;
+  background: linear-gradient(to top, var(--bg) calc(100% - var(--s-6)), rgba(1, 2, 10, 0));
+  padding: var(--s-6) 0 calc(var(--s-4) + var(--lab-h, 0px)); transition: right 420ms var(--ease);
+}
+:where(html.room-page) .dock-in { width: min(100%, var(--col)); margin: 0 auto; display: grid; gap: var(--s-3); }
+:where(html.room-page) .status { font-size: var(--t-sm); color: var(--ivory-2); }
+:where(html.room-page) .status.live { color: var(--ivory); font-weight: 500; }
+:where(html.room-page) .end-ask {
+  display: grid; gap: var(--s-3); padding: var(--s-4); background: var(--panel-bg);
+  border: 1px solid var(--line); box-shadow: inset 2px 0 0 var(--ivory); border-radius: 4px;
+}
+:where(html.room-page) .end-ask p { font-size: var(--t-sm); color: var(--ivory-2); }
+:where(html.room-page) .end-ask b { color: var(--ivory); font-weight: 500; }
+:where(html.room-page) .end-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+:where(html.room-page) .composer { display: grid; gap: var(--s-2); }
+:where(html.room-page) .composer textarea {
+  width: 100%; min-height: 6.5rem; max-height: 40vh; resize: vertical; padding: var(--s-3) var(--s-4);
+  border-radius: var(--radius); background: rgba(3, 5, 16, 0.92); border: 1px solid var(--line-strong);
+  font-family: var(--serif); font-weight: 500; font-size: var(--t-lg); line-height: 1.4;
+}
+:where(html.room-page) .composer textarea:focus { outline: none; border-color: var(--ivory); }
+:where(html.room-page) .composer textarea::placeholder { color: var(--ash); }
+:where(html.room-page) .low .composer textarea { border-color: var(--ivory); }
+:where(html.room-page) .c-foot { display: flex; align-items: center; gap: var(--s-4); }
+:where(html.room-page) .hint { margin-right: auto; font-size: var(--t-xs); color: var(--ash); }
+:where(html.room-page) .count { font-size: var(--t-xs); color: var(--ash); font-variant-numeric: tabular-nums; }
+:where(html.room-page) .count.near { color: var(--ivory-2); }
+:where(html.room-page) .count.full { color: var(--ivory); }
+:where(html.room-page) .over { display: flex; }
+
+/* Narrower screens: no outline; notes slide over from the right. */
+@media (max-width: 1179px) {
+  :where(html.room-page) .outline { display: none; }
+  :where(html.room-page) .notes { top: 0; right: 0; bottom: 0; width: min(24rem, 92vw); border-radius: 0; border-width: 0 0 0 1px; background: #03050c; padding-bottom: calc(var(--s-5) + var(--lab-h, 0px)); }
+  :where(html.room-page) .n-scrim { display: block; position: fixed; inset: 0; z-index: 19; background: rgba(0, 0, 0, 0.5); opacity: 0; pointer-events: none; transition: opacity 300ms var(--ease); }
+  :where(html.room-page) .notes-open .n-scrim { opacity: 1; pointer-events: auto; }
+}
+@media (max-width: 760px) {
+  :where(html.room-page) .rtop { grid-template-columns: 1fr auto; row-gap: 0; padding-top: var(--s-2); }
+  :where(html.room-page) .rtop .btn { min-height: 2.25rem; padding: 0 var(--s-3); font-size: var(--t-sm); }
+  :where(html.room-page) .r-prop { grid-column: 1 / -1; grid-row: 2; font-size: 1.15rem; padding-bottom: var(--s-2); }
+  :where(html.room-page) .clocks { grid-template-columns: 1fr 1fr; }
+  :where(html.room-page) .mini-void { display: none; }
+  :where(html.room-page) .clocks .time { font-size: 1.75rem; }
+  :where(html.room-page) .hint, :where(html.room-page) .n-keys { display: none; }
+  :where(html.room-page) .count { margin-right: auto; }
+  :where(html.room-page) .dock { padding-left: var(--gutter); padding-right: var(--gutter); left: 0; right: 0; }
+  :where(html.room-page) .page { margin: 0; padding-left: var(--gutter); padding-right: var(--gutter); }
+  :where(html.room-page) .pin-btn { opacity: 1; }
+}
+
+/* ---------- App additions ---------- */
+/* Before the first clock starts (the grace period after the match), and when the connection drops. */
+:where(html.room-page) .status.wait { color: var(--ivory); }
+:where(html.room-page) .status.warn { color: var(--ivory); padding-left: var(--s-3); box-shadow: inset 2px 0 0 var(--ivory); }
+:where(html.room-page) .composer .btn-primary[aria-busy="true"] { opacity: 0.7; }
+:where(html.room-page) .room .brand { justify-self: start; }

@@ -1,0 +1,86 @@
+/* Scoped to html.result-page from src/styles/source/result.css by scripts/scope-css.mjs. Edit the source, then re-run. */
+/* Result C: Read, Then Weighed.
+   Result A's wait: the ring holds the words "The judge is reading the debate" while its dust is
+   drawn in. When the verdict arrives the words go first, then the ring shrinks and rises into
+   place as the fulcrum of Result B's balance. The beam is drawn out of it, a dot drops into a pan
+   for every level the judge awarded, criterion by criterion, and only when the beam comes to rest
+   is the verdict read and the rating ticks over. About three seconds; a click skips it.
+   Ported from design-lab/result-c/style.css; app additions at the end. */
+
+:where(html.result-page) .res {
+  min-height: calc(100vh - var(--top-h)); display: grid; justify-items: center; align-content: center;
+  gap: var(--s-5); padding: var(--s-4) var(--gutter) calc(var(--s-7) + var(--lab-h, 0px)); text-align: center;
+}
+:where(html.result-page) .res-head, :where(html.result-page) .after { text-shadow: 0 0 16px var(--bg), 0 0 6px var(--bg), 0 0 2px var(--bg); }
+:where(html.result-page) .res-head { display: grid; gap: var(--s-2); max-width: 36rem; }
+:where(html.result-page) .mode { font-size: var(--t-sm); color: var(--ash); }
+:where(html.result-page) .r-prop { font-family: var(--serif); font-weight: 500; font-size: clamp(1.3rem, 2vw, 1.7rem); line-height: 1.15; color: var(--ivory-2); text-wrap: balance; }
+
+/* The ring and the balance share one place. */
+:where(html.result-page) .stage { display: grid; place-items: center; width: min(100%, 60rem); }
+:where(html.result-page) .stage > * { grid-area: 1 / 1; }
+:where(html.result-page) .ring {
+  --d: clamp(14rem, 34vmin, 19rem); width: var(--d); height: var(--d); border-radius: 50%;
+  display: grid; place-content: center; padding: var(--s-5); transition: opacity 320ms var(--ease);
+}
+:where(html.result-page) .ring-sub { max-width: 9em; font-family: var(--serif); font-weight: 500; font-size: var(--t-lg); line-height: 1.25; color: var(--ivory); text-wrap: balance; }
+:where(html.result-page) .res:not(.judging) .ring, :where(html.result-page) .resolving .ring { opacity: 0; pointer-events: none; }
+
+:where(html.result-page) .scale { position: relative; width: 100%; }
+:where(html.result-page) .scale svg { width: 100%; height: auto; overflow: visible; }
+:where(html.result-page) .fulcrum { position: absolute; left: 50%; top: calc(70 / 230 * 100%); width: 7.5%; aspect-ratio: 1; transform: translate(-50%, -50%); }
+:where(html.result-page) .beam { stroke: var(--ivory); stroke-width: 1.25; }
+:where(html.result-page) .string { stroke: var(--line-strong); stroke-width: 1; }
+:where(html.result-page) .pan { stroke: var(--ivory-2); stroke-width: 1.25; }
+:where(html.result-page) .pan-dot { fill: var(--ivory); }
+:where(html.result-page) .pan-dot.n { fill: var(--accent); }
+:where(html.result-page) .pan-name { fill: var(--ivory-2); font: 400 14px var(--sans); }
+:where(html.result-page) .pan-name.n { fill: var(--accent); }
+:where(html.result-page) .scale.void svg { opacity: 0.38; }
+:where(html.result-page) .resolving:not(.settled) .stage { cursor: pointer; }
+
+/* Below: the wait, then the verdict */
+:where(html.result-page) .after { display: grid; justify-items: center; gap: var(--s-4); max-width: 38rem; min-height: 15.5rem; align-content: start; }
+:where(html.result-page) .wait { display: inline-flex; align-items: center; gap: var(--s-3); font-size: var(--t-sm); color: var(--ivory-2); transition: opacity 280ms var(--ease); }
+:where(html.result-page) .wait:empty, :where(html.result-page) .res:not(.judging) .wait { display: none; }
+:where(html.result-page) .verdict { font-family: var(--serif); font-weight: 500; font-size: clamp(2rem, 3.6vw, 3rem); line-height: 1.04; letter-spacing: -0.01em; text-wrap: balance; }
+:where(html.result-page) .verdict:empty { display: none; }
+:where(html.result-page) .rating { display: flex; align-items: baseline; gap: var(--s-3); }
+:where(html.result-page) .rating .elo { font-size: var(--t-2xl); }
+:where(html.result-page) .rating .delta { font-family: var(--mono); font-size: var(--t-md); color: var(--ivory-2); }
+:where(html.result-page) .rating .delta.up { color: var(--ivory); }
+:where(html.result-page) .rating .delta.unrated { font-family: var(--sans); font-size: var(--t-sm); color: var(--ash); }
+:where(html.result-page) .judge-line { margin: 0; max-width: 30em; font-family: var(--serif); font-weight: 500; font-size: var(--t-lg); line-height: 1.4; text-wrap: pretty; }
+:where(html.result-page) .judge-line:empty { display: none; }
+:where(html.result-page) .acts { text-shadow: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); margin-top: var(--s-2); }
+
+/* The verdict waits for the beam to rest. */
+:where(html.result-page) .resolving .verdict, :where(html.result-page) .resolving .rating, :where(html.result-page) .resolving .judge-line, :where(html.result-page) .resolving .acts { opacity: 0; transform: translateY(6px); }
+:where(html.result-page) .settled .verdict, :where(html.result-page) .settled .rating, :where(html.result-page) .settled .judge-line, :where(html.result-page) .settled .acts { opacity: 1; transform: none; transition: opacity 700ms var(--ease), transform 700ms var(--ease); }
+:where(html.result-page) .settled .rating { transition-delay: 140ms; }
+:where(html.result-page) .settled .judge-line { transition-delay: 280ms; }
+:where(html.result-page) .settled .acts { transition-delay: 420ms; }
+
+@media (max-width: 760px) {
+  :where(html.result-page) .fulcrum { width: 10%; }
+  :where(html.result-page) .pan-name { font-size: 26px; }
+}
+
+/* App additions: what the wait says when judging is slow or the judge can't be reached. */
+:where(html.result-page) .wait-note { max-width: 30em; font-size: var(--t-sm); line-height: 1.5; color: var(--ash); text-wrap: pretty; }
+:where(html.result-page) .res:not(.judging) .wait-note { display: none; }
+:where(html.result-page) .wait-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
+:where(html.result-page) .res:not(.judging) .wait-acts { display: none; }
+
+/* The player's own notes, read back after the debate (never sent anywhere). */
+:where(html.result-page) .notes-dlg { width: min(34rem, calc(100vw - 2 * var(--gutter))); }
+:where(html.result-page) .notes-dlg .n-lead { font-size: var(--t-sm); color: var(--ash); }
+:where(html.result-page) .notes-dlg ul { display: grid; gap: var(--s-3); margin: 0; padding: 0; list-style: none; max-height: 40vh; overflow-y: auto; }
+:where(html.result-page) .notes-dlg li { display: grid; gap: 2px; }
+:where(html.result-page) .notes-dlg li .q { margin: 0; font-family: var(--serif); font-size: var(--t-md); line-height: 1.35; color: var(--ivory); }
+:where(html.result-page) .notes-dlg li.done .q { color: var(--ash); text-decoration: line-through; }
+:where(html.result-page) .notes-dlg li .t { font-size: var(--t-xs); color: var(--ash); }
+:where(html.result-page) .notes-dlg .scratch { margin: 0; max-height: 30vh; overflow-y: auto; white-space: pre-wrap; font-size: var(--t-sm); line-height: 1.55; color: var(--ivory-2); }
+:where(html.result-page) .notes-dlg h3 { margin: var(--s-5) 0 var(--s-3); font-size: var(--t-sm); font-weight: 600; color: var(--ivory-2); }
+:where(html.result-page) .notes-dlg .scratch { margin-top: 0; }
+:where(html.result-page) .notes-dlg .acts { justify-content: flex-end; }
