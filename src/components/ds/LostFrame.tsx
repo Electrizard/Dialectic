@@ -11,7 +11,6 @@ import '@/styles/pages/lost.css';
  */
 export function LostFrame({ top, broken = 0, children }: { top: ReactNode; broken?: number; children: ReactNode }) {
   usePageClass('lost');
-  const canvas = useRef<HTMLCanvasElement>(null);
   const mark = useRef<HTMLDivElement>(null);
   const brokenRef = useRef(broken);
   brokenRef.current = broken;
@@ -25,7 +24,7 @@ export function LostFrame({ top, broken = 0, children }: { top: ReactNode; broke
     h.set({ x: r.left + r.width / 2, y: r.top + r.height / 2, radius: (r.width / 2) * (1 - b * 0.18), disperse: b * 0.38, fade: 1 }, immediate);
   }, []);
 
-  const horizon = useSingularity(canvas, { ...FIELD, glow: 0.62, dust: 0.3, speed: motionAllowed() ? 0.35 : 0 }, (h) => place(h));
+  const { canvasRef, horizon } = useSingularity({ ...FIELD, glow: 0.62, dust: 0.3, speed: motionAllowed() ? 0.35 : 0 }, (h) => place(h));
 
   useEffect(() => {
     const onResize = () => place(horizon.current);
@@ -37,7 +36,7 @@ export function LostFrame({ top, broken = 0, children }: { top: ReactNode; broke
 
   return (
     <>
-      <canvas className="backdrop" ref={canvas} aria-hidden="true" />
+      <canvas className="backdrop" ref={canvasRef} aria-hidden="true" />
       {top}
       <main className="lost">
         <div className="mark" ref={mark} aria-hidden="true" />

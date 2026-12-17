@@ -1,0 +1,18 @@
+/* Scoped to html.reset-page from src/styles/source/reset.css by scripts/scope-css.mjs. Edit the source, then re-run. */
+/* Password reset A: A Narrow Column.
+   Reached from an email, so the page carries almost nothing: the brand, a small still singularity,
+   and one column with one job. The same page changes the password of someone signed in, with the
+   usual top bar. A changed password brightens the ring. */
+
+:where(html.reset-page) .top.out { grid-template-columns: 1fr auto 1fr; }
+:where(html.reset-page) .col { width: min(100% - 2 * var(--gutter), 25rem); margin: 0 auto; padding: var(--s-6) 0 calc(var(--s-9) + var(--lab-h, 0px)); display: grid; gap: var(--s-6); }
+:where(html.reset-page) .mark { width: 5.5rem; aspect-ratio: 1; border-radius: 50%; justify-self: center; margin-bottom: var(--s-2); }
+:where(html.reset-page) #body { display: grid; gap: var(--s-4); }
+:where(html.reset-page) #body h1 { font-family: var(--serif); font-weight: 500; font-size: var(--t-2xl); line-height: 1.05; }
+:where(html.reset-page) .lead { color: var(--ivory-2); }
+:where(html.reset-page) .lead b { color: var(--ivory); font-weight: 500; }
+:where(html.reset-page) #form { display: grid; gap: var(--s-4); margin-top: var(--s-2); }
+:where(html.reset-page) #form .btn-primary { width: 100%; margin-top: var(--s-2); }
+:where(html.reset-page) .acts { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+:where(html.reset-page) .back { font-size: var(--t-sm); }
+@media (max-width: 760px) { :where(html.reset-page) .top.out { grid-template-columns: 1fr auto; } :where(html.reset-page) .top.out > span { display: none; } }
