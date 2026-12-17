@@ -1,344 +1,469 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Cover, ReloadButton } from '@/components/ds/Cover';
+import { Dialog } from '@/components/ds/Dialog';
+import { TopBar } from '@/components/ds/TopBar';
+import { DAILY_LIMIT, useAccount } from '@/components/ds/account';
+import { usePageClass } from '@/components/ds/page';
+import { FIELD, useSingularity } from '@/components/ds/singularity';
+import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useDebateStatus } from '@/hooks/useDebateStatus';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Crown, Zap, Users, Trophy, Star, Link, History as HistoryIcon } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
-import CustomGameModal from '@/components/CustomGameModal';
-import { useToast } from '@/hooks/use-toast';
+import { useMatchmaking } from '@/hooks/useMatchmaking';
+import { toast } from '@/hooks/use-toast';
+import { errorMessage } from '@/lib/debate';
+import {
+  categoriesOf, featuredTopics, lastTen, ordinal, RANKED_SECONDS, recentResult, weekDelta, type Topic,
+} from '@/lib/dashboard';
+import type { HistoryEntry, LeaderboardRow } from '@/lib/history';
+import { fmtClock, fmtDelta } from '@/visual/util.js';
+import { motionAllowed } from '@/visual/motion.js';
+import { PrivateDebate } from './dashboard/PrivateDebate';
+import { TopicDrawer } from './dashboard/TopicDrawer';
+import '@/styles/pages/dash.css';
 
-interface UserProfile {
-  username: string;
-  elo_rating: number;
-  debates_today: number;
-  total_debates: number;
-  wins: number;
-  losses: number;
-  ties: number;
-  is_premium: boolean;
-}
+type PopSide = 'for' | 'against' | 'either';
+const SIDE: Record<PopSide, string> = { for: 'You argue for', against: 'You argue against', either: 'Either side' };
+const TO_SERVER: Record<PopSide, 'affirm' | 'negate' | 'any'> = { for: 'affirm', against: 'negate', either: 'any' };
+const FROM_PARAM: Record<string, PopSide> = { affirm: 'for', negate: 'against', any: 'either' };
 
+const GLOW = 0.72;
+const PERIOD = 240;   // seconds per revolution of the orbit
+const mobile = () => window.innerWidth <= 760;
+
+/**
+ * Dashboard H, the arena. Left: who you are (rating, week, rank, last ten, today's allowance).
+ * Centre: the void, a button for ranked matchmaking, with six propositions orbiting it and the
+ * drawer of all of them. Right: the private debate and recent results.
+ */
 export default function Dashboard() {
-  const { user, signOut, checkSubscription } = useAuth();
+  usePageClass('dash');
+  const { user } = useAuth();
+  const userId = user!.id; // RequireAuth guarantees a user.
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const { toast } = useToast();
-  useDebateStatus(); // Auto-redirect to active debates
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [showCustomGameModal, setShowCustomGameModal] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const { profile, profileLoading, profileFailed, limited, refreshProfile, startCheckout, confirmCheckout } = useAccount();
 
-  const fetchProfile = useCallback(async () => {
-    try {
-      // Today's count is computed by the server (it resets daily).
-      const { data, error } = await supabase.rpc('get_my_profile');
+  useDebateStatus();
+
+  // Back from Stripe Checkout: confirm the payment with its session id.
+  const sessionId = params.get('session_id');
+  useEffect(() => {
+    if (!sessionId) return;
+    setParams((p) => { p.delete('session_id'); return p; }, { replace: true });
+    confirmCheckout(sessionId);
+  }, [sessionId, setParams, confirmCheckout]);
+
+  const topicsQ = useQuery({
+    queryKey: ['debate-topics'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('debate_topics').select('id, category, proposition').order('sort_order');
       if (error) throw error;
-      setProfile(data);
-    } catch (error) {
-      console.error('Error fetching profile:', error);
-    } finally {
-      setLoading(false);
-    }
+      return data as Topic[];
+    },
+    staleTime: 10 * 60_000,
+  });
+  const historyQ = useQuery({
+    queryKey: ['my-history-recent', userId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_my_debate_history', { p_limit: 40, p_offset: 0 });
+      if (error) throw error;
+      return (data ?? []) as HistoryEntry[];
+    },
+  });
+  const boardQ = useQuery({
+    queryKey: ['leaderboard'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_leaderboard');
+      if (error) throw error;
+      return (data ?? []) as LeaderboardRow[];
+    },
+    staleTime: 60_000,
+  });
+
+  const topics = useMemo(() => topicsQ.data ?? [], [topicsQ.data]);
+  const orbitTopics = useMemo(() => featuredTopics(topics), [topics]);
+  const categories = useMemo(() => categoriesOf(topics), [topics]);
+
+  // Ranked: a chosen proposition and side, the side picker, the drawer, the upgrade dialog.
+  const [choice, setChoice] = useState<{ topic: Topic; side: PopSide } | null>(null);
+  const [pending, setPending] = useState<Topic | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const [drawer, setDrawer] = useState(false);
+  const [upOpen, setUpOpen] = useState(false);
+
+  // Old links: /queue?type=choose_topic&topic=…&side=… and /topic-selection land here.
+  useEffect(() => {
+    if (!topics.length) return;
+    const t = params.get('topic');
+    const browse = params.get('browse');
+    if (!t && !browse) return;
+    const topic = t && topics.find((x) => x.proposition === t);
+    if (topic) setChoice({ topic, side: FROM_PARAM[params.get('side') ?? ''] ?? 'either' });
+    if (browse) setDrawer(true);
+    setParams((p) => { p.delete('topic'); p.delete('side'); p.delete('browse'); return p; }, { replace: true });
+  }, [topics, params, setParams]);
+
+  const mm = useMatchmaking(userId, {
+    onFound: (id) => { refreshProfile(); navigate(`/debate/${id}`, { replace: true }); },
+    onError: (error) => {
+      const msg = errorMessage(error, '');
+      if (/daily debate limit/i.test(msg)) { refreshProfile(); setUpOpen(true); return; }
+      if (/already in a debate/i.test(msg)) { toast({ title: 'You’re already in a debate', description: 'Opening it now.' }); return; }
+      toast({ title: 'The search didn’t start', description: 'Check your connection and try again.' });
+    },
+  });
+  // Phones list the propositions below the void instead of around it.
+  const [narrow, setNarrow] = useState(mobile);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 760px)');
+    const on = () => setNarrow(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
   }, []);
+  const mode = mm.phase === 'idle' ? 'idle' : mm.phase === 'found' ? 'found' : 'searching';
+
+  // The search clock.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (mode !== 'searching') return;
+    const t = setInterval(() => setTick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [mode]);
+  const searchSeconds = mm.phase === 'searching' ? Math.max(0, Math.floor((Date.now() - mm.since) / 1000)) : 0;
+
+  const start = () => {
+    if (limited) { setUpOpen(true); return; }
+    if (mode !== 'idle') return;
+    mm.start(choice ? { type: 'choose_topic', topic: choice.topic.proposition, side: TO_SERVER[choice.side] } : { type: 'quick_play' });
+  };
+
+  // ---------- The orbit and the void (imperative, as in design-lab/dash-h/main.js) ----------
+  const coreRef = useRef<HTMLElement>(null);
+  const voidRef = useRef<HTMLDivElement>(null);
+  const satsRef = useRef<HTMLUListElement>(null);
+  const linesRef = useRef<SVGSVGElement>(null);
+  const footRef = useRef<HTMLDivElement>(null);
+  const ctaRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const live = useRef({ mode: 'idle', selected: -1, held: false });
+  const selected = choice ? orbitTopics.indexOf(choice.topic) : -1;
+  live.current.mode = mode;
+  live.current.selected = selected;
+  live.current.held = !!pending || drawer;
+  const api = useRef<{ layout: (immediate?: boolean) => void; place: () => void } | null>(null);
+
+  const { canvasRef, horizon } = useSingularity(FIELD);
+  const ready = !!profile && !!topicsQ.data;
 
   useEffect(() => {
-    fetchProfile();
-  }, [fetchProfile]);
+    const core = coreRef.current, voidEl = voidRef.current, satsEl = satsRef.current, lines = linesRef.current, foot = footRef.current;
+    if (!ready || !core || !voidEl || !satsEl || !lines || !foot) return;
+    const satItems = [...satsEl.querySelectorAll('li')] as HTMLLIElement[];
+    const pins = [...satsEl.querySelectorAll('.pin')] as HTMLElement[];
+    const n = satItems.length;
+    let phase = -Math.PI / 2 + Math.PI / 6;   // start with no label at the exact top or bottom
+    let orbit: null | { cx: number; cy: number; R: number; rx: number; ry: number; LW: number; LH: number[] } = null;
+    let geo: null | { R: number; x: number; y: number } = null;
 
-  const refreshSubscription = useCallback(async (checkoutSessionId?: string) => {
-    const result = await checkSubscription(checkoutSessionId);
-    await fetchProfile();
-    return result;
-  }, [checkSubscription, fetchProfile]);
-
-  // Back from Stripe Checkout: confirm this checkout with Stripe right away
-  // (the webhook may not have arrived yet) and show the new plan.
-  const checkoutSession = searchParams.get('session_id');
-  useEffect(() => {
-    if (!checkoutSession) return;
-    setSearchParams({}, { replace: true });
-    refreshSubscription(checkoutSession).then((result) =>
-      toast(result?.subscribed
-        ? { title: 'Welcome to Premium!', description: 'Unlimited debates are unlocked.' }
-        : { title: 'Payment received', description: 'Your plan will update in a moment. Use Refresh Status if it does not.' }),
-    );
-  }, [checkoutSession, setSearchParams, refreshSubscription, toast]);
-
-  const upgradeToPremium = async () => {
-    if (!user) return;
-
-    try {
-      const { data, error } = await supabase.functions.invoke('create-checkout');
-
-      if (error) {
-        // 409: already subscribed (e.g. paid in another tab). Show the plan.
-        if ((error as { context?: Response }).context?.status === 409) {
-          await refreshSubscription();
-          toast({ title: 'You already have Premium' });
-          return;
+    const draw = () => {
+      if (!orbit || !n) return;
+      const { cx, cy, R, rx, ry, LW, LH } = orbit;
+      let sel = '';
+      satItems.forEach((li, i) => {
+        const a = phase + i * (2 * Math.PI / n);
+        const c = Math.cos(a), s = Math.sin(a);
+        const x = cx + rx * c, y = cy + ry * s;
+        // The label sits outside the orbit: above it at the top, below at the bottom, level at the sides.
+        const ly = y + s * (LH[i] / 2 + 14);
+        const depth = (s + 1) / 2;
+        li.style.transform = `translate(${x - LW / 2}px, ${ly - LH[i] / 2}px) scale(${0.94 + 0.06 * depth})`;
+        li.style.opacity = String(0.66 + 0.34 * depth);
+        pins[i].style.transform = `translate(${x}px, ${y}px)`;
+        if (i === live.current.selected) {
+          const t = Math.atan2(y - cy, x - cx);
+          sel = `<line x1="${x}" y1="${y}" x2="${cx + Math.cos(t) * (R + 24)}" y2="${cy + Math.sin(t) * (R + 24)}"/>`;
         }
-        throw error;
-      }
-
-      if (data?.url) {
-        window.location.assign(data.url);
-      }
-    } catch (error) {
-      console.error('Checkout error:', error);
-      toast({
-        title: "Error",
-        description: "Failed to start checkout",
-        variant: "destructive",
       });
-    }
-  };
+      lines.innerHTML = `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>${sel}`;
+    };
 
-  const manageSubscription = async () => {
-    if (!user) return;
+    const place = (immediate = false) => {
+      const h = horizon.current;
+      if (!geo || !h) return;
+      const { R, x, y } = geo;
+      const m = live.current.mode;
+      const s = m === 'searching' ? { radius: R * 0.9, disperse: -0.28 }
+        : m === 'found' ? { radius: R * 1.04, disperse: 0 }
+          : { radius: R, disperse: 0 };
+      // A tight halo, so the orbiting labels sit on dark sky rather than on the light.
+      h.setStyle({ spread: Math.min(0.22, 30 / R) });
+      h.set({ x, y, dissolve: 0, fade: 1, ...s }, immediate);
+    };
 
-    try {
-      const { data, error } = await supabase.functions.invoke('customer-portal');
-      if (error) throw error;
-
-      if (data?.url) {
-        window.open(data.url, '_blank');
+    const layout = (immediate = false) => {
+      const w = core.clientWidth, h = core.clientHeight;
+      if (mobile() || !n) {
+        orbit = null;
+        lines.innerHTML = '';
+        voidEl.style.cssText = '';
+        const r = voidEl.getBoundingClientRect();
+        geo = { R: r.width / 2, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      } else {
+        const LW = satItems[0].offsetWidth;
+        const LH = satItems.map((li) => li.offsetHeight);
+        const maxLH = Math.max(...LH);
+        const cy = (h - foot.offsetHeight) / 2;
+        const cx = w / 2;
+        const R = Math.max(110, Math.min(w / 2 - LW - 20, (cy - maxLH - 18) / 1.3, 300));
+        const rx = R + LW / 2 + 14;
+        const ry = Math.min(R * 1.3, cy - maxLH - 18);
+        orbit = { cx, cy, R, rx, ry, LW, LH };
+        Object.assign(voidEl.style, { left: `${cx - R}px`, top: `${cy - R}px`, width: `${2 * R}px`, height: `${2 * R}px` });
+        const cr = core.getBoundingClientRect();
+        geo = { R, x: cr.left + cx, y: cr.top + cy };
       }
-    } catch (error) {
-      console.error('Portal error:', error);
-      toast({
-        title: "Error",
-        description: "Couldn't open subscription settings. Please try again.",
-        variant: "destructive",
-      });
-    }
-  };
+      draw();
+      place(immediate);
+    };
+    api.current = { layout, place: () => { draw(); place(); } };
 
-  const enterDebate = () => {
-    navigate('/debate-entry');
-  };
+    // The drift stops while you point at or focus a proposition, choose a side or browse them all,
+    // and for people who prefer reduced motion.
+    const held = () => !motionAllowed() || live.current.held || satsEl.matches(':hover') || satsEl.matches(':focus-within');
+    let last = performance.now(), raf = 0;
+    const tick = (now: number) => {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (orbit && !held() && !document.hidden) { phase += dt * 2 * Math.PI / PERIOD; draw(); }
+      raf = requestAnimationFrame(tick);
+    };
+    const onResize = () => layout(true);
+    const enter = () => { if (live.current.mode === 'idle') horizon.current?.setStyle({ glow: 0.9 }); };
+    const leave = () => horizon.current?.setStyle({ glow: GLOW });
+    window.addEventListener('resize', onResize);
+    window.addEventListener('scroll', onResize, { passive: true });
+    voidEl.addEventListener('pointerenter', enter);
+    voidEl.addEventListener('pointerleave', leave);
+    const ro = new ResizeObserver(() => layout(true));
+    ro.observe(core);
+    layout(true);
+    document.fonts?.ready.then(() => layout(true));
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('scroll', onResize);
+      voidEl.removeEventListener('pointerenter', enter);
+      voidEl.removeEventListener('pointerleave', leave);
+      api.current = null;
+    };
+  }, [ready, orbitTopics, horizon]);
 
-  if (loading) {
+  // The void and the selection line follow the state.
+  useEffect(() => { api.current?.place(); }, [mode, selected]);
+  // A choice changes the void's text and the foot's buttons: lay out again.
+  useEffect(() => { api.current?.layout(); }, [choice, limited]);
+
+  // Focus follows the search: into Cancel when it starts, back to the button when it ends.
+  const prevMode = useRef(mode);
+  useEffect(() => {
+    if (mode === 'searching' && prevMode.current !== 'searching') cancelRef.current?.focus();
+    if (mode === 'idle' && prevMode.current !== 'idle' && document.activeElement === document.body) ctaRef.current?.focus();
+    prevMode.current = mode;
+  }, [mode]);
+
+  const openPop = (topic: Topic, from: HTMLElement | null) => { opener.current = from; setPending(topic); };
+  const closePop = () => { setPending(null); opener.current?.focus(); };
+  const pickSide = (side: PopSide) => {
+    if (pending) setChoice({ topic: pending, side });
+    setPending(null);
+    opener.current?.focus();
+  };
+  const popRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (pending) popRef.current?.querySelector('button')?.focus(); }, [pending]);
+
+  // ---------- Left panel figures ----------
+  const history = historyQ.data;
+  const fresh = !!profile && profile.total_debates === 0 && (!history || history.length === 0);
+  const form = useMemo(() => (history ? lastTen(history) : []), [history]);
+  const week = useMemo(() => (history ? weekDelta(history) : null), [history]);
+  const myRank = boardQ.data?.find((r) => r.is_me)?.rank ?? null;
+  const used = profile?.debates_today ?? 0;
+  const left = Math.max(0, DAILY_LIMIT - used);
+
+  if (profileFailed || topicsQ.isError) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent"></div>
-      </div>
+      <>
+        <canvas className="backdrop" aria-hidden="true" ref={canvasRef} />
+        <TopBar active="arena" />
+        <Cover title="Your arena didn’t load." text="Check your connection, then reload. Your rating and your debates are safe.">
+          <ReloadButton />
+        </Cover>
+      </>
     );
   }
 
-  if (!profile) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-muted-foreground">Profile not found</p>
-      </div>
-    );
-  }
-
-  const canDebateToday = profile.is_premium || profile.debates_today < 5;
-  const winRate = profile.total_debates > 0 ? Math.round((profile.wins / profile.total_debates) * 100) : 0;
-  const actualDebatesUsed = Math.min(profile.debates_today, 5);
+  const vText = (() => {
+    if (mode === 'searching') return {
+      mode: 'Searching', prop: `Opponents near ${profile?.elo_rating ?? ''}`,
+      sub: choice ? `${SIDE[choice.side]}: ${choice.topic.proposition}` : 'Quick play', meta: fmtClock(searchSeconds),
+    };
+    if (mode === 'found') return { mode: 'Opponent found', prop: '', sub: 'Opening the debate.', meta: '' };
+    if (choice) return { mode: SIDE[choice.side], prop: choice.topic.proposition, sub: choice.topic.category, meta: `${fmtClock(RANKED_SECONDS)} each` };
+    if (limited) return {
+      mode: 'Ranked', prop: `${used} of ${DAILY_LIMIT} today`,
+      sub: 'Free ranked debates come back at midnight. Private debates are always open.', meta: '',
+    };
+    return {
+      mode: 'Ranked', prop: 'Quick play',
+      sub: `Dialectic chooses the proposition and your side, or pick one ${narrow ? 'below' : 'from the orbit'}.`,
+      meta: `${fmtClock(RANKED_SECONDS)} each`,
+    };
+  })();
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="border-b border-border bg-card">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-accent">Dialectic</h1>
-          <div className="flex items-center gap-4">
-            <div className="text-sm">
-              <span className="text-muted-foreground">Welcome back, </span>
-              <span className="font-semibold text-foreground">{profile.username}</span>
-            </div>
-            <Button variant="outline" onClick={signOut}>
-              Sign Out
-            </Button>
-          </div>
-        </div>
-      </header>
+    <>
+      <a className="visually-hidden" href="#main">Skip to content</a>
+      <canvas className="backdrop" aria-hidden="true" ref={canvasRef} />
+      <TopBar active="arena" />
+      {(!ready || profileLoading) && <Cover loading title="Opening the arena" />}
+      {ready && (
+        <main id="main" className="arena">
+          <h1 className="visually-hidden">Your arena</h1>
 
-      <div className="container mx-auto px-4 py-8">
-        <div className="grid lg:grid-cols-3 gap-8">
-          {/* Profile Stats */}
-          <div className="lg:col-span-2 space-y-6">
-            <Card>
-              <CardHeader>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <CardTitle className="flex items-center gap-2">
-                    <Trophy className="h-5 w-5 text-accent" />
-                    Your Stats
-                  </CardTitle>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={() => navigate('/leaderboard')}>
-                      <Trophy className="h-4 w-4 mr-2" />
-                      Leaderboard
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={() => navigate('/history')}>
-                      <HistoryIcon className="h-4 w-4 mr-2" />
-                      History
-                    </Button>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="grid sm:grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-accent">{profile.elo_rating}</div>
-                  <div className="text-sm text-muted-foreground">Elo Rating</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-foreground">{profile.total_debates}</div>
-                  <div className="text-sm text-muted-foreground">Total Debates</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-green-400">{winRate}%</div>
-                  <div className="text-sm text-muted-foreground">Win Rate</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-foreground">
-                    {profile.is_premium ? profile.debates_today : `${actualDebatesUsed}/5`}
-                  </div>
-                  <div className="text-sm text-muted-foreground">
-                    {profile.is_premium ? 'Debates Today (Unlimited)' : 'Today'}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Users className="h-5 w-5 text-accent" />
-                  Game Modes
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between p-4 rounded-lg border border-border bg-muted/30">
-                    <div>
-                      <h3 className="font-semibold text-foreground">Ranked Mode</h3>
-                      <p className="text-sm text-muted-foreground">
-                        Compete against players of similar skill level
-                      </p>
-                    </div>
-                    <Button 
-                      onClick={enterDebate}
-                      disabled={!canDebateToday}
-                      className="w-36"
-                    >
-                      {!canDebateToday ? `Limit Reached (${actualDebatesUsed}/5)` : 'Start Debate'}
-                    </Button>
-                  </div>
-                  
-                  <div className="flex items-center justify-between p-4 rounded-lg border border-border bg-muted/30">
-                    <div>
-                      <h3 className="font-semibold text-foreground">Custom Game</h3>
-                      <p className="text-sm text-muted-foreground">
-                        Create a private debate and invite a friend via link
-                      </p>
-                    </div>
-                    <Button 
-                      onClick={() => setShowCustomGameModal(true)}
-                      variant="outline"
-                      className="min-w-[120px]"
-                    >
-                      <Link className="h-4 w-4 mr-2" />
-                      Create Game
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Subscription Status */}
-          <div className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  {profile.is_premium ? (
-                    <>
-                      <Crown className="h-5 w-5 text-yellow-500" />
-                      Premium
-                    </>
-                  ) : (
-                    <>
-                      <Star className="h-5 w-5 text-accent" />
-                      Free Plan
-                    </>
-                  )}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {profile.is_premium ? (
-                  <div>
-                    <Badge variant="secondary" className="bg-yellow-500/20 text-yellow-500 border-yellow-500/30">
-                      Dialectic Premium Active
-                    </Badge>
-                    <div className="mt-4 space-y-2 text-sm text-muted-foreground">
-                      <div className="flex items-center gap-2">
-                        <Zap className="h-4 w-4" />
-                        Unlimited debates
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Star className="h-4 w-4" />
-                        Ad-free experience
-                      </div>
-                    </div>
-                    <Button 
-                      onClick={manageSubscription}
-                      variant="outline"
-                      className="w-full mt-4"
-                    >
-                      Manage Subscription
-                    </Button>
-                  </div>
-                 ) : (
-                   <div>
-                     <div className="space-y-2 text-sm text-muted-foreground mb-4">
-                       <div>• 5 debates per day</div>
-                       <div>• Ads between debates</div>
-                     </div>
-                     <p className="text-sm font-medium mb-2">Dialectic Premium - $15/month</p>
-                     <Button onClick={upgradeToPremium} className="w-full mb-2">
-                       Upgrade to Premium
-                     </Button>
-                     <Button 
-                       onClick={() => refreshSubscription()}
-                       variant="ghost" 
-                       size="sm" 
-                       className="w-full text-xs"
-                     >
-                       🔄 Refresh Status
-                     </Button>
-                   </div>
-                 )}
-              </CardContent>
-            </Card>
-
-            {!canDebateToday && (
-              <Card className="border-amber-500/50 bg-amber-500/10">
-                <CardContent className="pt-6">
-                  <div className="text-center space-y-2">
-                    <p className="text-sm font-medium">Daily Limit Reached</p>
-                    <p className="text-xs text-muted-foreground">
-                      You've used all 5 free debates today ({actualDebatesUsed}/5). Upgrade to Premium for unlimited debates!
-                    </p>
-                    <Button onClick={upgradeToPremium} size="sm" className="w-full">
-                      Upgrade Now
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+          {/* Left: who you are */}
+          <section className="me" aria-labelledby="me-title">
+            <h2 id="me-title" className="handle">{profile.username}</h2>
+            <p className="label">Rating</p>
+            <p className="elo">{profile.elo_rating}</p>
+            {fresh ? (
+              <p className="elo-sub">Everyone starts at 1200. Your first ranked debate moves it.</p>
+            ) : (
+              <p className="elo-sub">
+                {week !== null ? <><b className={week > 0 ? 'up' : ''}>{fmtDelta(week)}</b> this week. </> : 'No rated debates this week. '}
+                {myRank !== null && <><b>{ordinal(myRank)}</b> on the leaderboard.</>}
+              </p>
             )}
-          </div>
+            {!fresh && form.length > 0 && (
+              <div className="me-form">
+                <div className="form" role="img" aria-label={`Last ${form.length} rated results: ${form.filter((f) => f === 'w').length} won, ${form.filter((f) => f === 'l').length} lost, ${form.filter((f) => f === 'd').length} drawn`}>
+                  {form.map((f, i) => <i key={i} className={f} />)}
+                </div>
+                <p className="label">
+                  Last {form.length === 10 ? 'ten' : form.length}: {form.filter((f) => f === 'w').length} won, {form.filter((f) => f === 'l').length} lost, {form.filter((f) => f === 'd').length} drawn
+                </p>
+              </div>
+            )}
+            <div className="me-allow">
+              {profile.is_premium ? (
+                <p>Unlimited ranked debates. {used} played today.</p>
+              ) : (
+                <>
+                  <div className="allowance" role="img" aria-label={`${Math.min(used, DAILY_LIMIT)} of ${DAILY_LIMIT} free ranked debates used today`}>
+                    {Array.from({ length: DAILY_LIMIT }, (_, i) => <i key={i} className={i < used ? 'used' : ''} />)}
+                  </div>
+                  <p>
+                    {left ? `${left} of ${DAILY_LIMIT} free ranked debates left today. ` : 'No free ranked debates left today. They come back at midnight. '}
+                    <a href="#upgrade" onClick={(e) => { e.preventDefault(); startCheckout(); }}>Get unlimited debates</a>
+                  </p>
+                </>
+              )}
+            </div>
+          </section>
+
+          {/* Centre: the void, with the propositions slowly orbiting it */}
+          <section className="core" ref={coreRef} aria-labelledby="core-title">
+            <h2 id="core-title" className="visually-hidden">Ranked debate</h2>
+            <svg className="orbit-lines" ref={linesRef} aria-hidden="true" />
+            <ul className="sats" ref={satsRef} aria-label="Featured propositions">
+              {orbitTopics.map((t, i) => (
+                <li key={t.id}>
+                  <button className="sat" type="button" aria-pressed={i === selected}
+                    onClick={(e) => { if (mode === 'idle') openPop(t, e.currentTarget); }}>
+                    <span className="c">{t.category}</span><span className="p">{t.proposition}</span>
+                  </button>
+                </li>
+              ))}
+              {orbitTopics.map((t, i) => <span key={`pin-${t.id}`} className={`pin${i === selected ? ' on' : ''}`} />)}
+            </ul>
+            <div ref={voidRef} className={`void${choice && mode === 'idle' ? ' chosen' : ''}${mode === 'searching' ? ' busy' : ''}${mode === 'found' ? ' found' : ''}`}
+              aria-busy={mode === 'searching'}
+              onClick={(e) => { if (!(e.target as HTMLElement).closest('button')) start(); }}>
+              <p className="v-mode">{vText.mode}</p>
+              {vText.prop && <p className="v-prop">{vText.prop}</p>}
+              <p className="v-sub">{vText.sub}</p>
+              {mode === 'idle' && (
+                <button ref={ctaRef} className="v-cta" type="button" onClick={start}>{limited ? 'Get unlimited debates' : 'Find an opponent'}</button>
+              )}
+              <p className="v-meta num" aria-live="polite">{vText.meta}</p>
+              {mode === 'searching' && (
+                <button ref={cancelRef} className="v-cancel" type="button" onClick={() => { mm.cancel(); requestAnimationFrame(() => ctaRef.current?.focus()); }}>Cancel search</button>
+              )}
+            </div>
+            <div className="core-foot" ref={footRef}>
+              {choice && mode === 'idle' && (
+                <button className="btn btn-quiet" type="button" onClick={() => { setChoice(null); ctaRef.current?.focus(); }}>Back to quick play</button>
+              )}
+              {mode === 'idle' && (
+                <button className="btn btn-quiet" type="button" onClick={(e) => { opener.current = e.currentTarget; setDrawer(true); }}>
+                  Browse all {topics.length} propositions
+                </button>
+              )}
+            </div>
+            {pending && (
+              <div className="side-pop" ref={popRef} role="dialog" aria-label="Choose your side"
+                onKeyDown={(e) => { if (e.key === 'Escape') closePop(); }}>
+                <p className="side-prop">{pending.proposition}</p>
+                <div className="side-btns">
+                  <button className="btn btn-primary" type="button" onClick={() => pickSide('for')}>Argue for</button>
+                  <button className="btn btn-secondary" type="button" onClick={() => pickSide('against')}>Argue against</button>
+                  <button className="btn btn-quiet" type="button" onClick={() => pickSide('either')}>Either side</button>
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Right: private debate, recent results */}
+          <section className="side-panel" aria-labelledby="private-title">
+            <PrivateDebate userId={userId} />
+            <div className="recent-wrap">
+              <h2 className="recent-title">Recent debates</h2>
+              <ul className="recent">
+                {history && history.length === 0 && (
+                  <li className="recent-empty">Debates you finish appear here, with the judge’s verdict and your rating change.</li>
+                )}
+                {history?.slice(0, 4).map((h) => {
+                  const r = recentResult(h);
+                  const d = h.my_elo_change;
+                  return (
+                    <li key={h.id}>
+                      <span className={`r${r.won ? ' won' : ''}`}>{r.label}</span>
+                      <span className="o"><b>{h.opponent_username ?? 'Unknown'}</b><span>{h.topic}</span></span>
+                      <span className={`d${d && d > 0 ? ' up' : ''}`}>{h.source !== 'ranked' || d === null ? 'Unrated' : fmtDelta(d)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </section>
+        </main>
+      )}
+
+      <TopicDrawer open={drawer} topics={topics} categories={categories}
+        onClose={() => { setDrawer(false); opener.current?.focus(); }}
+        onPick={(t) => { setDrawer(false); openPop(t, opener.current); }} />
+
+      <Dialog open={upOpen} onClose={() => setUpOpen(false)} labelledBy="up-title">
+        <h2 id="up-title">You’ve used today’s five free debates.</h2>
+        <p>Unlimited ranked debates for $15 a month. Cancel any time. Your free debates come back at midnight, and private debates are always open.</p>
+        <div className="acts">
+          <button className="btn btn-primary" type="button" onClick={() => { setUpOpen(false); startCheckout(); }}>Get unlimited debates</button>
+          <button className="btn btn-quiet" type="button" onClick={() => setUpOpen(false)}>Not now</button>
         </div>
-      </div>
-      
-      <CustomGameModal 
-        open={showCustomGameModal} 
-        onOpenChange={setShowCustomGameModal} 
-      />
-    </div>
+      </Dialog>
+    </>
   );
 }

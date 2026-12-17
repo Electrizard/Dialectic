@@ -1,12 +1,17 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from './useAuth';
 import { supabase } from '@/integrations/supabase/client';
 
-/** Sends the player to their running debate, e.g. when a friend joins their custom game. */
-export const useDebateStatus = () => {
+/**
+ * Sends the player to their running debate, e.g. when a friend joins their custom game.
+ * With onActive, that runs with the debate's ID instead of navigating.
+ */
+export const useDebateStatus = (onActive?: (debateId: string) => void) => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const handler = useRef(onActive);
+  handler.current = onActive;
 
   useEffect(() => {
     if (!user) return;
@@ -19,7 +24,10 @@ export const useDebateStatus = () => {
         .or(`player1_id.eq.${user.id},player2_id.eq.${user.id}`)
         .limit(1);
       if (error) console.error('Error checking active debates:', error);
-      else if (data.length) navigate(`/debate/${data[0].id}`, { replace: true });
+      else if (data.length) {
+        if (handler.current) handler.current(data[0].id);
+        else navigate(`/debate/${data[0].id}`, { replace: true });
+      }
     };
 
     checkActiveDebate();
