@@ -1,0 +1,64 @@
+/* Leaderboard A, The Ruled List.
+   One quiet ruled list with mono ratings. The top three get no colour or medal. Only your row is
+   marked, with a cobalt rule, and the page's one void sits beside your rank. */
+
+.board-head { grid-template-columns: 1fr auto; align-items: end; gap: var(--s-5); }
+
+.standing { display: flex; align-items: center; gap: var(--s-4); min-height: 3.5rem; }
+.st-void { width: 3rem; height: 3rem; flex: none; }
+.st-txt { display: grid; gap: 2px; }
+.st-rank { font-size: var(--t-xl); letter-spacing: -0.03em; line-height: 1; color: var(--ivory); }
+.st-sub { font-size: var(--t-sm); color: var(--ivory-2); }
+.st-jump { font-size: var(--t-sm); justify-self: start; margin-top: 2px; }
+.st-elo { display: grid; gap: 2px; padding-left: var(--s-4); border-left: 1px solid var(--line); }
+.st-elo b { font-weight: 400; font-size: var(--t-xl); letter-spacing: -0.03em; line-height: 1; }
+.st-elo span { font-size: var(--t-sm); color: var(--ash); }
+
+/* ---------- The list ---------- */
+.board { width: 100%; border-collapse: collapse; margin-top: var(--s-3); }
+.board th, .board td { text-align: left; font-weight: 400; padding: 0.72rem var(--s-3); border-bottom: 1px solid var(--line); white-space: nowrap; }
+.board thead th { font-size: var(--t-sm); color: var(--ash); padding-top: var(--s-4); padding-bottom: var(--s-3); border-bottom-color: var(--line-strong); }
+.board .rk { width: 4.5rem; color: var(--ash); padding-left: var(--s-4); }
+.board .pl { width: 100%; font-size: var(--t-base); color: var(--ivory); }
+.board .el { text-align: right; font-size: var(--t-md); color: var(--ivory); }
+.board .rec, .board .wr { text-align: right; color: var(--ivory-2); }
+.board .wr { width: 6rem; padding-right: var(--s-4); }
+.board thead .el, .board thead .rec, .board thead .wr { text-align: right; }
+.board thead .rk, .board thead .pl, .board thead .el, .board thead .rec, .board thead .wr { font-size: var(--t-sm); color: var(--ash); }
+.board tbody tr:hover td, .board tbody tr:hover th { background: rgba(236, 230, 216, 0.025); }
+.rec-m { display: none; }
+
+/* Your row: a cobalt rule down its left edge, (you) after your name, nothing louder. */
+.board tr.you td, .board tr.you th { background: rgba(236, 230, 216, 0.05); }
+.board tr.you .rk { box-shadow: inset 2px 0 0 var(--ivory); color: var(--ivory); }
+.you-tag { color: var(--ivory-2); font-size: var(--t-sm); }
+.board tr.you { scroll-margin: calc(var(--top-h) + 2rem) 0 calc(var(--lab-h, 0px) + 2rem); }
+.board tr.you.flash td, .board tr.you.flash th { animation: flash 1.4s var(--ease); }
+@keyframes flash { 0%, 30% { background: rgba(236, 230, 216, 0.14); } }
+
+/* The gap between the top 50 and a row further down */
+.board .gap td { padding: var(--s-4) var(--s-4); border-bottom: 1px solid var(--line); }
+.board .gap span { display: flex; align-items: center; gap: var(--s-3); font-size: var(--t-sm); color: var(--ash); }
+.board .gap span::before, .board .gap span::after { content: ""; height: 1px; flex: 1; background: repeating-linear-gradient(90deg, var(--line-strong) 0 2px, transparent 2px 6px); }
+.board .gap span::before { flex: 0 0 2.5rem; }
+
+/* ---------- Loading, empty ---------- */
+.loading { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-5) var(--s-4) 0; font-size: var(--t-sm); color: var(--ivory-2); }
+.board.skeleton td, .board.skeleton th { padding-top: 0.95rem; padding-bottom: 0.95rem; }
+.board.skeleton .skel { margin-left: auto; }
+.board.skeleton .rk .skel, .board.skeleton .pl .skel { margin-left: 0; }
+
+.qualify { padding-bottom: var(--s-6); }
+.q-ticks { display: flex; gap: 4px; margin: var(--s-2) 0; }
+.q-ticks span { width: 2.5rem; height: 4px; border-radius: 1px; background: rgba(236, 230, 216, 0.16); }
+.q-ticks span.on { background: var(--ivory); }
+.board.dim { opacity: 0.42; pointer-events: none; }
+
+@media (max-width: 760px) {
+  .board-head { grid-template-columns: 1fr; }
+  .board .rec, .board .wr { display: none; }
+  .board .el { padding-right: var(--s-4); }
+  .board .rk { width: 3rem; padding-left: var(--s-3); }
+  .rec-m { display: block; font-family: var(--mono); font-size: var(--t-xs); color: var(--ash); margin-top: 2px; }
+  .pg-head h1 { font-size: var(--t-2xl); }
+}

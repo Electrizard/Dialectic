@@ -1,0 +1,116 @@
+/* Debate room B: Crossfire.
+   Two lanes, as on Homepage G: your arguments on the left, theo.v's on the right, each a step
+   below the last. A reply can quote the phrase it answers, and a hairline threads the quote back
+   to where it was said. The clocks run down the outer edges and empty from the top. */
+
+:root { --clock-w: clamp(5.5rem, 9vw, 8rem); }
+body { padding-bottom: calc(16rem + var(--lab-h, 0px)); }
+
+.head { position: sticky; top: 0; z-index: 12; background: linear-gradient(to bottom, var(--bg) calc(100% - var(--s-4)), rgba(1, 2, 10, 0)); padding-bottom: var(--s-4); }
+.rtop {
+  display: grid; grid-template-columns: 1fr minmax(0, 2.4fr) 1fr; align-items: center; gap: var(--s-5);
+  min-height: var(--top-h); padding: 0 var(--gutter);
+}
+.r-prop { text-align: center; font-family: var(--serif); font-weight: 500; font-size: clamp(1.25rem, 1.9vw, 1.6rem); line-height: 1.15; text-wrap: balance; }
+
+/* Vertical clocks on the outer edges */
+.vclock {
+  position: fixed; z-index: 11; top: calc(var(--top-h) + var(--s-4)); width: var(--clock-w);
+  bottom: calc(14rem + var(--lab-h, 0px));
+}
+.vclock.me { left: var(--gutter); }
+.vclock.opp { right: var(--gutter); }
+.vclock .clock { height: 100%; grid-template-rows: auto auto minmax(0, 1fr); align-content: start; }
+.vclock .who { white-space: normal; line-height: 1.3; }
+.vclock .who .num { display: block; }
+.vclock .time { font-size: clamp(1.5rem, 2.2vw, 2rem); }
+.vclock .ticks { flex-direction: column-reverse; width: 14px; height: 100%; gap: 2px; }
+.vclock .against .ticks { flex-direction: column-reverse; justify-self: end; }
+.vclock .ticks span { min-height: 1px; }
+
+/* Lanes */
+.page { padding: var(--s-4) calc(var(--gutter) + var(--clock-w) + var(--s-6)) 0; }
+.lanes-head {
+  display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-7); max-width: 72rem; margin: 0 auto var(--s-5);
+  font-size: var(--t-xs); color: var(--ash);
+}
+.lanes-head span + span { text-align: right; color: var(--accent); }
+.xf { position: relative; max-width: 72rem; margin: 0 auto; }
+.threads { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.threads path { fill: none; stroke-width: 1; }
+.threads path.for { stroke: rgba(236, 230, 216, 0.55); }
+.threads path.against { stroke: rgba(147, 164, 240, 0.7); }
+
+.xf-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s-7); row-gap: 0; }
+/* Each turn has its own row; main.js lifts it to start partway down the turn before, so the
+   exchange reads as a volley rather than a staircase of blocks. */
+.turn { grid-column: 1; display: grid; gap: var(--s-2); align-content: start; }
+.turn.against { grid-column: 2; }
+.turn .by { display: flex; gap: var(--s-3); font-size: var(--t-xs); color: var(--ash); }
+.turn .by b { font-weight: 500; color: var(--ivory-2); }
+.turn.against .by b { color: var(--accent); }
+.turn .q { justify-self: start; font-family: var(--serif); font-style: italic; font-weight: 500; font-size: var(--t-base); color: var(--ash); }
+.turn .q::before { content: "“"; } .turn .q::after { content: "”"; }
+.turn .body { font-family: var(--serif); font-weight: 500; font-size: 1.22rem; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
+.turn.aged .body { color: var(--ivory-2); }
+.turn mark { background: none; color: var(--ivory); box-shadow: inset 0 -1px 0 var(--mk, var(--ivory)); }
+.turn.for mark { --mk: var(--accent); }   /* quoted by theo.v */
+.turn.writing .body { display: flex; align-items: center; gap: var(--s-3); font-family: var(--sans); font-size: var(--t-sm); color: var(--ivory-2); }
+.turn.fresh { animation: arrive 420ms var(--ease); }
+@keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
+.turn.against.quotable .body { cursor: text; }
+
+.xf-empty { max-width: 30em; margin: var(--s-8) auto 0; text-align: center; color: var(--ivory-2); }
+.quote-pop { position: absolute; z-index: 20; min-height: 2.25rem; font-size: var(--t-sm); background: var(--panel-solid); }
+
+/* The dock */
+.dock {
+  position: fixed; z-index: 12; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(to top, var(--bg) calc(100% - var(--s-6)), rgba(1, 2, 10, 0));
+  padding: var(--s-6) var(--gutter) calc(var(--s-4) + var(--lab-h, 0px));
+}
+.dock-in { width: min(100%, 48rem); margin: 0 auto; display: grid; gap: var(--s-3); }
+.status { font-size: var(--t-sm); color: var(--ivory-2); }
+.status.live { color: var(--accent); }
+.end-ask { display: grid; gap: var(--s-3); padding: var(--s-4); background: var(--panel-bg); border: 1px solid var(--line); box-shadow: inset 2px 0 0 var(--accent); border-radius: 4px; }
+.end-ask p { font-size: var(--t-sm); color: var(--ivory-2); }
+.end-ask b { color: var(--ivory); font-weight: 500; }
+.end-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.composer { display: grid; gap: var(--s-2); }
+.quoting { display: flex; align-items: baseline; gap: var(--s-3); font-size: var(--t-sm); color: var(--ash); min-width: 0; }
+.quoting q { font-family: var(--serif); font-style: italic; font-weight: 500; font-size: var(--t-base); color: var(--ivory); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quoting .btn { margin-left: auto; min-height: 1.75rem; font-size: var(--t-xs); }
+.composer textarea {
+  width: 100%; min-height: 6rem; max-height: 40vh; resize: vertical; padding: var(--s-3) var(--s-4);
+  border-radius: var(--radius); background: rgba(0, 0, 0, 0.6); border: 1px solid var(--line-strong);
+  font-family: var(--serif); font-weight: 500; font-size: var(--t-lg); line-height: 1.4;
+}
+.composer textarea:focus { outline: none; border-color: var(--accent); }
+.composer textarea::placeholder { color: var(--ash); }
+.c-foot { display: flex; align-items: center; gap: var(--s-4); }
+.hint { margin-right: auto; font-size: var(--t-xs); color: var(--ash); }
+.count { font-size: var(--t-xs); color: var(--ash); font-variant-numeric: tabular-nums; }
+.count.near { color: var(--ivory-2); }
+.count.full { color: var(--ivory); }
+
+@media (max-width: 900px) {
+  :root { --clock-w: 0px; }
+  body { padding-top: 0; }
+  .vclocks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-5); padding: 0 var(--gutter); }
+  .vclock { position: static; width: auto; min-width: 0; }
+  .vclock .clock { grid-template-rows: auto auto auto; }
+  .vclock .ticks { flex-direction: row; width: 100%; height: 10px; gap: 1px; overflow: hidden; }
+  .vclock .against .ticks { flex-direction: row-reverse; }
+  .vclock .who .num { display: inline; }
+  .page { padding: var(--s-4) var(--gutter) 0; }
+  .lanes-head, .threads { display: none; }
+  .xf-list { grid-template-columns: 1fr; }
+  .turn, .turn.against { grid-column: 1; grid-row: auto !important; margin-top: 0 !important; }
+  .turn + .turn { padding-top: var(--s-6); }
+  .turn.against { margin-left: var(--s-5); padding-left: var(--s-4); box-shadow: inset 1px 0 0 var(--accent); }
+  .hint { display: none; }
+  .count { margin-right: auto; }
+  .rtop { grid-template-columns: 1fr auto; }
+  .r-prop { grid-column: 1 / -1; grid-row: 2; font-size: 1.15rem; padding-bottom: var(--s-2); }
+  .rtop .btn { min-height: 2.25rem; padding: 0 var(--s-4); font-size: var(--t-sm); }
+}

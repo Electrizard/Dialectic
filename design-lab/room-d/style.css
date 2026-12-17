@@ -1,0 +1,132 @@
+/* Debate room D: The Table, Refined. Room A, kept and finished.
+   The same column, clocks and void, set like the script of a debate: the argument stays centred on
+   the room's axis, under the proposition and the void, while who spoke, the turn and the time it
+   took hang in the left margin. The composer uses that grid too, so writing reads as adding the
+   next line to the record; when you send it, the text travels up onto the record. The bench under
+   the proposition marks whose clock runs with a rule beneath it. */
+
+:root { --measure-w: 40rem; --hang: 9.5rem; }
+body { padding-bottom: calc(16rem + var(--lab-h, 0px)); }
+
+/* ---------- The head: proposition, then the bench ---------- */
+.head {
+  position: sticky; top: 0; z-index: 10;
+  background: linear-gradient(to bottom, var(--bg) calc(100% - var(--s-6)), rgba(1, 2, 10, 0));
+  padding-bottom: var(--s-6);
+}
+.rtop {
+  display: grid; grid-template-columns: 1fr minmax(0, 2.6fr) 1fr; align-items: center; gap: var(--s-5);
+  min-height: calc(var(--top-h) + 0.5rem); padding: var(--s-2) var(--gutter) 0;
+}
+.r-prop {
+  text-align: center; font-family: var(--serif); font-weight: 500; font-size: clamp(1.4rem, 2.1vw, 1.85rem);
+  line-height: 1.12; letter-spacing: -0.005em; text-wrap: balance;
+}
+
+.bench {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--s-6);
+  width: min(100% - 2 * var(--gutter), 60rem); margin: var(--s-1) auto 0; padding-bottom: var(--s-4);
+  border-bottom: 1px solid var(--line);
+}
+.bench .ticks { width: min(100%, 17rem); }
+.bench .clock { position: relative; }
+.bench .clock .who { font-size: var(--t-sm); }
+.bench .clock .who b { font-family: var(--serif); font-size: var(--t-lg); font-weight: 500; letter-spacing: 0; }
+/* Whose clock runs: a rule on the bench line beneath it. */
+.bench .clock::after {
+  content: ""; position: absolute; bottom: calc(-1 * var(--s-4) - 1px); left: 0; height: 1px; width: 0;
+  background: var(--ivory); transition: width 520ms var(--ease);
+}
+.bench .clock.against::after { left: auto; right: 0; background: var(--accent); }
+.bench .clock.running::after { width: min(100%, 17rem); }
+.mini-void {
+  width: 144px; height: 144px; margin: calc(-1 * var(--s-3)) 0;
+  -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent);
+  mask-image: radial-gradient(closest-side, #000 62%, transparent);
+}
+
+/* ---------- The record ---------- */
+.page { width: min(100%, calc(var(--measure-w) + 2 * var(--gutter))); margin: 0 auto; padding: var(--s-5) var(--gutter) 0; }
+
+.opening { padding: var(--s-6) 0 var(--s-5); display: grid; gap: var(--s-5); }
+.facing { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-5); }
+.facing p { display: grid; gap: 2px; }
+.facing .side { font-size: var(--t-sm); color: var(--ivory-2); }
+.facing b { font-family: var(--serif); font-weight: 500; font-size: var(--t-3xl); line-height: 1; }
+.facing .num { color: var(--ash); font-size: var(--t-sm); }
+.facing .against { text-align: right; }
+.facing .against .side, .facing .against b { color: var(--accent); }
+.o-note { color: var(--ivory-2); max-width: 34em; }
+
+.args { display: grid; gap: var(--s-6); }
+.arg { position: relative; display: grid; gap: var(--s-2); }
+.margin { display: flex; flex-wrap: wrap; gap: 0 var(--s-3); align-items: baseline; font-size: var(--t-sm); line-height: 1.5; color: var(--ash); }
+.margin b { font-weight: 500; color: var(--ivory-2); }
+.margin .num { font-size: var(--t-xs); }
+.arg.against .margin b { color: var(--accent); }
+.arg .body { font-family: var(--serif); font-weight: 500; font-size: var(--t-lg); line-height: 1.48; overflow-wrap: anywhere; white-space: pre-wrap; }
+.arg.against .body { margin-left: clamp(1rem, 4vw, 2.5rem); padding-left: var(--s-5); box-shadow: inset 1px 0 0 var(--accent); }
+.arg.writing .body { display: flex; align-items: center; gap: var(--s-3); font-family: var(--sans); font-size: var(--t-sm); color: var(--ivory-2); min-height: 2rem; }
+.arg.fresh { animation: arrive 460ms var(--ease); }
+@keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
+
+/* ---------- The dock: the next line ---------- */
+.dock {
+  position: fixed; z-index: 10; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(to top, var(--bg) calc(100% - var(--s-6)), rgba(1, 2, 10, 0));
+  padding: var(--s-6) var(--gutter) calc(var(--s-4) + var(--lab-h, 0px));
+}
+.dock-in { width: min(100%, var(--measure-w)); margin: 0 auto; display: grid; gap: var(--s-3); }
+.entry-row { position: relative; display: grid; gap: var(--s-2); }
+.entry-main { display: grid; gap: var(--s-2); }
+.status { font-size: var(--t-sm); color: var(--ivory-2); }
+.status.live { color: var(--ivory); font-weight: 500; }
+.end-ask {
+  display: grid; gap: var(--s-3); padding: var(--s-4); background: var(--panel-bg);
+  border: 1px solid var(--line); box-shadow: inset 2px 0 0 var(--ivory); border-radius: 4px;
+}
+.end-ask p { font-size: var(--t-sm); color: var(--ivory-2); }
+.end-ask b { color: var(--ivory); font-weight: 500; }
+.end-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
+.composer { display: grid; gap: var(--s-2); }
+.composer textarea {
+  width: 100%; min-height: 6.5rem; max-height: 40vh; resize: vertical; padding: var(--s-3) var(--s-4);
+  border-radius: var(--radius); background: rgba(3, 5, 16, 0.92); border: 1px solid var(--line-strong);
+  font-family: var(--serif); font-weight: 500; font-size: var(--t-lg); line-height: 1.42;
+  transition: border-color 240ms var(--ease);
+}
+.composer textarea:focus { outline: none; border-color: var(--ivory); }
+.composer textarea::placeholder { color: var(--ash); }
+.my-turn .composer textarea { border-color: rgba(236, 230, 216, 0.42); }
+.my-turn .composer textarea:focus { border-color: var(--ivory); }
+.low .composer textarea, .low .composer textarea:focus { border-color: var(--ivory); }
+.c-foot { display: flex; align-items: center; gap: var(--s-4); }
+.hint { margin-right: auto; font-size: var(--t-xs); color: var(--ash); }
+.count { font-size: var(--t-xs); color: var(--ash); font-variant-numeric: tabular-nums; }
+.count.near { color: var(--ivory-2); }
+.count.full { color: var(--ivory); }
+.over { display: flex; }
+
+/* Wide screens: who and when hang in the margin, so the argument holds the axis. */
+@media (min-width: 1100px) {
+  .arg, .entry-row { grid-template-columns: minmax(0, 1fr); }
+  .margin { position: absolute; right: calc(100% + var(--s-6)); top: 0.3rem; width: var(--hang); display: grid; gap: 0; justify-items: end; text-align: right; }
+  .arg.against .margin { top: 0.3rem; }
+  .entry-row .margin { top: 1.9rem; }
+}
+
+@media (max-width: 760px) {
+  body { padding-bottom: calc(18rem + var(--lab-h, 0px)); }
+  .rtop { grid-template-columns: 1fr auto; row-gap: 0; padding-top: var(--s-2); }
+  .rtop .btn { min-height: 2.25rem; padding: 0 var(--s-4); font-size: var(--t-sm); }
+  .r-prop { grid-column: 1 / -1; grid-row: 2; font-size: 1.15rem; padding-bottom: var(--s-2); }
+  .bench { grid-template-columns: 1fr 1fr; gap: var(--s-4); }
+  .mini-void { display: none; }
+  .bench .clock .time { font-size: 1.75rem; }
+  .bench .clock .who b { font-size: var(--t-md); }
+  .facing b { font-size: var(--t-xl); }
+  .hint { display: none; }
+  .count { margin-right: auto; }
+  .entry-row .margin { display: none; }
+}

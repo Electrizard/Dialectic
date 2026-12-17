@@ -1,0 +1,40 @@
+/* Sign in A: In Front of the Horizon.
+   The homepage stays where it was, dimmed, with its horizon low and still; the dialog opens over it.
+   Sign in and Create account are one dialog with a switch, because people pick the wrong one;
+   Forgot password and the two "check your email" panes replace the switch with a way back. Errors
+   are ivory words on an ivory rule, never a colour. */
+
+.top.out { grid-template-columns: 1fr auto 1fr; }
+.top.out .account { gap: var(--s-2); }
+
+.hero { min-height: calc(100vh - var(--top-h)); display: grid; align-content: center; justify-items: center; text-align: center; gap: var(--s-4); padding: 0 var(--gutter) 22vh; }
+.hero h1 { font-family: var(--serif); font-weight: 500; font-size: var(--t-display); line-height: 0.92; letter-spacing: -0.02em; }
+.hero p { max-width: 30em; color: var(--ivory-2); font-size: var(--t-md); }
+
+dialog.auth { position: fixed; inset: 0; margin: auto; z-index: 50; height: fit-content; width: min(27rem, calc(100vw - 2rem)); padding: var(--s-5) var(--s-6) var(--s-6); max-height: calc(100vh - 2rem - var(--lab-h, 0px)); bottom: var(--lab-h, 0px); overflow: auto; }
+.auth-scrim { position: fixed; inset: 0; z-index: 49; background: rgba(0, 0, 0, 0.7); }
+.a-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 2.5rem; margin-bottom: var(--s-5); }
+.a-top .seg[hidden] + .close { margin-left: auto; }
+.a-top .seg button { padding: 0.45rem 0.9rem; }
+.a-top .close { margin-right: calc(-1 * var(--s-2)); }
+.auth h2 { font-family: var(--serif); font-weight: 500; font-size: var(--t-2xl); line-height: 1.05; }
+.a-lead { margin-top: var(--s-3); color: var(--ivory-2); }
+.a-lead b { color: var(--ivory); font-weight: 500; overflow-wrap: anywhere; }
+.a-note { margin-top: var(--s-3); font-size: var(--t-sm); color: var(--ash); }
+.a-form { display: grid; gap: var(--s-4); margin-top: var(--s-5); }
+.lbl-row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); }
+.lbl-row > span { font-size: var(--t-sm); color: var(--ash); }
+.lbl-row .linkish { font-size: var(--t-sm); }
+.submit { width: 100%; margin-top: var(--s-2); }
+.a-foot { margin-top: var(--s-5); font-size: var(--t-sm); color: var(--ash); }
+.a-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-6); }
+.form-err .linkish { font-size: inherit; }
+
+.a-top .seg button { white-space: nowrap; }
+@media (max-width: 760px) {
+  .top.out { grid-template-columns: 1fr auto; }
+  .top.out > span:nth-child(2) { display: none; }
+  .top.out .btn { min-height: 2.25rem; padding: 0 var(--s-3); font-size: var(--t-sm); }
+  dialog.auth { padding: var(--s-4) var(--s-5) var(--s-5); }
+  .a-top .seg button { padding: 0.4rem 0.6rem; font-size: var(--t-xs); }
+}

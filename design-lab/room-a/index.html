@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dialectic: Debate room A, The Table</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="../shared/tokens.css">
+  <link rel="stylesheet" href="../shared/app.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <a class="visually-hidden" href="#composer-text">Skip to your argument</a>
+
+  <div class="head">
+    <header class="rtop">
+      <span id="brand"></span>
+      <p class="r-prop" id="prop"></p>
+      <div class="menu-wrap">
+        <button class="btn btn-secondary" type="button" id="more">More</button>
+        <div class="menu" id="menu"></div>
+      </div>
+    </header>
+    <section class="clocks" aria-label="Clocks">
+      <div id="c-me"></div>
+      <canvas class="mini-void" id="mini" aria-hidden="true"></canvas>
+      <div id="c-opp"></div>
+    </section>
+  </div>
+
+  <main class="page" id="main">
+    <h1 class="visually-hidden">Debate room</h1>
+    <div class="opening" id="opening" hidden>
+      <p class="o-prop" id="o-prop"></p>
+      <p class="o-note">You argue for. theo.v argues against. Each of you has five minutes, and your clock runs only while it’s your turn. Before your first argument you can still abort, with no result recorded.</p>
+    </div>
+    <ol class="args" id="args"></ol>
+  </main>
+
+  <div class="dock">
+    <div class="dock-in">
+      <div class="end-ask" id="end-ask" hidden>
+        <p><b>theo.v asked to end the debate here.</b> If you agree, the judge reads it as it stands.</p>
+        <div class="end-acts">
+          <button class="btn btn-primary" type="button" id="end-yes">End the debate</button>
+          <button class="btn btn-secondary" type="button" id="end-no">Keep debating</button>
+        </div>
+      </div>
+      <p class="status" id="status" aria-live="polite"></p>
+      <form class="composer" id="composer">
+        <label class="visually-hidden" for="composer-text">Your argument</label>
+        <textarea id="composer-text" rows="3" maxlength="2000"></textarea>
+        <div class="c-foot">
+          <span class="hint">Ctrl + Enter sends</span>
+          <span class="count" id="count">0 / 2000</span>
+          <button class="btn btn-primary" type="submit" id="send">Send</button>
+        </div>
+      </form>
+      <div class="over" id="over" hidden>
+        <a class="btn btn-primary" href="../result-a/index.html?state=judging">See the result</a>
+      </div>
+    </div>
+  </div>
+
+  <dialog class="dlg" id="forfeit-dlg" aria-labelledby="ff-title">
+    <h2 id="ff-title">Forfeit this debate?</h2>
+    <p>theo.v wins, and your rating changes as it would for a loss.</p>
+    <div class="acts">
+      <button class="btn btn-secondary" type="button" id="ff-no">Keep debating</button>
+      <button class="btn btn-primary" type="button" id="ff-yes">Forfeit</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

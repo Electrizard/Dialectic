@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dialectic: Sign in A, In Front of the Horizon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="../shared/tokens.css">
+  <link rel="stylesheet" href="../shared/app.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <canvas class="backdrop" id="cosmos" aria-hidden="true"></canvas>
+  <header class="top out">
+    <span id="brand"></span>
+    <span></span>
+    <div class="account">
+      <button class="btn btn-quiet" type="button" data-open="in">Sign in</button>
+      <button class="btn btn-primary" type="button" data-open="up">Get started</button>
+    </div>
+  </header>
+  <main class="hero" id="hero">
+    <h1>Question Everything.</h1>
+    <p>Argue one side of a hard question against a real opponent, on the clock. A judge weighs the reasoning, not the volume.</p>
+  </main>
+
+  <div class="auth-scrim" id="scrim" hidden></div>
+  <dialog class="dlg auth" id="auth" aria-labelledby="auth-title">
+    <div class="a-top">
+      <div class="seg" id="tabs" role="group" aria-label="Sign in or create an account">
+        <button type="button" data-pane="in" aria-pressed="true">Sign in</button>
+        <button type="button" data-pane="up" aria-pressed="false">Create account</button>
+      </div>
+      <button class="btn btn-quiet close" type="button" id="close">Close</button>
+    </div>
+    <div id="pane"></div>
+  </dialog>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+/* Homepage H: Refined Consolidation.
+   The shared homepage (shared/home-core.css), with the debate's ending as a recession: after
+   a second of silence, the camera pulls straight back, ever faster, until the whole exchange
+   and its black hole are a point in a field of stars. A longer runway under the debate gives
+   the playback and the ending room; scroll resistance keeps you there (shared/pacing.js). */
+
+#debate { height: 240vh; }
+.xf-plane { will-change: transform; }

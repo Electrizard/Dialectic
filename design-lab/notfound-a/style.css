@@ -1,0 +1,29 @@
+/* Not found A and Error A share this frame: the void is the only thing on the page, and one
+   sentence under it says what happened and where to go, centred on the void's axis. */
+
+.lost {
+  min-height: calc(100vh - var(--top-h)); min-height: calc(100svh - var(--top-h));
+  display: grid; grid-template-rows: minmax(var(--s-7), 1fr) auto auto minmax(var(--s-6), 1.3fr); justify-items: center;
+  padding: 0 var(--gutter) calc(var(--lab-h, 0px) + var(--s-6));
+}
+.mark { grid-row: 2; width: clamp(6.5rem, 14vw, 9.5rem); aspect-ratio: 1; margin-bottom: clamp(var(--s-7), 9vh, var(--s-9)); }
+.say { grid-row: 3; position: relative; display: grid; gap: var(--s-4); justify-items: center; text-align: center; max-width: 30rem; }
+.say h1, .say p { text-shadow: 0 0 18px var(--bg), 0 0 6px var(--bg); }
+.say h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(2rem, 4.2vw, 2.75rem); line-height: 1.08; letter-spacing: -0.01em; text-wrap: balance; }
+.say p { color: var(--ivory-2); max-width: 28em; text-wrap: pretty; }
+.say .path { font-family: var(--mono); font-size: var(--t-sm); color: var(--ash); padding: 0.3rem 0.6rem; border: 1px solid var(--line); border-radius: 2px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.say .acts { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); margin-top: var(--s-3); }
+
+/* Error only: what went wrong, for anyone reporting it. Folded until asked for. */
+.details { width: min(30rem, 100%); margin-top: var(--s-2); text-align: left; }
+.details summary { cursor: pointer; font-size: var(--t-sm); color: var(--ivory-2); list-style: none; text-align: center; }
+.details summary::-webkit-details-marker { display: none; }
+.details summary:hover { color: var(--ivory); }
+.details summary span { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.details[open] summary { margin-bottom: var(--s-3); }
+.details pre {
+  font-family: var(--mono); font-size: var(--t-xs); line-height: 1.6; color: var(--ivory-2); white-space: pre-wrap; word-break: break-word;
+  padding: var(--s-3) var(--s-4); background: rgba(0, 0, 0, 0.5); border: 1px solid var(--line); border-radius: 3px;
+}
+.details .copy { margin-top: var(--s-2); }
+.busy { display: inline-flex; align-items: center; gap: var(--s-3); font-size: var(--t-sm); color: var(--ivory-2); min-height: 2.75rem; }

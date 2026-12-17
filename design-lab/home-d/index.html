@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dialectic: Homepage D, Continuous Descent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=Spectral:ital,wght@0,200;0,300;0,400;1,200;1,300&display=swap">
+  <link rel="stylesheet" href="../shared/tokens.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <a class="visually-hidden" href="#main">Skip to content</a>
+  <canvas class="cosmos" aria-hidden="true"></canvas>
+
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="Dialectic home">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="#000" stroke="currentColor" stroke-width="1.5"/></svg>
+      <span>Dialectic</span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#debate">How it works</a>
+      <a href="#modes">Ranked debate</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-quiet" href="#begin">Sign in</a>
+      <a class="btn btn-primary" href="#begin">Get started</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- 1. Hero: Sample A's horizon, unchanged in spirit -->
+    <section class="scene" id="top" aria-labelledby="hero-title">
+      <div class="stage hero">
+        <div class="hero-copy">
+          <h1 id="hero-title">Question Everything.</h1>
+          <p>Argue one side of a hard question against a real opponent, on the clock. A judge weighs the reasoning, not the volume.</p>
+        </div>
+        <div class="scroll-cue" aria-hidden="true"><span></span></div>
+      </div>
+    </section>
+
+    <!-- 2. Propositions: each one changes the physics of the singularity -->
+    <section class="scene" id="props" aria-labelledby="props-title">
+      <div class="stage props">
+        <h2 id="props-title" class="props-head">Every debate begins with a sentence someone believes.</h2>
+        <ol class="figures" id="figures"></ol>
+        <ol class="props-track" id="props-track" aria-hidden="true"></ol>
+      </div>
+    </section>
+
+    <!-- 3. Example debate: twelve turns, two clocks, one scroll -->
+    <section class="scene" id="debate" aria-labelledby="debate-title">
+      <div class="stage debate">
+        <h2 id="debate-title" class="visually-hidden">An example ranked debate</h2>
+        <div class="d-head">
+          <p class="d-prop" id="d-prop"></p>
+          <p class="d-meta">Ranked. Five minutes each. Only the player whose turn it is can write.</p>
+        </div>
+        <div class="duel">
+          <div class="side affirm" id="side-affirm"></div>
+          <div class="pivot" id="pivot" aria-hidden="true"></div>
+          <div class="side negate" id="side-negate"></div>
+        </div>
+        <div class="feed" id="feed"><ol class="lanes" id="lanes"></ol></div>
+        <div class="timeline" aria-hidden="true">
+          <div class="tl-bar" id="tl-bar"></div>
+          <div class="tl-stats">
+            <span>Elapsed <b class="num" id="elapsed">00:00</b></span>
+            <span>Turn <b class="num" id="turn-n">0</b> of 12</span>
+            <span><b class="num" id="words">0</b> words exchanged</span>
+          </div>
+        </div>
+        <p class="status" id="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- 4. Game modes: gravity and a thread -->
+    <section class="modes" id="modes" aria-labelledby="modes-title">
+      <h2 id="modes-title" class="modes-title">Two ways to find someone who disagrees.</h2>
+      <div class="modes-grid">
+        <article class="mode ranked">
+          <figure class="mode-fig" aria-hidden="true">
+            <svg viewBox="0 0 480 480" id="orbits"></svg>
+          </figure>
+          <div class="mode-copy">
+            <h3>Ranked</h3>
+            <p class="mode-lead">Dialectic finds you an opponent near your rating.</p>
+            <ul class="facts">
+              <li><span class="num">05:00</span> on each clock</li>
+              <li>Choose the proposition and your side, or let Dialectic choose both</li>
+              <li>Every result moves your Elo rating and your place on the leaderboard</li>
+              <li>Five free ranked debates a day, unlimited with Premium</li>
+            </ul>
+          </div>
+        </article>
+        <article class="mode custom">
+          <figure class="mode-fig" aria-hidden="true">
+            <svg viewBox="0 0 480 480" id="thread"></svg>
+          </figure>
+          <div class="mode-copy">
+            <h3>Custom</h3>
+            <p class="mode-lead">Send a link to someone you want to argue with.</p>
+            <div class="seg" role="group" aria-label="Preview the time on each clock" id="minutes">
+              <button type="button" aria-pressed="false" data-min="1">1 min</button>
+              <button type="button" aria-pressed="false" data-min="3">3 min</button>
+              <button type="button" aria-pressed="true" data-min="5">5 min</button>
+            </div>
+            <ul class="facts">
+              <li>Any proposition you can put into words</li>
+              <li>One, three or five minutes on each clock</li>
+              <li>Judged the same way, never rated</li>
+              <li>The invite link works for 24 hours</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 5a. The judge weighs -->
+    <section class="scene" id="judge" aria-labelledby="judge-title">
+      <div class="stage weigh">
+        <div class="weigh-head">
+          <h2 id="judge-title">The judge weighs both sides.</h2>
+          <p>When the clocks stop, an AI judge reads the whole transcript and assesses each side against six criteria. Then it writes down why.</p>
+        </div>
+        <div class="scale" id="scale">
+          <svg viewBox="0 0 900 230" id="beam-svg" aria-hidden="true"></svg>
+          <div class="fulcrum" id="fulcrum" aria-hidden="true"></div>
+        </div>
+        <table class="ledger" id="ledger">
+          <caption class="visually-hidden">The judge’s assessment of each side, criterion by criterion</caption>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5b. The written judgment -->
+    <section class="opinion" aria-labelledby="opinion-title">
+      <div class="op-wrap">
+        <aside class="op-meta" id="op-meta"></aside>
+        <article class="op-body">
+          <h2 id="opinion-title">Judgment for the negative.</h2>
+          <p class="op-summary" id="op-summary"></p>
+          <ol class="op-paras" id="op-paras"></ol>
+        </article>
+      </div>
+    </section>
+
+    <!-- 6. The invitation: the pinpoint opens into the full horizon -->
+    <section class="scene" id="begin" aria-labelledby="cta-title">
+      <div class="stage cta">
+        <h2 id="cta-title">What do you believe?</h2>
+        <a class="btn btn-primary" href="#top">Get started</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>Dialectic</span>
+    <span>Design prototype. Nothing here is live.</span>
+  </footer>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

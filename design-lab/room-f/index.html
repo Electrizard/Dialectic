@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dialectic: Debate room F, The Working Table</title>
+  <script>if (/[?&]enter/.test(location.search)) document.documentElement.classList.add('entering');</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="../shared/tokens.css">
+  <link rel="stylesheet" href="../shared/app.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="veil" id="veil"></div>
+  <a class="visually-hidden" href="#composer-text">Skip to your argument</a>
+
+  <div class="head" id="head">
+    <header class="rtop">
+      <span id="brand"></span>
+      <p class="r-prop" id="prop"></p>
+      <div class="r-acts">
+        <button class="btn btn-quiet notes-toggle" type="button" id="notes-toggle" aria-controls="notes" aria-expanded="true">Notes <span class="num" id="notes-count"></span></button>
+        <div class="menu-wrap">
+          <button class="btn btn-secondary" type="button" id="more">More</button>
+          <div class="menu" id="menu"></div>
+        </div>
+      </div>
+    </header>
+    <section class="clocks" aria-label="Clocks">
+      <div id="c-me"></div>
+      <canvas class="mini-void" id="mini" aria-hidden="true"></canvas>
+      <div id="c-opp"></div>
+    </section>
+  </div>
+
+  <nav class="outline" id="outline" aria-label="Turns">
+    <ol id="outline-list"></ol>
+    <p class="pace" id="pace"></p>
+  </nav>
+
+  <main class="page" id="main">
+    <h1 class="visually-hidden">Debate room</h1>
+    <div class="opening" id="opening" hidden>
+      <p class="o-lead">You argue for. theo.v argues against.</p>
+      <p class="o-note">Five minutes each, and your clock runs only on your turn. Until your first argument you can abort, and no result is recorded. Notes on the right are yours alone: plan your case there before you start.</p>
+    </div>
+    <ol class="args" id="args"></ol>
+  </main>
+
+  <aside class="notes" id="notes" aria-labelledby="notes-title">
+    <div class="n-head">
+      <h2 id="notes-title">Notes</h2>
+      <button class="btn btn-quiet" type="button" id="notes-hide">Hide</button>
+    </div>
+    <p class="n-private">Only you can see these. They aren’t sent to theo.v or the judge.</p>
+    <section class="n-sec" aria-labelledby="ta-title">
+      <h3 id="ta-title">To answer</h3>
+      <ul class="pins" id="pins"></ul>
+      <p class="n-empty" id="pins-empty">Select a phrase in theo.v’s argument and pin it here. Tick it off once you’ve answered it.</p>
+    </section>
+    <section class="n-sec scratch-sec" aria-labelledby="sc-title">
+      <h3 id="sc-title"><label for="scratch">Scratch</label></h3>
+      <textarea id="scratch" rows="6" placeholder="Your line, what to watch for, assumptions to test"></textarea>
+    </section>
+    <p class="n-keys"><kbd>Alt</kbd> + <kbd>N</kbd> opens your notes</p>
+  </aside>
+  <div class="n-scrim" id="n-scrim"></div>
+
+  <button class="pin-pop" type="button" id="pin-pop" hidden>Pin to notes</button>
+
+  <div class="dock" id="dock">
+    <div class="dock-in">
+      <div class="end-ask" id="end-ask" hidden>
+        <p><b>theo.v asked to end the debate here.</b> If you agree, the judge reads it as it stands.</p>
+        <div class="end-acts">
+          <button class="btn btn-primary" type="button" id="end-yes">End the debate</button>
+          <button class="btn btn-secondary" type="button" id="end-no">Keep debating</button>
+        </div>
+      </div>
+      <p class="status" id="status" aria-live="polite"></p>
+      <form class="composer" id="composer">
+        <label class="visually-hidden" for="composer-text">Your argument</label>
+        <textarea id="composer-text" rows="3" maxlength="2000"></textarea>
+        <div class="c-foot">
+          <span class="hint">Ctrl + Enter sends</span>
+          <span class="count" id="count">0 / 2000</span>
+          <button class="btn btn-primary" type="submit" id="send">Send</button>
+        </div>
+      </form>
+      <div class="over" id="over" hidden>
+        <a class="btn btn-primary" id="see-result" href="#">See the result</a>
+      </div>
+    </div>
+  </div>
+
+  <dialog class="dlg" id="forfeit-dlg" aria-labelledby="ff-title">
+    <h2 id="ff-title">Forfeit this debate?</h2>
+    <p>theo.v wins, and your rating changes as it would for a loss.</p>
+    <div class="acts">
+      <button class="btn btn-secondary" type="button" id="ff-no">Keep debating</button>
+      <button class="btn btn-primary" type="button" id="ff-yes">Forfeit</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

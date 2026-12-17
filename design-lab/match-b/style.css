@@ -1,0 +1,38 @@
+/* Match found B: Fall In.
+   When the opponent is found, the proposition rises over the void, is drawn into it, and the
+   camera follows: the ring opens past the edges of the screen until everything is the inside of
+   the horizon. On the far side, the room assembles: two clocks, the proposition, your move. */
+
+.emerge {
+  position: absolute; left: 50%; top: var(--cy, 50%); width: min(90vw, 15em);
+  display: grid; gap: var(--s-4); text-align: center; pointer-events: none;
+  transform: translate(-50%, -50%) scale(var(--es, 1)); opacity: var(--eo, 0); filter: blur(calc(var(--eb, 0) * 1px));
+  text-shadow: 0 0 18px var(--bg), 0 0 6px var(--bg);
+}
+.e-who { font-size: var(--t-sm); color: var(--ivory-2); }
+.e-who span { color: var(--ivory); font-weight: 500; }
+.e-who .against { color: var(--accent); }
+.e-prop { font-family: var(--serif); font-weight: 400; font-size: clamp(2.6rem, 5.4vw, 5rem); line-height: 1.02; letter-spacing: -0.02em; text-wrap: balance; }
+.void.found > * { opacity: 0; transition: opacity 300ms; }
+
+.arrive {
+  position: fixed; inset: 0; z-index: 20; background: #000;
+  display: grid; align-content: center; justify-items: center; gap: var(--s-6); padding: var(--gutter) var(--gutter) calc(var(--gutter) + var(--lab-h, 0px)); text-align: center;
+}
+.arrive[hidden] { display: none; }
+.a-clocks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-8); width: min(100%, 52rem); text-align: left; }
+.a-clocks .clock .ticks { width: min(100%, 18rem); }
+.a-prop { max-width: 16em; font-family: var(--serif); font-weight: 500; font-size: clamp(2rem, 3.8vw, 3.25rem); line-height: 1.04; text-wrap: balance; }
+.a-note { color: var(--accent); font-size: var(--t-sm); }
+.a-act:empty { display: none; }
+.arrive > * { opacity: 0; transform: translateY(8px); transition: opacity 700ms var(--ease), transform 700ms var(--ease); }
+.arrive.in > * { opacity: 1; transform: none; }
+.arrive.in > :nth-child(2) { transition-delay: 220ms; }
+.arrive.in > :nth-child(3) { transition-delay: 520ms; }
+.arrive.in > :nth-child(4) { transition-delay: 720ms; }
+
+@media (max-width: 760px) {
+  .a-clocks { gap: var(--s-5); }
+  .a-clocks .time { font-size: 1.8rem; }
+  .a-clocks .ticks { gap: 1px; overflow: hidden; }
+}

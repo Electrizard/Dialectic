@@ -1,0 +1,43 @@
+/* Result B: The Balance Settles.
+   Sample D's beam, with the singularity as its fulcrum. While the judge reads, the beam wavers.
+   Then a dot drops into a pan for every level each side was awarded, criterion by criterion,
+   and the beam tips toward the winner, or stays level for a draw. A forfeit tips it with empty
+   pans; an abort or no contest leaves it empty and greyed. */
+
+.res {
+  min-height: calc(100vh - var(--top-h)); display: grid; justify-items: center; align-content: center;
+  gap: var(--s-5); padding: var(--s-4) var(--gutter) calc(var(--s-7) + var(--lab-h, 0px)); text-align: center;
+}
+.res-head { display: grid; gap: var(--s-2); max-width: 36rem; }
+.mode { font-size: var(--t-sm); color: var(--ash); }
+.r-prop { font-family: var(--serif); font-weight: 500; font-size: clamp(1.3rem, 2vw, 1.7rem); line-height: 1.15; color: var(--ivory-2); text-wrap: balance; }
+
+.scale { position: relative; width: min(100%, 60rem); }
+.scale svg { width: 100%; height: auto; overflow: visible; }
+.fulcrum { position: absolute; left: 50%; top: calc(70 / 230 * 100%); width: 7.5%; aspect-ratio: 1; transform: translate(-50%, -50%); }
+.beam { stroke: var(--ivory); stroke-width: 1.25; }
+.string { stroke: var(--line-strong); stroke-width: 1; }
+.pan { stroke: var(--ivory-2); stroke-width: 1.25; }
+.pan-dot { fill: var(--ivory); }
+.pan-dot.n { fill: var(--accent); }
+.pan-name { fill: var(--ivory-2); font: 400 14px var(--sans); }
+.pan-name.n { fill: var(--accent); }
+.scale.void svg { opacity: 0.38; }
+
+.after { display: grid; justify-items: center; gap: var(--s-4); max-width: 38rem; }
+.verdict { font-family: var(--serif); font-weight: 500; font-size: clamp(2rem, 3.6vw, 3rem); line-height: 1.04; letter-spacing: -0.01em; text-wrap: balance; }
+.res.judging .verdict { font-size: clamp(1.5rem, 2.4vw, 2rem); color: var(--ivory-2); display: inline-flex; align-items: center; gap: var(--s-4); }
+.rating { display: flex; align-items: baseline; gap: var(--s-3); }
+.rating .elo { font-size: var(--t-2xl); }
+.rating .delta { font-family: var(--mono); font-size: var(--t-md); color: var(--ivory-2); }
+.rating .delta.up { color: var(--accent); }
+.rating .delta.unrated { font-family: var(--sans); font-size: var(--t-sm); color: var(--ash); }
+.judge-line { margin: 0; max-width: 30em; font-family: var(--serif); font-weight: 500; font-size: var(--t-lg); line-height: 1.4; text-wrap: pretty; }
+.judge-line:empty, .caption:empty { display: none; }
+.caption { font-size: var(--t-xs); color: var(--ash); max-width: 34em; }
+.acts { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); margin-top: var(--s-2); }
+
+@media (max-width: 760px) {
+  .fulcrum { width: 10%; }
+  .pan-name { font-size: 26px; }
+}

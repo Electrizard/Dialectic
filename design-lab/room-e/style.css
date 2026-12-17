@@ -1,0 +1,124 @@
+/* Debate room E: Under the Horizon. Room A, turned into a place.
+   The singularity no longer sits between the clocks: it hangs over the room, far larger than the
+   screen, and its lower rim is the ceiling. The proposition is written inside it. The two clocks
+   sit on its shoulders, where Match C left the two names, and a soft light gathers on the rim on
+   the side of whoever holds the floor. Arguments rise from the composer and pass up under the rim,
+   fading as they go; yours lean toward your clock, theo.v's toward theirs. When a clock runs low,
+   the horizon lowers and the edges of the room darken. The arguments stay set as plainly as Room A's. */
+
+:root { --rim-y: 180px; --shoulder: 360px; --clock-y: 104px; --dock-h: 14rem; --pressure: 0; --col: 46rem; }
+html, body { height: 100%; overflow: hidden; }
+
+/* The light on the rim, ivory on your side, cobalt on theo.v's */
+.glow {
+  position: fixed; left: 0; top: 0; z-index: 1; width: 26rem; height: 16rem; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(236, 230, 216, 0.2), rgba(236, 230, 216, 0.06) 55%, transparent);
+  mix-blend-mode: screen; transition: transform 1100ms var(--ease), opacity 600ms var(--ease), background 600ms;
+}
+.glow.against { background: radial-gradient(closest-side, rgba(147, 164, 240, 0.3), rgba(147, 164, 240, 0.08) 55%, transparent); }
+.glow.off { opacity: 0; }
+
+/* The room closes in when a clock runs low. */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 2; pointer-events: none;
+  box-shadow: inset 0 0 18vmin 6vmin #000; opacity: calc(var(--pressure) * 0.95);
+}
+
+/* ---------- Inside the horizon ---------- */
+.cap {
+  position: fixed; z-index: 5; left: 0; right: 0; top: 0; height: var(--rim-y);
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; padding: var(--s-4) var(--gutter) 0;
+}
+.cap .brand { margin-top: 0.35rem; }
+.cap .menu-wrap { justify-self: end; }
+.r-prop {
+  align-self: center; margin-top: calc(-1 * var(--s-3)); max-width: 17em; text-align: center;
+  font-family: var(--serif); font-weight: 500; font-size: clamp(1.5rem, 2.3vw, 2.05rem); line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance;
+}
+
+/* ---------- On the shoulders ---------- */
+#c-me, #c-opp { position: fixed; z-index: 5; top: var(--clock-y); width: 15.5rem; transform: translateY(-50%); }
+#c-me { right: calc(50% + var(--shoulder)); justify-items: end; text-align: right; }
+#c-me .ticks { flex-direction: row-reverse; }
+#c-opp { left: calc(50% + var(--shoulder)); justify-items: start; text-align: left; }
+#c-opp .ticks { flex-direction: row; }
+.shoulders .ticks { width: 100%; }
+.shoulders .clock .who b { font-family: var(--serif); font-size: var(--t-xl); font-weight: 500; }
+.shoulders .clock .time { font-size: clamp(2rem, 3.1vw, 2.7rem); }
+.shoulders .clock .who, .shoulders .clock .time { text-shadow: 0 0 18px var(--bg), 0 0 8px var(--bg), 0 0 3px var(--bg); }
+
+.status {
+  position: fixed; z-index: 5; left: 50%; top: calc(var(--rim-y) + 1.5rem); transform: translateX(-50%); text-shadow: 0 0 12px var(--bg), 0 0 4px var(--bg);
+  font-size: var(--t-sm); color: var(--ivory-2); white-space: nowrap;
+}
+.status.live { color: var(--ivory); font-weight: 500; }
+
+/* ---------- The hall: arguments pass up under the rim ---------- */
+.hall {
+  position: fixed; z-index: 3; left: 0; right: 0; top: calc(var(--rim-y) + 3.6rem); bottom: calc(var(--dock-h) - var(--s-5));
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 5.5rem, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 5.5rem, #000 calc(100% - 2rem), transparent);
+  padding: 4rem var(--gutter) 2.5rem;
+}
+.opening { width: min(100%, 28rem); margin: 12vh auto 0; text-align: center; color: var(--ivory-2); }
+.args { width: min(100%, var(--col)); margin: 0 auto; display: grid; gap: var(--s-6); }
+.arg { display: grid; gap: var(--s-2); }
+.arg.for { margin-right: clamp(0rem, 7vw, 5.5rem); }
+.arg.against { margin-left: clamp(1rem, 7vw, 5.5rem); padding-left: var(--s-5); box-shadow: inset 1px 0 0 var(--accent); }
+.arg .by { display: flex; gap: var(--s-3); align-items: baseline; font-size: var(--t-sm); color: var(--ash); }
+.arg .by b { font-weight: 500; color: var(--ivory-2); }
+.arg.against .by b { color: var(--accent); }
+.arg .body { font-family: var(--serif); font-weight: 500; font-size: var(--t-lg); line-height: 1.48; overflow-wrap: anywhere; white-space: pre-wrap; }
+.arg.writing .body { display: flex; align-items: center; gap: var(--s-3); font-family: var(--sans); font-size: var(--t-sm); color: var(--ivory-2); }
+.arg.fresh { animation: rise 620ms var(--ease); }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+
+/* ---------- The dock ---------- */
+.dock {
+  position: fixed; z-index: 6; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(to top, var(--bg) calc(100% - var(--s-5)), rgba(1, 2, 10, 0));
+  padding: var(--s-5) var(--gutter) calc(var(--s-4) + var(--lab-h, 0px));
+}
+.dock-in { width: min(100%, var(--col)); margin: 0 auto; display: grid; gap: var(--s-3); }
+.end-ask {
+  display: grid; gap: var(--s-3); padding: var(--s-4); background: var(--panel-bg);
+  border: 1px solid var(--line); box-shadow: inset 2px 0 0 var(--ivory); border-radius: 4px;
+}
+.end-ask p { font-size: var(--t-sm); color: var(--ivory-2); }
+.end-ask b { color: var(--ivory); font-weight: 500; }
+.end-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.composer { display: grid; gap: var(--s-2); }
+.composer textarea {
+  width: 100%; min-height: 6rem; max-height: 36vh; resize: vertical; padding: var(--s-3) var(--s-4);
+  border-radius: var(--radius); background: rgba(2, 3, 12, 0.9); border: 1px solid var(--line-strong);
+  font-family: var(--serif); font-weight: 500; font-size: var(--t-lg); line-height: 1.42;
+}
+.composer textarea:focus { outline: none; border-color: var(--ivory); }
+.composer textarea::placeholder { color: var(--ash); }
+.c-foot { display: flex; align-items: center; gap: var(--s-4); }
+.hint { margin-right: auto; font-size: var(--t-xs); color: var(--ash); }
+.count { font-size: var(--t-xs); color: var(--ash); font-variant-numeric: tabular-nums; }
+.count.near { color: var(--ivory-2); }
+.count.full { color: var(--ivory); }
+.over { display: flex; justify-content: center; }
+
+@media (max-width: 760px) {
+  .cap { grid-template-columns: 1fr auto; }
+  .r-prop { position: absolute; left: 50%; top: 2.1rem; transform: translateX(-50%); width: 11.5rem; font-size: 1rem; line-height: 1.12; margin: 0; }
+  .cap .brand span { display: none; }
+  .cap .btn { min-height: 2.25rem; padding: 0 var(--s-4); font-size: var(--t-sm); }
+  #c-me, #c-opp { width: calc(50% - var(--gutter) - 0.5rem); transform: none; top: calc(var(--rim-y) + 0.6rem); }
+  #c-me { right: auto; left: var(--gutter); justify-items: start; text-align: left; }
+  #c-me .ticks { flex-direction: row; }
+  #c-opp { left: auto; right: var(--gutter); justify-items: end; text-align: right; }
+  #c-opp .ticks { flex-direction: row-reverse; gap: 1px; overflow: hidden; }
+  #c-me .ticks { gap: 1px; overflow: hidden; }
+  .shoulders .clock .time { font-size: 1.75rem; }
+  .shoulders .clock .who b { font-size: var(--t-md); }
+  .status { display: none; }
+  .hall { top: calc(var(--rim-y) + 6.6rem); padding-top: 2rem; }
+  .arg.for, .arg.against { margin-left: 0; margin-right: 0; }
+  .hint { display: none; }
+  .count { margin-right: auto; }
+}

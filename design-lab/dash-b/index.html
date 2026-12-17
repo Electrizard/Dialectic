@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dialectic: Dashboard B, Atmospheric Arena</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="../shared/tokens.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <a class="visually-hidden" href="#main">Skip to content</a>
+  <canvas class="backdrop" aria-hidden="true"></canvas>
+
+  <header class="top">
+    <a class="brand" href="#" aria-label="Dialectic home">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="#000" stroke="currentColor" stroke-width="1.5"/></svg>
+      <span>Dialectic</span>
+    </a>
+    <nav class="tabs" aria-label="Main">
+      <a href="#" aria-current="page">Arena</a>
+      <a href="#">Leaderboard</a>
+      <a href="#">History</a>
+    </nav>
+    <div class="account">
+      <a class="upgrade" href="#">Get unlimited debates</a>
+      <button class="avatar" type="button" aria-label="Account menu for mara_k" aria-haspopup="menu" id="avatar"></button>
+    </div>
+  </header>
+
+  <main id="main" class="arena">
+    <section class="identity" aria-labelledby="id-title">
+      <h1 id="id-title" class="visually-hidden">Your arena</h1>
+      <p class="handle" id="handle"></p>
+      <p class="elo-label">Rating</p>
+      <p class="elo num" id="elo"></p>
+      <p class="elo-sub" id="elo-sub"></p>
+      <div class="form" id="form" role="img"></div>
+      <p class="allow" id="allow"></p>
+
+      <h2 class="recent-title">Last debates</h2>
+      <ul class="recent" id="recent"></ul>
+    </section>
+
+    <section class="center" aria-labelledby="ranked-title">
+      <h2 id="ranked-title" class="visually-hidden">Ranked debate</h2>
+      <button class="void" id="void" type="button" aria-describedby="void-desc">
+        <span class="void-title" id="void-title">Ranked</span>
+        <span class="void-action" id="void-action">Find an opponent</span>
+        <span class="void-meta num" id="void-meta">05:00 each</span>
+      </button>
+      <p class="visually-hidden" id="void-desc">Starts ranked matchmaking with the settings below.</p>
+
+      <div class="controls" id="controls">
+        <div class="seg" role="group" aria-label="How to choose the proposition" id="kind">
+          <button type="button" aria-pressed="true" data-kind="quick">Quick play</button>
+          <button type="button" aria-pressed="false" data-kind="choose">Choose a proposition</button>
+        </div>
+        <div class="chosen" id="chosen" hidden>
+          <p class="chosen-prop" id="chosen-prop"></p>
+          <div class="seg" role="group" aria-label="Your side" id="side">
+            <button type="button" aria-pressed="true" data-side="affirm">Affirm</button>
+            <button type="button" aria-pressed="false" data-side="negate">Negate</button>
+            <button type="button" aria-pressed="false" data-side="any">Either</button>
+          </div>
+        </div>
+        <p class="kind-hint" id="kind-hint">Dialectic picks the proposition and your side.</p>
+        <button class="btn btn-quiet cancel" type="button" id="cancel" hidden>Cancel search</button>
+      </div>
+    </section>
+
+    <section class="private" aria-labelledby="private-title">
+      <h2 id="private-title">Private debate</h2>
+      <p class="private-sub">Argue with someone you know. Judged, never rated.</p>
+      <label class="field">
+        <span>Proposition</span>
+        <textarea id="custom-prop" rows="2">Chess is an art, not a sport.</textarea>
+      </label>
+      <div class="field">
+        <span id="time-label">Time each</span>
+        <div class="seg" role="group" aria-labelledby="time-label" id="time">
+          <button type="button" aria-pressed="false">1 min</button>
+          <button type="button" aria-pressed="false">3 min</button>
+          <button type="button" aria-pressed="true">5 min</button>
+        </div>
+      </div>
+      <div class="invite" id="invite">
+        <button class="btn btn-secondary" type="button" id="create">Create invite link</button>
+      </div>
+    </section>
+
+    <section class="strip" aria-labelledby="strip-title">
+      <h2 id="strip-title" class="strip-title">Propositions in rotation</h2>
+      <ul class="strip-list" id="strip"></ul>
+    </section>
+  </main>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

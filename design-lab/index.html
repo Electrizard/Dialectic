@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dialectic design lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500&family=Spectral:wght@300&display=swap">
+  <link rel="stylesheet" href="./shared/tokens.css">
+  <style>
+    /* .wrap-scoped so these win over tokens.css's reset after the build merges both into one file. */
+    html body { background: #050506; }
+    .wrap { max-width: 84rem; margin: 0 auto; padding: var(--s-8) clamp(1rem, 4vw, 3rem) var(--s-9); }
+    header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-7); align-items: end; padding-bottom: var(--s-6); border-bottom: 1px solid var(--line); }
+    .wrap h1 { font-family: "Spectral", serif; font-weight: 300; font-size: var(--t-3xl); line-height: 1; letter-spacing: -0.02em; }
+    header p { color: var(--ivory-2); max-width: 34em; font-size: var(--t-sm); }
+    header p + p { margin-top: var(--s-2); color: var(--ash); }
+    kbd { font-family: var(--mono); font-size: 0.92em; padding: 0 4px; border: 1px solid var(--line-strong); border-radius: 2px; }
+    .wrap h2 { margin: var(--s-8) 0 var(--s-5); font-size: var(--t-base); font-weight: 500; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-7) var(--s-5); }
+    .item { display: grid; gap: var(--s-3); align-content: start; }
+    .thumb { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: #000; transition: border-color 200ms var(--ease); }
+    .item:hover .thumb, .item:focus-within .thumb { border-color: var(--ivory-2); }
+    .thumb iframe { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; border: 0; transform-origin: 0 0; pointer-events: none; }
+    .item h3 { font-size: var(--t-md); font-weight: 500; }
+    .item h3 a::after { content: ""; position: absolute; inset: 0; }
+    .item { position: relative; }
+    .item h3 span { color: var(--ash); font-weight: 400; margin-right: var(--s-2); }
+    .item p { font-size: var(--t-sm); color: var(--ivory-2); max-width: 32em; }
+    .wrap .sec-note { max-width: 46em; font-size: var(--t-sm); color: var(--ivory-2); margin: calc(var(--s-3) * -1) 0 var(--s-5); }
+    .flow { margin-top: var(--s-7); }
+    .wrap .flow h2 { margin-top: 0; }
+    .flow p { max-width: 46em; font-size: var(--t-sm); color: var(--ivory-2); }
+    .flow-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); margin-top: var(--s-5); }
+    .flow-links a { display: grid; gap: 2px; padding: var(--s-4) var(--s-5); border: 1px solid var(--line-strong); border-radius: var(--radius); font-weight: 500; transition: border-color 200ms var(--ease), background 200ms var(--ease); }
+    .flow-links a:hover { border-color: var(--ivory); background: rgba(236, 230, 216, 0.04); }
+    .flow-links span { font-weight: 400; font-size: var(--t-sm); color: var(--ash); }
+    @media (max-width: 900px) { .flow-links { grid-template-columns: 1fr; } }
+    .round-one { margin-top: var(--s-9); padding-top: var(--s-2); border-top: 1px solid var(--line); }
+    .round-one .grid + .grid { margin-top: var(--s-7); }
+    .round-one .item p { color: var(--ash); }
+    #home-4, #home-3, #home-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #dash-4, .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 900px) { #home-5, #home-4, #home-3, #home-2, #dash-4, .grid.two { grid-template-columns: 1fr; } }
+    @media (max-width: 900px) { header, .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <h1>Dialectic design lab</h1>
+      <div>
+        <p>Round nine: the missing states, with Dashboard H and new states in the debate rooms and judgments. Round eight: every other screen, one prototype each. Sign in, password reset, the invite, the leaderboard, history, not found, the error page, and a component sheet that shows every shared piece in its states. Round seven (the match, refined) is still open for review just below it, with the whole-match preview; round six, the homepages (J, K and L) and Dashboard G are kept further down. These are visual prototypes with mock interactions; nothing connects to accounts, matchmaking or the database.</p>
+        <p>Inside any prototype, the bar at the bottom left steps between concepts, as do the <kbd>[</kbd> and <kbd>]</kbd> keys. The bar at the bottom right shows each state of the screen, such as their turn, time low, a forfeit or no contest.</p>
+      </div>
+    </header>
+
+    <section aria-labelledby="page9-title">
+      <h2 id="page9-title">Round nine: the missing states</h2>
+      <p class="sec-note">Dashboard H brings the dashboard's missing states together. The other additions live in existing prototypes, in their state bars: every debate room (A–F) gains Loading, Didn’t load and Action failed; both judgments gain Still judging, No judgment and Didn’t load; and the argument limit is now 2,000 characters, as the database allows.</p>
+      <div class="grid" id="page-9"></div>
+    </section>
+
+    <section aria-labelledby="page8-title">
+      <h2 id="page8-title">Round eight: every other screen</h2>
+      <div class="grid" id="page-8"></div>
+    </section>
+
+    <section class="flow" aria-labelledby="flow-title">
+      <h2 id="flow-title">Play the whole match</h2>
+      <p>From the search to the judgment in one go: Match found C, then the room you pick, then Result C and Judgment A. In the room, argue as long as you like; when you want the result, choose Request end in More (theo.v agrees in this preview) or Skip to the result in the lab bar.</p>
+      <ul class="flow-links">
+        <li><a href="./match-c/index.html?state=searching&amp;flow=room-d">With Debate room D <span>The Table, Refined</span></a></li>
+        <li><a href="./match-c/index.html?state=searching&amp;flow=room-e">With Debate room E <span>Under the Horizon</span></a></li>
+        <li><a href="./match-c/index.html?state=searching&amp;flow=room-f">With Debate room F <span>The Working Table</span></a></li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="match7-title">
+      <h2 id="match7-title">Round seven: an opponent is found</h2>
+      <div class="grid two" id="match-7"></div>
+    </section>
+
+    <section aria-labelledby="room7-title">
+      <h2 id="room7-title">Round seven: the debate room</h2>
+      <div class="grid" id="room-7"></div>
+    </section>
+
+    <section aria-labelledby="result7-title">
+      <h2 id="result7-title">Round seven: the result</h2>
+      <div class="grid two" id="result-7"></div>
+    </section>
+
+    <section class="round-one" aria-labelledby="match6-title">
+      <h2 id="match6-title">Round six, for reference: an opponent is found</h2>
+      <div class="grid two" id="match-6"></div>
+    </section>
+
+    <section class="round-one" aria-labelledby="room6-title">
+      <h2 id="room6-title">Round six, for reference: the debate room</h2>
+      <div class="grid" id="room-6"></div>
+    </section>
+
+    <section class="round-one" aria-labelledby="result6-title">
+      <h2 id="result6-title">Round six, for reference: the result</h2>
+      <div class="grid two" id="result-6"></div>
+    </section>
+
+    <section class="round-one" aria-labelledby="judge6-title">
+      <h2 id="judge6-title">Round six: the judgment, unchanged</h2>
+      <div class="grid two" id="judge-6"></div>
+    </section>
+
+    <section class="round-one" aria-labelledby="home5-title">
+      <h2 id="home5-title">Round five: homepages, for reference</h2>
+      <div class="grid" id="home-5"></div>
+    </section>
+
+    <section class="round-one" aria-labelledby="dash4-title">
+      <h2 id="dash4-title">Dashboard G, unchanged since round four</h2>
+      <div class="grid" id="dash-4"></div>
+    </section>
+
+    <section class="round-one" aria-labelledby="r4-title">
+      <h2 id="r4-title">Round four, for reference</h2>
+      <div class="grid" id="home-4"></div>
+    </section>
+
+    <section class="round-one" aria-labelledby="r3-title">
+      <h2 id="r3-title">Round three, for reference</h2>
+      <div class="grid" id="home-3"></div>
+    </section>
+
+    <section class="round-one" aria-labelledby="r2-title">
+      <h2 id="r2-title">Round two, for reference</h2>
+      <div class="grid" id="home-2"></div>
+      <div class="grid" id="dash-2"></div>
+    </section>
+
+    <section class="round-one" aria-labelledby="r1-title">
+      <h2 id="r1-title" class="r1-title">Round one, for reference</h2>
+      <div class="grid" id="home-1"></div>
+      <div class="grid" id="dash-1"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { CONCEPTS } from './shared/lab.js';
+    const DESC = {
+      'dash-h': 'Every state. Dashboard G’s layout, now with every state the app’s dashboard can be in. The free plan counts down its five ranked debates; at five of five the void offers unlimited debates and the upgrade asks once. Premium drops the allowance and the upgrade link, and the account menu manages the subscription. Back from checkout, the payment confirms in a notice under the bar. A first visit, loading and a failed load are covered too. The private debate gains your side and its invite’s whole life: waiting, copied, cancelled, failed.',
+      'auth-a': 'In front of the horizon. The sign-in dialog over the homepage hero, dimmed behind a low horizon. Sign in and Create account share one dialog, switched at the top; Forgot password and the check-your-email confirmation replace its contents in place. Errors are ivory words on an ivory rule under the field they concern, never red.',
+      'reset-a': 'A narrow column. The reset page under a small, still singularity that brightens once the password is changed. Choose a new password, confirm it, and see where they differ; an expired or used link explains itself and sends a fresh one. Signed in, the same page changes your password.',
+      'join-a': 'An open seat. The invite as Match A’s meeting with one seat empty: the proposition in the void, theo.v on the against side of the rim, and your name waiting on the other. Accepting carries you straight into the room. Signed out, it asks you to sign in first; your own invite shows the link to send; a used or expired one says so.',
+      'board-a': 'The ruled list. The top 50 as one quiet ruled list with mono ratings; no medals, no colour for the top three. Only your row is marked, with a cobalt rule, and the page’s one void sits beside your rank, with a link down to your row. Below the top 50, your row follows a gap; under three ranked debates, the list is dimmed and the way onto it is shown.',
+      'history-a': 'The record. Finished debates grouped by month, newest first. Each row leads with the proposition in Cormorant, then who argued which side, the result as a plain word, the rating change in mono (cobalt only when gained), and the judgment. A thin line of your rating over the last 20 rated debates sits in the head. Twenty at a time.',
+      'notfound-a': 'Nothing here. The singularity alone on the page, whole and slowly turning, with one sentence under it and the way back. A debate you can’t open says why and points to your history.',
+      'error-a': 'Something broke. Not found’s frame with the singularity coming apart: dust thrown out, glow dimmed. Reload gathers it back into a ring. In a debate it says the debate and your clock are still running; details for a bug report are folded underneath.',
+      'sheet-a': 'The sheet. Every shared piece in each of its states, with the one rule for using it: colour and type, the top bar and account menu, buttons, fields and their errors, segmented choices, clocks, the judge’s levels, dialogs, the drawer, toasts, loading and empty states, the daily allowance and the upgrade prompt. The menu, dialog, drawer and toasts work.',
+      'match-c': 'Through the ring. Match A’s search and its meeting: the two names travel out to opposite sides of the rim and the ticks count the opening down. A beat before the last tick, Match B’s fall begins in the same movement: the proposition is drawn into the void, the ring inhales and then opens past the edges of the screen, carrying the names out with it. The room begins in that black, which closes back down into the room’s own void.',
+      'room-d': 'The table, refined. Room A kept and finished. The arguments hold the room’s axis under the proposition and the void, while who spoke, the turn and the time it took hang in the left margin like a script. The composer shares that grid, so writing reads as adding the next line to the record, and a sent argument travels up onto it. A rule on the bench marks whose clock runs.',
+      'room-e': 'Under the horizon. The singularity hangs over the room, far larger than the screen; its rim is the ceiling and the proposition is written inside it. The two clocks sit on its shoulders where Match C left the names, and a soft light gathers on the rim on the side of whoever holds the floor. Arguments pass up under the rim as the debate goes on. When a clock runs low the horizon lowers and the room’s edges darken.',
+      'room-f': 'The working table. Room A’s column, clocks and void, with the space either side put to work. Left: an outline of the debate with each turn’s time, the turn you’re reading lit and the ones you still mean to answer marked, plus how far your clock goes at your pace. Right: private notes. Pin a phrase from theo.v’s argument, start a reply from it, and it ticks itself off when you send; a scratchpad sits below. Notes are never sent or judged.',
+      'result-c': 'Read, then weighed. Result A’s wait: the ring holds “The judge is reading the debate” while its dust is drawn in. When the verdict arrives, the ring shrinks and rises into place as the fulcrum of Result B’s balance; the beam is drawn out of it, a dot drops for every level awarded, criterion by criterion, and only when the beam comes to rest is the verdict read and the rating ticks over. About three seconds, and a click skips it.',
+      'match-a': 'Two names at the rim. The search runs in the void as on Dashboard G. When an opponent is found the ring holds still, the two names travel out to opposite sides of its rim with the side each argues, the proposition fills the void, and a row of ticks fills for three seconds before the room opens.',
+      'match-b': 'Fall in. When an opponent is found the proposition rises over the void, is drawn into it, and the camera follows: the ring opens past the edges of the screen until everything is the inside of the horizon. On the far side the room assembles: two clocks, the proposition, and your move.',
+      'room-a': 'The table. One readable column of arguments set as prose, not chat bubbles: yours flush left, theo.v’s indented behind a cobalt rule. A small, slow singularity sits between the clocks; it is drawn in as a clock runs low and stands still while you type. Abort, request end and forfeit sit behind More; forfeit asks first.',
+      'room-b': 'Crossfire. Two lanes as on Homepage G, each turn starting partway down the last. Select a phrase in theo.v’s argument to quote it in your reply; a hairline threads every quote back to where it was said, through the gutter. The clocks run down the outer edges and empty from the top.',
+      'room-c': 'Descent. Homepage F’s debate, made live. The latest argument is set large above the composer; when the next one arrives, the previous one falls into the singularity and leaves its first sentence in orbit around it. The full text is one click away in the transcript.',
+      'result-a': 'Verdict in the ring. While the judge reads, the dust is drawn in. Then the void holds one word in Gloock: Won, Lost, Draw, Forfeited, Aborted or No contest. The ring brightens for a win, dims for a loss and greys when nothing was recorded; the rating ticks over beneath it, followed by the judge’s first sentence.',
+      'result-b': 'The balance settles. Sample D’s beam with the singularity as its fulcrum, the beam vanishing into the horizon. It wavers while the judge reads, then a dot drops into a pan for every level awarded, criterion by criterion, and the beam tips toward the winner. A forfeit tips it with empty pans; an abort leaves it empty and greyed.',
+      'judge-a': 'Re-reading. The whole debate on the left. On the right the judge goes through it one criterion at a time: each player’s level, the finding in words, and the turns it rests on, lit in the transcript. The written verdict follows, with what the winner did well and what the loser could improve.',
+      'judge-b': 'Ledger and notes. A ledger of the six criteria with both players side by side and the minimum standards beneath. Then the judgment as numbered paragraphs with the judge’s notes in the margin against the sentences they concern. The transcript is folded at the end, with those sentences underlined.',
+      'home-f': 'Refined consolidation. The hero goes dark and a sentence rises out of the void. The propositions are drawn as figures across a cobalt panorama. The debate plays on its own once in view: each turn is written, then spirals into the void, faster and faster until a sentence is cut off mid-word and everything stops. The judge weighs both sides on Sample D’s beam and explains the verdict. Ends on Sample B’s question. Cormorant.',
+      'home-g': 'Experimental refinement. The sentence is passed through and the page continues inside the void, where each proposition’s figure is drawn and erased. The debate is a crossfire: two lanes typed live, each reply threaded to the phrase it answers, the camera pulling back until the exchange is too much to hold. Then a hard cut to one unfinished sentence. The judge re-reads the whole transcript, criterion by criterion. Spectral.',
+      'dash-g': 'Refined orbit. Dashboard D at a slightly smaller scale, in the cobalt palette. Six propositions, one from each field, drift slowly around the void and stop when you reach for one. Searching shows the clock in the void with Cancel search directly beneath it. Round four: Ranked and Quick play in the void are set in Gloock again, as in Dashboard D.',
+      'home-j': 'Faithful refinement. Homepage H’s page with Homepage F’s example debate: it starts on its own when it comes into view, speeds up turn by turn and outruns the reader. When the clocks run out, the camera begins to pull away in the same instant, slowly at first and then faster and faster, in one unbroken movement: the debate shrinks into the event horizon, the void becomes a point, and stars stream past until a tiny singularity holds near the centre of open space. Scrolling glides, heavier over the debate and quicker over the modes, and holds the debate until it ends.',
+      'home-k': 'Cinematic exploration. The same debate and the same single movement, filmed with more depth. As the camera pulls away the debate tilts back and the frame rolls slightly; dust clouds rush past the lens, then stars, then a far sky with distant galaxies opens around a singularity that ends as a single point of light with a faint lens flare. The pull lasts longer and travels much farther.',
+      'home-l': 'Creative exploration. The debate builds a corridor: each argument arrives where it does in Homepage F, then steps back along two walls receding toward the void, so the whole exchange is visible as a perspective of earlier turns. When it ends, the camera pulls back through that corridor; the arguments pass on either side, each thinning into a line of light before the void becomes a point among the stars.',
+      'home-h': 'Refined consolidation. Homepage F’s hero, propositions, modes and closing question, with Homepage G’s crossfire debate and judge. When the exchange is cut off, the clocks freeze and, after a beat of silence, the camera pulls away faster and faster: the debate shrinks into the event horizon, the void becomes a point, and stars stream past until a single singularity holds in open space. The page resists scrolling as the debate approaches and while it plays, then lets go.',
+      'home-i': 'Experimental refinement. The same page, a different ending. After the silence the debate tilts back into the plane of the void and its words become an accretion disc, still turning. Then the pull: the disc narrows to a glint, the hole to a point, and a deep field of stars and distant galaxies opens around it. Scrolling glides here, heavier over the debate and quicker over the modes, and an elastic edge holds the debate until it ends.',
+      'home-d': 'One continuous descent. Sample A’s horizon, then a singularity that never leaves the screen: each proposition changes its physics, it becomes the point between two clocks through a twelve-turn debate, the fulcrum of the judge’s scale, and finally opens around the question. Glacial palette, Spectral.',
+      'home-e': 'A star chart. Sample A’s horizon scatters into a sky where each proposition is drawn as a constellation and read along its lines. The debate accumulates into a column inside the void, the modes split into public and private, and the judgment is annotated against the transcript. Cobalt palette, Cormorant.',
+      'dash-d': 'Orbit. Closest to Dashboard B: a much larger void is still the ranked button, and featured propositions orbit it. Choosing one asks your side and writes it into the void. Navy, Gloock.',
+      'dash-e': 'Docket. Propositions become a full column on the left, each with For and Against on the row. The void in the centre holds your choice and starts the search; you and the private debate sit on the right. Glacial, Spectral.',
+      'dash-f': 'Proposition in the void. The largest ring: the proposition is written inside it, with arrows to step through all thirty and your side beneath. Everything else retreats to the four corners. Cobalt, Cormorant.',
+      'home-a': 'Restraint. An event horizon rises from the bottom edge, contracts to a point as you scroll and scatters into dust. Monochrome, light serif, long silences between ideas.',
+      'home-b': 'An experience. One singularity persists through five sticky scenes: it disperses behind the propositions, condenses into the point between two clocks, and forms again around the final question.',
+      'home-c': 'An essay. The ring is a printed halftone plate rather than a light. The page turns quickly into questions, a debate set as dialogue, and the six criteria with their sources.',
+      'dash-a': 'Functional clarity. Ranked and custom side by side with a clear primary, rating and record in one panel, propositions filterable by field. Cosmic identity kept to the logo and one printed mark.',
+      'dash-b': 'The arena. The live singularity is the ranked button: press its void to search and the field draws inward. Private debates sit on a quieter panel to the side.',
+      'dash-c': 'A front page. The proposition of the day leads, your standing is written as sentences, and the archive quotes the judge. Invitations are completed as a sentence.',
+    };
+    for (const c of CONCEPTS) {
+      const el = document.createElement('article');
+      el.className = 'item';
+      el.innerHTML = `
+        <div class="thumb"><iframe src="./${c.id}/index.html?thumb" title="" tabindex="-1" aria-hidden="true" loading="lazy"></iframe></div>
+        <h3><a href="./${c.id}/index.html"><span>${c.group} ${c.letter}</span>${c.title}</a></h3>
+        <p>${DESC[c.id]}</p>`;
+      const prefix = c.round >= 8 ? 'page' : { Homepage: 'home', Dashboard: 'dash', 'Match found': 'match', 'Debate room': 'room', Result: 'result', Judgment: 'judge' }[c.group];
+      document.getElementById(`${prefix}-${c.round}`).appendChild(el);
+    }
+    // Scale each 1440 × 900 frame to its thumbnail.
+    const ro = new ResizeObserver(entries => {
+      for (const e of entries) e.target.querySelector('iframe').style.transform = `scale(${e.contentRect.width / 1440})`;
+    });
+    document.querySelectorAll('.thumb').forEach(t => ro.observe(t));
+  </script>
+</body>
+</html>

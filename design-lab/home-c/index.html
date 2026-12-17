@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dialectic: Homepage C, Intellectual / Existential</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&display=swap">
+  <link rel="stylesheet" href="../shared/tokens.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <a class="visually-hidden" href="#main">Skip to content</a>
+
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="Dialectic home">Dialectic</a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#questions">Ranked debate</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-quiet" href="#begin">Sign in</a>
+      <a class="btn btn-primary" href="#begin">Get started</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="hero-stage">
+        <canvas class="plate" aria-hidden="true"></canvas>
+        <div class="hero-copy">
+          <h1 id="hero-title">Question Everything.</h1>
+          <p>Dialectic is a place to argue one side of a hard question against someone who holds the other, and to have the reasoning judged.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="essay" aria-label="About Dialectic">
+      <p>Most arguments are never finished. They end when someone gets bored, raises their voice, or changes the subject. Here an argument has a proposition, two sides, a clock for each, and an end. When it ends, a judge reads what each of you actually wrote and says whose reasoning held.</p>
+    </section>
+
+    <section class="questions" id="questions" aria-labelledby="q-title">
+      <div class="questions-head">
+        <h2 id="q-title">Six of the thirty questions you can argue today</h2>
+        <p>Each comes from a different field. Pick a side, or let Dialectic pick the question and the side for you.</p>
+      </div>
+      <ol class="index" id="index"></ol>
+    </section>
+
+    <section class="how" id="how" aria-labelledby="how-title">
+      <h2 id="how-title" class="section-title">How a debate works</h2>
+      <ol class="steps">
+        <li>
+          <h3>Take a side</h3>
+          <p>In ranked play, choose a proposition and argue for it or against it, or let Dialectic choose both. In a custom game, write your own proposition and invite someone by link.</p>
+        </li>
+        <li>
+          <h3>Argue in turns</h3>
+          <p>Each of you has a clock, five minutes in ranked play. Yours runs only while it is your turn, and stops when you send. Run out and the debate ends.</p>
+        </li>
+        <li>
+          <h3>Read the judgment</h3>
+          <p>The transcript goes to the judge, who assesses both sides against six criteria and explains the result. Ranked results move your Elo rating.</p>
+        </li>
+      </ol>
+
+      <figure class="dialogue" aria-labelledby="dialogue-cap">
+        <figcaption id="dialogue-cap"><span>A ranked debate, four turns in.</span> <span class="prop" id="dialogue-prop"></span></figcaption>
+        <div id="dialogue"></div>
+      </figure>
+    </section>
+
+    <section class="criteria" aria-labelledby="crit-title">
+      <h2 id="crit-title" class="section-title">The six criteria</h2>
+      <p class="section-sub">The judge looks for reasoning that holds, not confidence or flourish. Each side is assessed separately, so both can fall short, and the judge can decline to name a winner.</p>
+      <ul class="crit-grid" id="crit-grid"></ul>
+    </section>
+
+    <section class="ruling" aria-labelledby="ruling-title">
+      <h2 id="ruling-title" class="section-title">The judgment on the debate above</h2>
+      <div class="ruling-doc" id="ruling"></div>
+    </section>
+
+    <section class="begin" id="begin" aria-labelledby="begin-title">
+      <canvas class="plate-small" aria-hidden="true"></canvas>
+      <h2 id="begin-title">What do you believe?</h2>
+      <form class="believe" id="believe">
+        <p class="believe-line">
+          <label for="side">I will argue</label>
+          <select id="side" name="side">
+            <option value="for">for</option>
+            <option value="against">against</option>
+          </select>
+          <label for="prop">the proposition</label>
+          <select id="prop" name="prop"></select>
+        </p>
+        <div class="believe-actions">
+          <button class="btn btn-primary" type="submit">Find an opponent</button>
+          <span class="believe-status" id="believe-status" role="status"></span>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>Dialectic</span>
+    <span>Design prototype. Nothing here is live.</span>
+  </footer>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dialectic: Leaderboard A, The Ruled List</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="../shared/tokens.css">
+  <link rel="stylesheet" href="../shared/app.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <canvas class="backdrop" id="cosmos" aria-hidden="true"></canvas>
+  <header class="top" id="top"></header>
+  <main class="pg">
+    <div class="pg-head board-head">
+      <div>
+        <h1>Leaderboard</h1>
+        <p>Rated players with three or more ranked debates, by rating.</p>
+      </div>
+      <div class="standing" id="standing" aria-live="polite"></div>
+    </div>
+    <div id="body" aria-live="polite"></div>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

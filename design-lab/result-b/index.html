@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dialectic: Result B, The Balance Settles</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="../shared/tokens.css">
+  <link rel="stylesheet" href="../shared/app.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <canvas class="backdrop" id="cosmos" aria-hidden="true"></canvas>
+  <header class="top" id="top"></header>
+
+  <main class="res" id="main">
+    <div class="res-head">
+      <p class="mode" id="mode"></p>
+      <p class="r-prop" id="prop"></p>
+    </div>
+    <div class="scale" id="scale">
+      <svg viewBox="0 0 900 230" id="beam" role="img" aria-label=""></svg>
+      <div class="fulcrum" id="fulcrum" aria-hidden="true"></div>
+    </div>
+    <div class="after" id="after">
+      <h1 class="verdict" id="verdict" aria-live="polite"></h1>
+      <p class="rating" id="rating"><span class="label">Rating</span> <span class="elo" id="elo"></span> <span class="delta" id="delta"></span></p>
+      <blockquote class="judge-line" id="judge-line"></blockquote>
+      <p class="caption" id="caption"></p>
+      <div class="acts" id="acts"></div>
+    </div>
+  </main>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

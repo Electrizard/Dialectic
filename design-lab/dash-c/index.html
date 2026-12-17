@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dialectic: Dashboard C, Editorial / Philosophical</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&display=swap">
+  <link rel="stylesheet" href="../shared/tokens.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <a class="visually-hidden" href="#main">Skip to content</a>
+
+  <header class="masthead">
+    <div class="mast-row">
+      <a class="brand" href="#" aria-label="Dialectic home">
+        <canvas class="mark" aria-hidden="true"></canvas>
+        <span>Dialectic</span>
+      </a>
+      <p class="date" id="date"></p>
+      <div class="account">
+        <span class="who"><span id="handle"></span> <span class="num" id="chip-elo"></span></span>
+        <button class="avatar" type="button" aria-label="Account menu for mara_k" aria-haspopup="menu" id="avatar"></button>
+      </div>
+    </div>
+    <nav class="sections" aria-label="Main">
+      <a href="#" aria-current="page">Today</a>
+      <a href="#propositions">Propositions</a>
+      <a href="#">Leaderboard</a>
+      <a href="#">History</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <div class="front">
+      <section class="lead" aria-labelledby="lead-prop">
+        <p class="kicker">The proposition of the day</p>
+        <h1 class="lead-prop" id="lead-prop"></h1>
+        <p class="lead-q" id="lead-q"></p>
+        <p class="lead-meta" id="lead-meta"></p>
+        <div class="lead-acts" id="lead-acts">
+          <button class="btn btn-primary" type="button" data-side="for">Argue for</button>
+          <button class="btn btn-secondary" type="button" data-side="against">Argue against</button>
+          <button class="btn btn-quiet" type="button" data-side="either">Either side</button>
+        </div>
+        <p class="lead-status" id="lead-status" role="status"></p>
+      </section>
+
+      <aside class="standing" aria-labelledby="standing-title">
+        <h2 id="standing-title">Your standing</h2>
+        <p class="elo num" id="elo"></p>
+        <svg class="spark" id="spark" viewBox="0 0 240 40" preserveAspectRatio="none" role="img" aria-label="Rating over your last 20 rated debates, rising from 1402 to 1486"></svg>
+        <p class="prose" id="standing-prose"></p>
+        <p class="prose small" id="allowance"></p>
+        <button class="btn btn-secondary quick" type="button" id="quick">Quick play: any proposition, any side</button>
+      </aside>
+    </div>
+
+    <section class="props" id="propositions" aria-labelledby="props-title">
+      <div class="props-head">
+        <h2 id="props-title">Propositions</h2>
+        <div class="tabs" role="tablist" aria-label="Fields" id="tabs"></div>
+      </div>
+      <div role="tabpanel" id="tabpanel" aria-labelledby="">
+        <ol class="prop-list" id="prop-list"></ol>
+      </div>
+    </section>
+
+    <div class="lower">
+      <section class="archive" aria-labelledby="archive-title">
+        <h2 id="archive-title">From your recent debates</h2>
+        <ol class="entries" id="entries"></ol>
+        <a class="more" href="#">All of your debates</a>
+      </section>
+
+      <section class="invite" aria-labelledby="invite-title">
+        <h2 id="invite-title">Argue with someone you know</h2>
+        <form class="sentence" id="invite-form">
+          <p>
+            <label for="inv-prop">Invite someone to argue that</label>
+            <input id="inv-prop" type="text" value="Chess is an art, not a sport." aria-describedby="inv-help">
+            <label for="inv-time">with</label>
+            <select id="inv-time"><option>one</option><option>three</option><option selected>five</option></select>
+            <span>minutes each.</span>
+            <label for="inv-side">I will argue</label>
+            <select id="inv-side"><option>for</option><option>against</option><option>either side</option></select><span>.</span>
+          </p>
+          <p class="help" id="inv-help">Custom debates are judged but not rated. The link works for 24 hours.</p>
+          <button class="btn btn-primary" type="submit">Create invite link</button>
+          <div class="inv-result" id="inv-result" role="status"></div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

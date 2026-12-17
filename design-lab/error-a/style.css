@@ -1,0 +1,2 @@
+/* Error A, Something Broke: shares Not found A's frame (../notfound-a/style.css). */
+.say:has(.details[open]) { gap: var(--s-3); }

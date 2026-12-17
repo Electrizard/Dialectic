@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dialectic: Homepage B, Cinematic Exploration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../shared/tokens.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <a class="visually-hidden" href="#main">Skip to content</a>
+  <canvas class="cosmos" aria-hidden="true"></canvas>
+
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="Dialectic home">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="#000" stroke="currentColor" stroke-width="1.5"/></svg>
+      <span>Dialectic</span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#s-arena">How it works</a>
+      <a href="#s-modes">Ranked debate</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-quiet" href="#s-cta">Sign in</a>
+      <a class="btn btn-primary" href="#s-cta">Get started</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Scene 1: the unknown -->
+    <section class="scene" id="s-hero" aria-labelledby="hero-title">
+      <div class="stage hero">
+        <div class="hero-copy">
+          <h1 id="hero-title">Question Everything.</h1>
+          <p>Argue one side of a hard question against someone who believes the other. A judge reads every word.</p>
+        </div>
+        <div class="cue" aria-hidden="true">Scroll</div>
+      </div>
+    </section>
+
+    <!-- Scene 2: propositions surface out of the dust -->
+    <section class="scene" id="s-props" aria-label="Propositions">
+      <div class="stage props-stage">
+        <ol class="props" id="props"></ol>
+        <ol class="props-track" id="props-track" aria-hidden="true"></ol>
+      </div>
+    </section>
+
+    <!-- Scene 3: the dust condenses into the point between two players -->
+    <section class="scene" id="s-arena" aria-labelledby="arena-title">
+      <div class="stage arena">
+        <h2 id="arena-title" class="visually-hidden">How a debate works</h2>
+        <p class="arena-prop" id="arena-prop"></p>
+        <div class="duel" id="duel">
+          <div class="side affirm" data-side="affirm"></div>
+          <div class="pivot" id="pivot" aria-hidden="true"></div>
+          <div class="side negate" data-side="negate"></div>
+        </div>
+        <ol class="lines" id="lines"></ol>
+        <p class="caption" id="caption" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- Two modes: normal flow, a breath between sticky scenes -->
+    <section class="modes" id="s-modes" aria-labelledby="modes-title">
+      <h2 id="modes-title" class="modes-title">Two ways to play.</h2>
+      <div class="modes-grid">
+        <article>
+          <h3>Ranked</h3>
+          <p>Dialectic matches you with an opponent and a proposition, or you choose the proposition and your side. Each player has five minutes. Wins and losses move your Elo rating.</p>
+          <p class="fact"><span class="num">05:00</span> each, rated</p>
+        </article>
+        <article>
+          <h3>Custom</h3>
+          <p>Write any proposition you like and send the invite link to someone you know. Choose how long each of you gets. Custom debates are judged but never rated.</p>
+          <p class="fact"><span class="num">01:00</span>, <span class="num">03:00</span> or <span class="num">05:00</span> each, unrated</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Scene 4: the judge -->
+    <section class="scene" id="s-judge" aria-labelledby="judge-title">
+      <div class="stage judge">
+        <div class="judge-left">
+          <h2 id="judge-title">The judge reads every word.</h2>
+          <p class="judge-sub">It assesses each side against six criteria and explains its decision. Confidence and flourish score nothing on their own.</p>
+          <div class="verdict" id="verdict"></div>
+        </div>
+        <ol class="crit" id="crit"></ol>
+      </div>
+    </section>
+
+    <!-- Scene 5: the invitation, the singularity whole again -->
+    <section class="scene" id="s-cta" aria-labelledby="cta-title">
+      <div class="stage cta">
+        <h2 id="cta-title">What do you believe?</h2>
+        <a class="btn btn-primary" href="#top">Get started</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>Dialectic</span>
+    <span>Design prototype. Nothing here is live.</span>
+  </footer>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

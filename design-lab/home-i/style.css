@@ -1,0 +1,9 @@
+/* Homepage I: Experimental Refinement.
+   The shared homepage (shared/home-core.css) with a different ending. After the silence, the
+   debate tips back into perspective and becomes an accretion disc of its own words, turning
+   around the black hole. The disc and the hole then drift away together on a long,
+   decelerating curve, while a deep field of faint stars and galaxies slowly appears.
+   Scrolling uses momentum with an elastic barrier at the end of the debate (shared/pacing.js). */
+
+#debate { height: 200vh; }
+.xf-plane { will-change: transform; transform-style: flat; }

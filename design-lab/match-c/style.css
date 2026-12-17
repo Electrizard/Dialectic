@@ -1,0 +1,53 @@
+/* Match found C: Through the Ring.
+   Match A's queue and its moment of meeting: the two names travel out to opposite sides of the rim,
+   the proposition fills the void and a row of ticks counts the opening down. A beat before the last
+   tick, Match B's fall begins: the proposition is drawn into the void, the ring inhales, then opens
+   past the edges of the screen, carrying the names out with it. The room begins in that black. */
+
+.rim {
+  position: absolute; left: 50%; top: var(--cy, 50%); display: grid; gap: 2px; width: 12rem;
+  opacity: 0; transform: translate(-50%, -50%) scale(0.6);
+  transition: transform 1100ms var(--ease), opacity 700ms var(--ease);
+  pointer-events: none; text-shadow: 0 0 16px var(--bg), 0 0 6px var(--bg);
+}
+.rim.me { text-align: right; justify-items: end; }
+.rim.opp { text-align: left; justify-items: start; }
+.rim-side { font-size: var(--t-sm); color: var(--ivory-2); }
+.rim.opp .rim-side { color: var(--accent); }
+.rim-name { font-family: var(--serif); font-weight: 500; font-size: var(--t-3xl); line-height: 1; }
+.rim-elo { font-family: var(--mono); font-size: var(--t-base); color: var(--ash); }
+.met .rim { opacity: 1; }
+.met .rim.me { transform: translate(calc(-100% - var(--off)), -50%) scale(1); }
+.met .rim.opp { transform: translate(var(--off), -50%) scale(1); }
+
+.void.found .v-mode { color: var(--ivory-2); font-weight: 400; font-size: var(--t-sm); }
+.void.found .v-prop { font-size: clamp(1.5rem, 2.3vw, 2rem); max-width: 11em; }
+.v-count { display: grid; justify-items: center; gap: var(--s-2); margin-top: var(--s-3); width: 70%; }
+.v-count .ticks { width: 100%; height: 10px; }
+.v-count .ticks span.on { background: var(--ivory); }
+.v-count p { font-size: var(--t-sm); color: var(--ivory-2); }
+
+@media (max-width: 760px) {
+  .stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: center; gap: var(--s-5) var(--s-4); }
+  .void { grid-column: 1 / -1; }
+  .rim { position: static; transform: none !important; width: auto; transition: opacity 600ms var(--ease); }
+  .rim.me { text-align: left; justify-items: start; }
+  .rim.opp { text-align: right; justify-items: end; }
+  .rim-name { font-size: var(--t-2xl); }
+}
+
+/* The fall */
+.rim.riding { transition: none; }
+.void > * { transition: opacity 320ms var(--ease); }
+.pulling .void > :not(.v-prop) { opacity: 0; }
+.v-prop { transform-origin: 50% 50%; will-change: transform, filter, opacity; }
+.blackout { position: fixed; inset: 0; z-index: 50; background: #000; opacity: 0; pointer-events: none; transition: opacity 160ms linear; }
+.blackout.on { opacity: 1; }
+.after-hold {
+  position: fixed; inset: 0; z-index: 51; display: grid; place-content: center; justify-items: center; gap: var(--s-3);
+  animation: hold-in 600ms var(--ease);
+}
+@keyframes hold-in { from { opacity: 0; } }
+.top { transition: opacity 500ms var(--ease); }
+.pulling .top { opacity: 0; }
+.void.found .v-sub { text-wrap: balance; }

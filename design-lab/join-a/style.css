@@ -1,0 +1,41 @@
+/* Invite A: An Open Seat.
+   The page an invite link opens. It reads like Match A's moment of meeting with one seat still
+   open: the proposition in the void, theo.v already at the rim on their side, and your side
+   waiting. Accepting opens the debate the way Match C does, into Room D. When the invite can't be
+   used, the rim empties and the ring dims. */
+
+.rim {
+  position: absolute; left: 50%; top: var(--cy, 50%); display: grid; gap: 2px; width: 12rem;
+  opacity: 0; transform: translate(-50%, -50%) scale(0.6);
+  transition: transform 1100ms var(--ease), opacity 700ms var(--ease);
+  pointer-events: none; text-shadow: 0 0 16px var(--bg), 0 0 6px var(--bg);
+}
+.rim.me { text-align: right; justify-items: end; }
+.rim.opp { text-align: left; justify-items: start; }
+.rim-side { font-size: var(--t-sm); color: var(--ivory-2); }
+.rim.opp .rim-side { color: var(--accent); }
+.rim-name { font-family: var(--serif); font-weight: 500; font-size: var(--t-3xl); line-height: 1; }
+.rim-elo { font-family: var(--mono); font-size: var(--t-base); color: var(--ash); }
+.met .rim { opacity: 1; }
+.met .rim.me { transform: translate(calc(-100% - var(--off)), -50%) scale(1); }
+.met .rim.opp { transform: translate(var(--off), -50%) scale(1); }
+.rim { width: 13rem; }
+.void.expired ~ .rim, .void.checking ~ .rim { opacity: 0; }
+.void.own ~ .rim.me .rim-name { color: var(--ash); }
+.v-mode { color: var(--accent); }
+.void.expired .v-mode { color: var(--ivory); font-family: var(--serif); font-size: var(--t-xl); line-height: 1.1; font-weight: 500; }
+.void.checking .v-sub, .void.joining .v-sub { display: inline-flex; justify-content: center; }
+.v-prop { font-size: clamp(1.5rem, 2.3vw, 2rem); max-width: 11em; }
+.v-sub { text-wrap: balance; }
+.link { font-family: var(--mono); font-size: var(--t-xs); color: var(--ivory-2); padding: 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 2px; max-width: 18rem; overflow-wrap: anywhere; }
+.top.out { grid-template-columns: 1fr auto 1fr; }
+
+@media (max-width: 760px) {
+  .stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: center; gap: var(--s-5) var(--s-4); }
+  .void { grid-column: 1 / -1; }
+  .rim { position: static; transform: none !important; width: auto; transition: opacity 600ms var(--ease); }
+  .rim.me { text-align: left; justify-items: start; }
+  .rim.opp { text-align: right; justify-items: end; }
+  .rim-name { font-size: var(--t-2xl); }
+  .void .v-sub { display: block; }
+}

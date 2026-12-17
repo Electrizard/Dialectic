@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dialectic: Invite A, An Open Seat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="../shared/tokens.css">
+  <link rel="stylesheet" href="../shared/app.css">
+  <link rel="stylesheet" href="../shared/match.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <canvas class="backdrop" id="cosmos" aria-hidden="true"></canvas>
+  <header class="top" id="top"></header>
+  <main class="stage" id="main">
+    <div class="void" id="void" aria-live="polite">
+      <p class="v-mode" id="v-mode"></p>
+      <h1 class="v-prop" id="v-prop"></h1>
+      <p class="v-sub" id="v-sub"></p>
+      <div class="v-act" id="v-act"></div>
+    </div>
+    <div class="rim me" id="rim-me"><span class="rim-side">For</span><span class="rim-name" id="me-name">You</span><span class="rim-elo" id="me-elo">mara_k</span></div>
+    <div class="rim opp" id="rim-opp"><span class="rim-side">Against</span><span class="rim-name">theo.v</span><span class="rim-elo">1502</span></div>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+/* Result C: Read, Then Weighed.
+   Result A's wait: the ring holds the words "The judge is reading the debate" while its dust is
+   drawn in. When the verdict arrives the words go first, then the ring shrinks and rises into
+   place as the fulcrum of Result B's balance. The beam is drawn out of it, a dot drops into a pan
+   for every level the judge awarded, criterion by criterion, and only when the beam comes to rest
+   is the verdict read and the rating ticks over. About three seconds; a click skips it. */
+
+.res {
+  min-height: calc(100vh - var(--top-h)); display: grid; justify-items: center; align-content: center;
+  gap: var(--s-5); padding: var(--s-4) var(--gutter) calc(var(--s-7) + var(--lab-h, 0px)); text-align: center;
+}
+.res-head, .after { text-shadow: 0 0 16px var(--bg), 0 0 6px var(--bg), 0 0 2px var(--bg); }
+.res-head { display: grid; gap: var(--s-2); max-width: 36rem; }
+.mode { font-size: var(--t-sm); color: var(--ash); }
+.r-prop { font-family: var(--serif); font-weight: 500; font-size: clamp(1.3rem, 2vw, 1.7rem); line-height: 1.15; color: var(--ivory-2); text-wrap: balance; }
+
+/* The ring and the balance share one place. */
+.stage { display: grid; place-items: center; width: min(100%, 60rem); }
+.stage > * { grid-area: 1 / 1; }
+.ring {
+  --d: clamp(14rem, 34vmin, 19rem); width: var(--d); height: var(--d); border-radius: 50%;
+  display: grid; place-content: center; padding: var(--s-5); transition: opacity 320ms var(--ease);
+}
+.ring-sub { max-width: 9em; font-family: var(--serif); font-weight: 500; font-size: var(--t-lg); line-height: 1.25; color: var(--ivory); text-wrap: balance; }
+.res:not(.judging) .ring, .resolving .ring { opacity: 0; pointer-events: none; }
+
+.scale { position: relative; width: 100%; }
+.scale svg { width: 100%; height: auto; overflow: visible; }
+.fulcrum { position: absolute; left: 50%; top: calc(70 / 230 * 100%); width: 7.5%; aspect-ratio: 1; transform: translate(-50%, -50%); }
+.beam { stroke: var(--ivory); stroke-width: 1.25; }
+.string { stroke: var(--line-strong); stroke-width: 1; }
+.pan { stroke: var(--ivory-2); stroke-width: 1.25; }
+.pan-dot { fill: var(--ivory); }
+.pan-dot.n { fill: var(--accent); }
+.pan-name { fill: var(--ivory-2); font: 400 14px var(--sans); }
+.pan-name.n { fill: var(--accent); }
+.scale.void svg { opacity: 0.38; }
+.resolving:not(.settled) .stage { cursor: pointer; }
+
+/* Below: the wait, then the verdict */
+.after { display: grid; justify-items: center; gap: var(--s-4); max-width: 38rem; min-height: 15.5rem; align-content: start; }
+.wait { display: inline-flex; align-items: center; gap: var(--s-3); font-size: var(--t-sm); color: var(--ivory-2); transition: opacity 280ms var(--ease); }
+.wait:empty, .res:not(.judging) .wait { display: none; }
+.verdict { font-family: var(--serif); font-weight: 500; font-size: clamp(2rem, 3.6vw, 3rem); line-height: 1.04; letter-spacing: -0.01em; text-wrap: balance; }
+.verdict:empty { display: none; }
+.rating { display: flex; align-items: baseline; gap: var(--s-3); }
+.rating .elo { font-size: var(--t-2xl); }
+.rating .delta { font-family: var(--mono); font-size: var(--t-md); color: var(--ivory-2); }
+.rating .delta.up { color: var(--ivory); }
+.rating .delta.unrated { font-family: var(--sans); font-size: var(--t-sm); color: var(--ash); }
+.judge-line { margin: 0; max-width: 30em; font-family: var(--serif); font-weight: 500; font-size: var(--t-lg); line-height: 1.4; text-wrap: pretty; }
+.judge-line:empty { display: none; }
+.acts { text-shadow: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); margin-top: var(--s-2); }
+
+/* The verdict waits for the beam to rest. */
+.resolving .verdict, .resolving .rating, .resolving .judge-line, .resolving .acts { opacity: 0; transform: translateY(6px); }
+.settled .verdict, .settled .rating, .settled .judge-line, .settled .acts { opacity: 1; transform: none; transition: opacity 700ms var(--ease), transform 700ms var(--ease); }
+.settled .rating { transition-delay: 140ms; }
+.settled .judge-line { transition-delay: 280ms; }
+.settled .acts { transition-delay: 420ms; }
+
+@media (max-width: 760px) {
+  .fulcrum { width: 10%; }
+  .pan-name { font-size: 26px; }
+}

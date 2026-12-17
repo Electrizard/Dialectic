@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dialectic: Dashboard A, Minimalist Functional</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@300;400&display=swap">
+  <link rel="stylesheet" href="../shared/tokens.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <a class="visually-hidden" href="#main">Skip to content</a>
+
+  <header class="top">
+    <a class="brand" href="#" aria-label="Dialectic home">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="#000" stroke="currentColor" stroke-width="1.5"/></svg>
+      <span>Dialectic</span>
+    </a>
+    <nav class="tabs" aria-label="Main">
+      <a href="#" aria-current="page">Play</a>
+      <a href="#">Leaderboard</a>
+      <a href="#">History</a>
+    </nav>
+    <div class="account">
+      <span class="elo-chip"><span class="visually-hidden">Your rating</span><span class="num" id="chip-elo"></span></span>
+      <button class="avatar" type="button" aria-label="Account menu for mara_k" aria-haspopup="menu"><span id="initials"></span></button>
+    </div>
+  </header>
+
+  <main id="main" class="grid">
+    <section class="play" aria-labelledby="play-title">
+      <h1 id="play-title">Start a debate</h1>
+
+      <div class="modes">
+        <div class="mode ranked" aria-labelledby="ranked-title">
+          <div class="mode-head">
+            <h2 id="ranked-title">Ranked</h2>
+            <p>Five minutes each. The result changes your rating.</p>
+          </div>
+
+          <div class="seg" role="group" aria-label="How to choose the proposition" id="ranked-kind">
+            <button type="button" aria-pressed="true" data-kind="quick">Quick play</button>
+            <button type="button" aria-pressed="false" data-kind="choose">Choose a proposition</button>
+          </div>
+
+          <div class="kind-panel" id="panel-quick">
+            <p class="hint">Dialectic picks the proposition and your side.</p>
+          </div>
+          <div class="kind-panel" id="panel-choose" hidden>
+            <label class="field">
+              <span>Proposition</span>
+              <select id="ranked-prop"></select>
+            </label>
+            <div class="field">
+              <span id="side-label">Your side</span>
+              <div class="seg" role="group" aria-labelledby="side-label" id="ranked-side">
+                <button type="button" aria-pressed="true" data-side="affirm">Affirm</button>
+                <button type="button" aria-pressed="false" data-side="negate">Negate</button>
+                <button type="button" aria-pressed="false" data-side="any">Either</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="search" id="search">
+            <button class="btn btn-primary" type="button" id="find">Find an opponent</button>
+          </div>
+        </div>
+
+        <div class="mode custom" aria-labelledby="custom-title">
+          <div class="mode-head">
+            <h2 id="custom-title">Custom</h2>
+            <p>Invite someone by link. Judged, never rated.</p>
+          </div>
+          <label class="field">
+            <span>Proposition</span>
+            <input type="text" id="custom-prop" placeholder="Write any proposition" value="Chess is an art, not a sport.">
+          </label>
+          <div class="field">
+            <span id="time-label">Time each</span>
+            <div class="seg" role="group" aria-labelledby="time-label" id="custom-time">
+              <button type="button" aria-pressed="false" data-min="1">1 min</button>
+              <button type="button" aria-pressed="false" data-min="3">3 min</button>
+              <button type="button" aria-pressed="true" data-min="5">5 min</button>
+            </div>
+          </div>
+          <div class="invite" id="invite">
+            <button class="btn btn-secondary" type="button" id="create-invite">Create invite link</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="allowance" id="allowance"></div>
+    </section>
+
+    <aside class="rating" aria-labelledby="rating-title">
+      <canvas class="rating-plate" aria-hidden="true"></canvas>
+      <h2 id="rating-title">Rating</h2>
+      <p class="elo num" id="elo"></p>
+      <p class="delta" id="delta"></p>
+      <svg class="spark" id="spark" viewBox="0 0 280 56" preserveAspectRatio="none" role="img" aria-label="Rating over your last 20 rated debates, rising from 1402 to 1486"></svg>
+      <dl class="stats" id="stats"></dl>
+    </aside>
+
+    <section class="featured" aria-labelledby="featured-title">
+      <div class="section-head">
+        <h2 id="featured-title">Propositions</h2>
+        <div class="filters" role="group" aria-label="Filter by category" id="filters"></div>
+      </div>
+      <ul class="prop-rows" id="prop-rows"></ul>
+    </section>
+
+    <section class="recent" aria-labelledby="recent-title">
+      <div class="section-head">
+        <h2 id="recent-title">Recent debates</h2>
+        <a class="more" href="#">All history</a>
+      </div>
+      <ul class="recent-rows" id="recent-rows"></ul>
+    </section>
+  </main>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+/* Result A: Verdict in the Ring.
+   The void holds one word in Gloock: Won, Lost, Draw, Forfeited, Aborted, No contest. While the
+   judge reads, the dust is drawn in. The ring answers the result: brighter for a win, dimmer for
+   a loss, greyed when nothing was recorded. No traffic-light colours anywhere. */
+
+.res {
+  min-height: calc(100vh - var(--top-h)); display: grid; grid-template-rows: auto auto auto; justify-items: center; align-content: center;
+  gap: var(--s-5); padding: 0 var(--gutter) calc(var(--s-7) + var(--lab-h, 0px)); text-align: center;
+}
+.res-head, .after { text-shadow: 0 0 16px var(--bg), 0 0 6px var(--bg), 0 0 2px var(--bg); }
+.res-head { display: grid; gap: var(--s-2); max-width: 34rem; }
+.mode { font-size: var(--t-sm); color: var(--ash); }
+.r-prop { font-family: var(--serif); font-weight: 500; font-size: clamp(1.3rem, 2vw, 1.7rem); line-height: 1.15; color: var(--ivory-2); text-wrap: balance; }
+
+/* The ring: its disc is drawn by the canvas behind; this is the text inside it. */
+.ring { --d: clamp(14rem, 34vmin, 19rem); margin: var(--s-6) 0 var(--s-5); width: var(--d); height: var(--d); border-radius: 50%; display: grid; align-content: center; justify-items: center; gap: var(--s-2); padding: var(--s-5); }
+.word { font-family: var(--display); font-weight: 400; font-size: clamp(3rem, 6vw, 4.6rem); line-height: 0.95; letter-spacing: -0.01em; }
+.word.long { font-size: clamp(2.2rem, 4.2vw, 3.2rem); }
+.word:empty { display: none; }
+.ring-sub { max-width: 13em; font-size: var(--t-sm); color: var(--ivory-2); }
+.ring-sub:empty { display: none; }
+.res.judging .ring-sub { font-family: var(--serif); font-weight: 500; font-size: var(--t-lg); line-height: 1.25; color: var(--ivory); }
+
+.after { display: grid; justify-items: center; gap: var(--s-4); max-width: 36rem; }
+.rating { display: flex; align-items: baseline; gap: var(--s-3); }
+.rating .elo { font-size: var(--t-3xl); }
+.rating .delta { font-family: var(--mono); font-size: var(--t-md); color: var(--ivory-2); }
+.rating .delta.up { color: var(--accent); }
+.rating .delta.unrated { font-family: var(--sans); font-size: var(--t-sm); color: var(--ash); }
+.line { color: var(--ivory-2); }
+.judge-line {
+  margin: 0; max-width: 30em; font-family: var(--serif); font-weight: 500; font-size: var(--t-lg); line-height: 1.4; color: var(--ivory);
+  text-wrap: pretty;
+}
+.judge-line:empty { display: none; }
+.acts { text-shadow: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); margin-top: var(--s-2); }
+.wait { display: inline-flex; align-items: center; gap: var(--s-3); font-size: var(--t-sm); color: var(--ivory-2); }
+
+.after.reveal > * { animation: settle 700ms var(--ease) both; }
+.after.reveal > :nth-child(2) { animation-delay: 120ms; }
+.after.reveal > :nth-child(3) { animation-delay: 240ms; }
+.after.reveal > :nth-child(4) { animation-delay: 360ms; }
+@keyframes settle { from { opacity: 0; transform: translateY(6px); } }
+.word.reveal { animation: word 900ms var(--ease) both; }
+@keyframes word { from { opacity: 0; letter-spacing: 0.08em; filter: blur(6px); } }
+
+@media (max-width: 760px) {
+  .res { padding-top: var(--s-5); }
+}

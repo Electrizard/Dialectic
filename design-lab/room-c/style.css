@@ -1,0 +1,86 @@
+/* Debate room C: Descent.
+   Homepage F's example debate, made live. The latest argument is set large above the composer.
+   When the next one arrives, the previous one falls into the singularity and leaves its first
+   sentence in orbit. The full text is always one click away in the transcript. */
+
+body {
+  height: 100vh; height: 100dvh; overflow: hidden;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+.head, .stage, .latest, .dock { position: relative; z-index: 1; }
+
+.rtop { display: flex; justify-content: space-between; align-items: center; min-height: var(--top-h); padding: 0 var(--gutter); }
+.r-acts { display: flex; align-items: center; gap: var(--s-2); }
+.clocks {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); align-items: end; gap: var(--s-5);
+  padding: 0 var(--gutter);
+}
+.clocks .ticks { width: min(100%, 17rem); }
+.clocks .clock.against .ticks { justify-self: end; }
+.r-prop { align-self: center; text-align: center; font-family: var(--serif); font-weight: 500; font-size: clamp(1.4rem, 2.3vw, 2.1rem); line-height: 1.08; text-wrap: balance; }
+
+/* The stage: the void is drawn on the backdrop at its centre; earlier first sentences orbit it. */
+.stage { min-height: 0; }
+.orbit { position: absolute; inset: 0; }
+.orbit li {
+  position: absolute; left: 0; top: 0; width: 13rem; will-change: transform, opacity;
+  font-family: var(--serif); font-weight: 500; font-size: var(--t-base); line-height: 1.2; color: var(--ivory-2); text-align: center;
+  text-shadow: 0 0 12px var(--bg), 0 0 4px var(--bg);
+}
+.orbit li.against { color: var(--accent); }
+.orbit li { isolation: isolate; }
+.orbit li::before { content: ""; position: absolute; inset: 2px -8px; z-index: -1; background: rgba(1, 2, 10, 0.75); filter: blur(12px); }
+.orbit li span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* The latest argument */
+.latest { width: min(100% - 2 * var(--gutter), 46rem); margin: 0 auto; padding-top: var(--s-3); }
+.latest .by { display: flex; gap: var(--s-3); font-size: var(--t-sm); color: var(--ash); margin-bottom: var(--s-2); }
+.latest .by b { font-weight: 500; color: var(--ivory-2); }
+.latest.against .by b { color: var(--accent); }
+.latest .body {
+  max-height: 30vh; overflow-y: auto; padding-right: var(--s-2);
+  font-family: var(--serif); font-weight: 500; font-size: clamp(1.3rem, 1.8vw, 1.55rem); line-height: 1.42; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.latest.against .body { padding-left: var(--s-5); box-shadow: inset 1px 0 0 var(--accent); }
+.latest.arrive { animation: rise 600ms var(--ease); }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+.latest-empty { color: var(--ivory-2); max-width: 32em; }
+.latest-empty b { display: block; font-family: var(--serif); font-weight: 500; font-size: var(--t-2xl); line-height: 1.05; color: var(--ivory); margin-bottom: var(--s-3); }
+
+/* A copy of the outgoing argument, carried into the void */
+.faller { position: fixed; z-index: 2; pointer-events: none; font-family: var(--serif); font-weight: 500; line-height: 1.42; white-space: pre-wrap; transform-origin: 50% 0; }
+
+/* The dock */
+.dock { padding: var(--s-4) var(--gutter) calc(var(--s-4) + var(--lab-h, 0px)); }
+.dock-in { width: min(100%, 46rem); margin: 0 auto; display: grid; gap: var(--s-2); }
+.status { font-size: var(--t-sm); color: var(--ivory-2); }
+.status.live { color: var(--accent); }
+.end-ask { display: grid; gap: var(--s-3); padding: var(--s-4); background: rgba(2, 3, 14, 0.94); border: 1px solid var(--line); box-shadow: inset 2px 0 0 var(--accent); border-radius: 4px; }
+.end-ask p { font-size: var(--t-sm); color: var(--ivory-2); }
+.end-ask b { color: var(--ivory); font-weight: 500; }
+.end-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.composer { display: grid; gap: var(--s-2); }
+.composer textarea {
+  width: 100%; min-height: 4.5rem; max-height: 30vh; resize: vertical; padding: var(--s-3) var(--s-4);
+  border-radius: var(--radius); background: rgba(0, 0, 0, 0.7); border: 1px solid var(--line-strong);
+  font-family: var(--serif); font-weight: 500; font-size: var(--t-lg); line-height: 1.4;
+}
+.composer textarea:focus { outline: none; border-color: var(--accent); }
+.composer textarea::placeholder { color: var(--ash); }
+.c-foot { display: flex; align-items: center; gap: var(--s-4); }
+.hint { margin-right: auto; font-size: var(--t-xs); color: var(--ash); }
+.count { font-size: var(--t-xs); color: var(--ash); font-variant-numeric: tabular-nums; }
+.count.near { color: var(--ivory-2); }
+.count.full { color: var(--ivory); }
+
+@media (max-width: 760px) {
+  .clocks { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: var(--s-2); }
+  .r-prop { grid-column: 1 / -1; grid-row: 1; font-size: 1.2rem; }
+  .clocks .time { font-size: 1.6rem; }
+  .clocks .ticks { gap: 1px; overflow: hidden; }
+  .orbit { display: none; }
+  .latest .body { max-height: 26vh; font-size: 1.2rem; }
+  .hint { display: none; }
+  .count { margin-right: auto; }
+  .rtop .btn-secondary { min-height: 2.25rem; padding: 0 var(--s-4); font-size: var(--t-sm); }
+}

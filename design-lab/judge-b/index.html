@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dialectic: Judgment B, Ledger and Notes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="../shared/tokens.css">
+  <link rel="stylesheet" href="../shared/app.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="top" id="top"></header>
+  <main class="jd" id="main">
+    <header class="jd-head">
+      <canvas class="mini-void" id="mini" aria-hidden="true"></canvas>
+      <p class="meta" id="meta"></p>
+      <h1 class="j-prop" id="prop"></h1>
+      <p class="headline" id="headline"></p>
+      <p class="sub" id="sub"></p>
+    </header>
+
+    <section class="ledger-wrap" aria-labelledby="l-title">
+      <h2 class="sec-title" id="l-title">Six criteria, three levels each</h2>
+      <table class="ledger" id="ledger"></table>
+    </section>
+
+    <section class="written" aria-labelledby="w-title">
+      <h2 class="sec-title" id="w-title">The judgment, in full</h2>
+      <p class="reasoning" id="reasoning"></p>
+      <ol class="paras" id="paras"></ol>
+    </section>
+
+    <section class="feedback" id="feedback" aria-label="Feedback"></section>
+
+    <details class="tr-fold" id="tr-fold">
+      <summary>Read the debate (12 turns)</summary>
+      <div id="tr"></div>
+    </details>
+
+    <div class="end-acts">
+      <a class="btn btn-primary" href="../dash-g/index.html">Back to the arena</a>
+      <a class="btn btn-quiet" href="#">See all your debates</a>
+    </div>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
