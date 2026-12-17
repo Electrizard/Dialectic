@@ -1,0 +1,66 @@
+/* Scoped to html.board-page from src/styles/source/board.css by scripts/scope-css.mjs. Edit the source, then re-run. */
+/* Ported from design-lab/board-a/style.css. */
+/* Leaderboard A, The Ruled List.
+   One quiet ruled list with mono ratings. The top three get no colour or medal. Only your row is
+   marked, with a cobalt rule, and the page's one void sits beside your rank. */
+
+:where(html.board-page) .board-head { grid-template-columns: 1fr auto; align-items: end; gap: var(--s-5); }
+
+:where(html.board-page) .standing { display: flex; align-items: center; gap: var(--s-4); min-height: 3.5rem; }
+:where(html.board-page) .st-void { width: 3rem; height: 3rem; flex: none; }
+:where(html.board-page) .st-txt { display: grid; gap: 2px; }
+:where(html.board-page) .st-rank { font-size: var(--t-xl); letter-spacing: -0.03em; line-height: 1; color: var(--ivory); }
+:where(html.board-page) .st-sub { font-size: var(--t-sm); color: var(--ivory-2); }
+:where(html.board-page) .st-jump { font-size: var(--t-sm); justify-self: start; margin-top: 2px; }
+:where(html.board-page) .st-elo { display: grid; gap: 2px; padding-left: var(--s-4); border-left: 1px solid var(--line); }
+:where(html.board-page) .st-elo b { font-weight: 400; font-size: var(--t-xl); letter-spacing: -0.03em; line-height: 1; }
+:where(html.board-page) .st-elo span { font-size: var(--t-sm); color: var(--ash); }
+
+/* ---------- The list ---------- */
+:where(html.board-page) .board { width: 100%; border-collapse: collapse; margin-top: var(--s-3); }
+:where(html.board-page) .board th, :where(html.board-page) .board td { text-align: left; font-weight: 400; padding: 0.72rem var(--s-3); border-bottom: 1px solid var(--line); white-space: nowrap; }
+:where(html.board-page) .board thead th { font-size: var(--t-sm); color: var(--ash); padding-top: var(--s-4); padding-bottom: var(--s-3); border-bottom-color: var(--line-strong); }
+:where(html.board-page) .board .rk { width: 4.5rem; color: var(--ash); padding-left: var(--s-4); }
+:where(html.board-page) .board .pl { width: 100%; font-size: var(--t-base); color: var(--ivory); }
+:where(html.board-page) .board .el { text-align: right; font-size: var(--t-md); color: var(--ivory); }
+:where(html.board-page) .board .rec, :where(html.board-page) .board .wr { text-align: right; color: var(--ivory-2); }
+:where(html.board-page) .board .wr { width: 6rem; padding-right: var(--s-4); }
+:where(html.board-page) .board thead .el, :where(html.board-page) .board thead .rec, :where(html.board-page) .board thead .wr { text-align: right; }
+:where(html.board-page) .board thead .rk, :where(html.board-page) .board thead .pl, :where(html.board-page) .board thead .el, :where(html.board-page) .board thead .rec, :where(html.board-page) .board thead .wr { font-size: var(--t-sm); color: var(--ash); }
+:where(html.board-page) .board tbody tr:hover td, :where(html.board-page) .board tbody tr:hover th { background: rgba(236, 230, 216, 0.025); }
+:where(html.board-page) .rec-m { display: none; }
+
+/* Your row: a cobalt rule down its left edge, (you) after your name, nothing louder. */
+:where(html.board-page) .board tr.you td, :where(html.board-page) .board tr.you th { background: rgba(236, 230, 216, 0.05); }
+:where(html.board-page) .board tr.you .rk { box-shadow: inset 2px 0 0 var(--ivory); color: var(--ivory); }
+:where(html.board-page) .you-tag { color: var(--ivory-2); font-size: var(--t-sm); }
+:where(html.board-page) .board tr.you { scroll-margin: calc(var(--top-h) + 2rem) 0 calc(var(--lab-h, 0px) + 2rem); }
+:where(html.board-page) .board tr.you.flash td, :where(html.board-page) .board tr.you.flash th { animation: flash 1.4s var(--ease); }
+@keyframes flash { 0%, 30% { background: rgba(236, 230, 216, 0.14); } }
+
+/* The gap between the top 50 and a row further down */
+:where(html.board-page) .board .gap td { padding: var(--s-4) var(--s-4); border-bottom: 1px solid var(--line); }
+:where(html.board-page) .board .gap span { display: flex; align-items: center; gap: var(--s-3); font-size: var(--t-sm); color: var(--ash); }
+:where(html.board-page) .board .gap span::before, :where(html.board-page) .board .gap span::after { content: ""; height: 1px; flex: 1; background: repeating-linear-gradient(90deg, var(--line-strong) 0 2px, transparent 2px 6px); }
+:where(html.board-page) .board .gap span::before { flex: 0 0 2.5rem; }
+
+/* ---------- Loading, empty ---------- */
+:where(html.board-page) .loading { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-5) var(--s-4) 0; font-size: var(--t-sm); color: var(--ivory-2); }
+:where(html.board-page) .board.skeleton td, :where(html.board-page) .board.skeleton th { padding-top: 0.95rem; padding-bottom: 0.95rem; }
+:where(html.board-page) .board.skeleton .skel { margin-left: auto; }
+:where(html.board-page) .board.skeleton .rk .skel, :where(html.board-page) .board.skeleton .pl .skel { margin-left: 0; }
+
+:where(html.board-page) .qualify { padding-bottom: var(--s-6); }
+:where(html.board-page) .q-ticks { display: flex; gap: 4px; margin: var(--s-2) 0; }
+:where(html.board-page) .q-ticks span { width: 2.5rem; height: 4px; border-radius: 1px; background: rgba(236, 230, 216, 0.16); }
+:where(html.board-page) .q-ticks span.on { background: var(--ivory); }
+:where(html.board-page) .board.dim { opacity: 0.42; pointer-events: none; }
+
+@media (max-width: 760px) {
+  :where(html.board-page) .board-head { grid-template-columns: 1fr; }
+  :where(html.board-page) .board .rec, :where(html.board-page) .board .wr { display: none; }
+  :where(html.board-page) .board .el { padding-right: var(--s-4); }
+  :where(html.board-page) .board .rk { width: 3rem; padding-left: var(--s-3); }
+  :where(html.board-page) .rec-m { display: block; font-family: var(--mono); font-size: var(--t-xs); color: var(--ash); margin-top: 2px; }
+  :where(html.board-page) .pg-head h1 { font-size: var(--t-2xl); }
+}
