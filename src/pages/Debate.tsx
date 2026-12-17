@@ -8,11 +8,12 @@ import { useDebateRoom } from '@/hooks/useDebateRoom';
 import { markNotesEnded, notesKey } from '@/lib/notes';
 import { DebateNotOpen } from './NotFound';
 import { Room } from './debate/Room';
-import { DebateResult } from './debate/LegacyResult';
+import { Result } from './debate/Result';
 import '@/styles/pages/room.css';
+import '@/styles/pages/result.css';
 
 /**
- * /debate/:id — the debate room while the debate runs (Room F), then its result. Arriving from
+ * /debate/:id — the debate room while the debate runs (Room F), then its result (Result C). Arriving from
  * Match found (?enter), the room opens out of the black.
  */
 export default function Debate() {
@@ -52,19 +53,5 @@ export default function Debate() {
   if (!debate || !outcome) return <DebateNotOpen />;
   if (active) return <Room room={room} userId={userId} debateId={debateId!} />;
 
-  const { profiles } = room;
-  const opponentId = debate.player1_id === userId ? debate.player2_id : debate.player1_id;
-  const me = profiles[userId];
-  return (
-    <DebateResult
-      debate={debate}
-      outcome={outcome}
-      opponentName={profiles[opponentId]?.username}
-      player1Name={profiles[debate.player1_id]?.username}
-      player2Name={profiles[debate.player2_id]?.username}
-      eloChange={room.startingElo !== null && me ? me.elo_rating - room.startingElo : null}
-      onViewJudgment={() => navigate(`/judgment/${debate.id}`)}
-      onDashboard={() => navigate('/dashboard')}
-    />
-  );
+  return <Result room={room} userId={userId} debateId={debateId!} />;
 }

@@ -1,0 +1,157 @@
+import { parseJudgment, withUsernames, type Debate, type DebateOutcome, type Judgment } from './debate';
+
+/** The judge's six criteria, in the order they are weighed, with the words it uses for levels 1..3. */
+export const CRITERIA = [
+  { key: 'clarity', name: 'Clarity', levels: ['Low', 'Medium', 'High'] },
+  { key: 'relevance', name: 'Relevance', levels: ['Off-topic', 'Tangential', 'On-topic'] },
+  { key: 'coherence', name: 'Coherence', levels: ['Contradictory', 'Incomplete', 'Logical'] },
+  { key: 'responsiveness', name: 'Responsiveness', levels: ['Ignored', 'Avoided', 'Engaged'] },
+  { key: 'justification', name: 'Justification', levels: ['Unsupported', 'Partial', 'Well-supported'] },
+  { key: 'logical_validity', name: 'Logical validity', levels: ['Invalid', 'Questionable', 'Valid'] },
+] as const;
+
+/** 1..3 for one of the judge's level words (any case), or 0 when it is missing or unknown. */
+export function levelOf(key: string, value: unknown): number {
+  const c = CRITERIA.find((x) => x.key === key);
+  if (!c || typeof value !== 'string') return 0;
+  const i = c.levels.findIndex((l) => l.toLowerCase() === value.trim().toLowerCase());
+  return i + 1;
+}
+
+/** One player's six levels, or null when the judgment has none for them (older rows). */
+export function levelsFor(j: Judgment | null, player: 'player1' | 'player2'): number[] | null {
+  const a = j?.criteria_assessments?.[player];
+  if (!a || typeof a !== 'object') return null;
+  const levels = CRITERIA.map((c) => levelOf(c.key, a[c.key]));
+  return levels.some((l) => l > 0) ? levels : null;
+}
+
+/** The reasoning stored with any row, including aborted and no-contest ones (no winner check). */
+export function storedReasoning(raw: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw);
+    return v && typeof v.reasoning === 'string' && v.reasoning.trim() ? v.reasoning.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whole sentences up to about `max` characters; a single long sentence is cut at a word. */
+export function excerpt(text: string, max = 280): string {
+  const t = text.trim().replace(/\s+/g, ' ');
+  if (t.length <= max) return t;
+  const sentences = t.match(/[^.?!]+[.?!]+(?=\s|$)/g) ?? [];
+  let out = '';
+  for (const s of sentences) {
+    if ((out + s).length > max) break;
+    out += s;
+  }
+  if (out.trim()) return out.trim();
+  const cut = t.slice(0, max);
+  return `${cut.slice(0, cut.lastIndexOf(' ') > 0 ? cut.lastIndexOf(' ') : max).replace(/[,;:]$/, '')}…`;
+}
+
+export function fmtDelta(d: number): string {
+  if (d === 0) return '±0';
+  return d > 0 ? `+${d}` : `−${Math.abs(d)}`;
+}
+
+/** Seconds of judging after which the wait says it is taking longer than usual. */
+export const SLOW_JUDGING_S = 45;
+
+export interface ResultView {
+  kind: Exclude<DebateOutcome['kind'], 'active' | 'judging'>;
+  /** "Ranked debate with theo_v" */
+  mode: string;
+  /** The verdict sentence. */
+  sentence: string;
+  /** The judge's words (judged), or why there is no result (aborted, no contest). */
+  line: string | null;
+  /** Names on the beam's pans: for (left), against (right, cobalt). */
+  names: [string, string];
+  /** Levels awarded per side, for then against; null when there is nothing to weigh. */
+  levels: [number[], number[]] | null;
+  /** Without levels, which way the beam tips: 1 toward for, -1 toward against, 0 level, null empty. */
+  lean: 1 | -1 | 0 | null;
+  /** Greyed beam: nothing was decided. */
+  void: boolean;
+  /** A written judgment to read in full. */
+  judged: boolean;
+  rating: { from: number; to: number; delta: number } | { elo: number | null; note: string };
+}
+
+interface Names { me: string; opp: string }
+
+/**
+ * Everything Result C shows for a finished debate. `myElo` is the player's current rating,
+ * `startingElo` the one seen before the result (null if the page opened afterwards).
+ */
+export function resultView(
+  d: Pick<Debate, 'player1_id' | 'player2_id' | 'player1_side' | 'player2_side' | 'source' | 'ai_judgment' | 'player1_elo_change' | 'player2_elo_change'>,
+  kind: ResultView['kind'],
+  userId: string,
+  names: Names,
+  myElo: number | null,
+  startingElo: number | null,
+): ResultView {
+  const amP1 = d.player1_id === userId;
+  const ranked = d.source !== 'custom';
+  const p1For = d.player1_side === 'affirm' || (d.player1_side !== 'negate' && d.player2_side !== 'affirm');
+  const iFor = amP1 === p1For;
+  const forName = iFor ? names.me : names.opp;
+  const againstName = iFor ? names.opp : names.me;
+  const p1Name = amP1 ? names.me : names.opp;
+  const p2Name = amP1 ? names.opp : names.me;
+
+  const j = kind === 'win' || kind === 'loss' || kind === 'draw' ? parseJudgment(d.ai_judgment) : null;
+  const l1 = levelsFor(j, 'player1'), l2 = levelsFor(j, 'player2');
+  const levels: ResultView['levels'] = l1 && l2 ? (p1For ? [l1, l2] : [l2, l1]) : null;
+
+  // Which way the beam tips toward: the winner's pan.
+  const towardMe: Partial<Record<ResultView['kind'], boolean>> = { win: true, opponent_forfeited: true, loss: false, you_forfeited: false };
+  const lean: ResultView['lean'] = kind in towardMe ? ((towardMe[kind] === iFor) ? 1 : -1) : kind === 'draw' ? 0 : null;
+
+  const side = (isFor: boolean) => (isFor ? 'for' : 'against');
+  const sentence = {
+    win: `You win, arguing ${side(iFor)}.`,
+    loss: `${names.opp} wins, arguing ${side(!iFor)}.`,
+    draw: 'Level. No clear winner.',
+    opponent_forfeited: `${names.opp} forfeited. You win.`,
+    you_forfeited: `You forfeited. ${names.opp} wins.`,
+    aborted: 'Aborted.',
+    no_contest: 'No contest.',
+  }[kind];
+
+  const reasoning = j?.reasoning ? excerpt(withUsernames(j.reasoning, p1Name, p2Name)) : null;
+  const stored = storedReasoning(d.ai_judgment);
+  const line = kind === 'aborted'
+    ? stored ?? 'The debate was aborted before both sides had argued. No result was recorded.'
+    : kind === 'no_contest'
+      ? stored ?? 'The judge couldn’t assess this debate, so no result was recorded. Your rating is unchanged.'
+      : reasoning;
+
+  const recorded = amP1 ? d.player1_elo_change : d.player2_elo_change;
+  const voided = kind === 'aborted' || kind === 'no_contest';
+  let rating: ResultView['rating'];
+  if (!ranked) rating = { elo: myElo, note: 'Not rated' };
+  else if (voided) rating = { elo: myElo, note: 'Unchanged' };
+  else if (recorded !== null && recorded !== undefined) {
+    const from = startingElo ?? (myElo !== null ? myElo - recorded : null);
+    rating = from !== null ? { from, to: from + recorded, delta: recorded } : { elo: myElo, note: '' };
+  } else if (startingElo !== null && myElo !== null) rating = { from: startingElo, to: myElo, delta: myElo - startingElo };
+  else rating = { elo: myElo, note: '' };
+
+  return {
+    kind,
+    mode: `${ranked ? 'Ranked debate' : 'Private debate'} with ${names.opp}${ranked ? '' : ', not rated'}`,
+    sentence,
+    line,
+    names: [forName, againstName],
+    levels,
+    lean,
+    void: voided,
+    judged: !!j,
+    rating,
+  };
+}

@@ -36,6 +36,9 @@ export function useDebateRoom(debateId: string, userId: string) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState<null | 'send' | 'end' | 'respond' | 'abort' | 'forfeit'>(null);
   const [now, setNow] = useState(() => serverNow());
+  /** The last request to the judge failed (the server's job retries on its own). */
+  const [judgeFailed, setJudgeFailed] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [connection, setConnection] = useState<Connection>(() => (navigator.onLine === false ? 'offline' : 'ok'));
   // Elo before the result, to show the real change once it is recorded.
   const startingElo = useRef<number | null>(null);
@@ -135,12 +138,14 @@ export function useDebateRoom(debateId: string, userId: string) {
   const isActive = outcome?.kind === 'active';
   const isJudging = outcome?.kind === 'judging';
 
-  // Tick the clocks while the debate runs (four times a second, so the start lines up closely).
+  // Tick the clocks while the debate runs (four times a second, so the start lines up closely),
+  // and once a second while judging (for the "taking longer" line).
   useEffect(() => {
-    if (!isActive) return;
-    const timer = setInterval(() => setNow(serverNow()), 250);
+    if (!isActive && !isJudging) return;
+    setNow(serverNow());
+    const timer = setInterval(() => setNow(serverNow()), isActive ? 250 : 1000);
     return () => clearInterval(timer);
-  }, [isActive]);
+  }, [isActive, isJudging]);
 
   // Realtime can miss events (sleeping laptops, flaky networks): re-read now and then.
   useEffect(() => {
@@ -164,8 +169,21 @@ export function useDebateRoom(debateId: string, userId: string) {
     const { error } = await supabase.functions.invoke('ai-judge', { body: { debate_id: id } });
     // If this fails the server-side job retries; the page keeps polling.
     if (error) console.warn('Judging request failed; it will be retried', error);
+    setJudgeFailed(!!error);
     return !error;
   }, []);
+
+  /** Asks the judge again (safe: the server judges a debate once, and ignores a request while it reads). */
+  const askJudge = useCallback(async () => {
+    if (!debate || asking) return;
+    setAsking(true);
+    try {
+      await requestJudging(debate.id);
+      await loadDebate().catch(() => undefined);
+    } finally {
+      setAsking(false);
+    }
+  }, [debate, asking, requestJudging, loadDebate]);
 
   // When the current player's clock reaches zero, ask the server to end the debate.
   const clocks = debate ? clocksAt(debate, now) : null;
@@ -244,6 +262,6 @@ export function useDebateRoom(debateId: string, userId: string) {
 
   return {
     loading, loadFailed, debate, profiles, messages, outcome, clocks, now, startsIn, connection, busy,
-    startingElo: startingElo.current, send, requestEnd, respondEnd, abort, forfeit, reread,
+    startingElo: startingElo.current, judgeFailed, asking, askJudge, send, requestEnd, respondEnd, abort, forfeit, reread,
   };
 }
