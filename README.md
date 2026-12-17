@@ -1,73 +1,54 @@
-# Welcome to your Lovable project
+# Dialectic
 
-## Project info
+Live one-on-one debates on a clock, judged by AI, with an Elo rating.
 
-**URL**: https://lovable.dev/projects/ff8c8ba7-f613-495b-8a1c-8ba3577d42d0
+Two players are matched on a proposition, one arguing for and one against. They take turns
+against a chess-style clock, and when the debate ends an AI judge reads the transcript, scores
+both sides on six criteria and decides the result. Ranked debates move each player's rating.
 
-## How can I edit this code?
+Live site: https://dialectic-delta.vercel.app
 
-There are several ways of editing your application.
+## Stack
 
-**Use Lovable**
+- **Frontend:** React 18, TypeScript, Vite, React Router, TanStack Query. The look comes from the
+  prototypes in `design-lab/` (shared styles in `src/styles/`, components in `src/components/ds/`,
+  visual engines in `src/visual/`).
+- **Backend:** Supabase: Postgres with every game rule in the database (matchmaking, turns,
+  clocks, timeouts, results and Elo), Auth, Realtime, and Edge Functions in `supabase/functions/`
+  (the AI judge, the timeout sweeper, and Stripe checkout, portal and webhook).
+- **Hosting:** Vercel, deployed from `main`.
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/ff8c8ba7-f613-495b-8a1c-8ba3577d42d0) and start prompting.
+## Working on it
 
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+Read [`AGENTS.md`](AGENTS.md) (the project's rules) and [`roadmap.md`](roadmap.md) (what's done
+and what's next) first.
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+npm install
+npm run dev            # the app against the live Supabase project, on http://localhost:8080
 ```
 
-**Edit a file directly in GitHub**
+To work against a local copy of the backend instead (needs Docker):
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+```sh
+npx supabase start
+npx supabase status -o env     # copy API_URL and ANON_KEY into .env.localstack as
+                               # VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY
+npm run dev:local
+```
 
-**Use GitHub Codespaces**
+## Checks
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+```sh
+npm test                    # unit tests
+npm run typecheck           # app types
+npm run typecheck:functions # Edge Function types
+npm run lint
+npm run build
+npx supabase db reset && npx supabase test db    # database rules (local stack)
+npm run test:integration    # end-to-end through the local stack's APIs
+```
 
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/ff8c8ba7-f613-495b-8a1c-8ba3577d42d0) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+Integration tests need `npx supabase functions serve --env-file tests/integration/functions.env`
+running in another terminal. Database changes are migrations in `supabase/migrations`, tested on
+the local stack before they go live.

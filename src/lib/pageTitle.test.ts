@@ -1,0 +1,17 @@
+import { describe, expect, it } from 'vitest';
+import { titleFor } from './pageTitle';
+
+describe('titleFor', () => {
+  it('names the homepage plainly', () => expect(titleFor('/')).toBe('Dialectic'));
+  it('names each screen', () => {
+    expect(titleFor('/dashboard')).toBe('Dashboard · Dialectic');
+    expect(titleFor('/match/abc')).toBe('Match found · Dialectic');
+    expect(titleFor('/debate/abc')).toBe('Debate · Dialectic');
+    expect(titleFor('/judgment/abc')).toBe('Judgment · Dialectic');
+    expect(titleFor('/custom-game/XYZ')).toBe('Invite · Dialectic');
+    expect(titleFor('/reset-password')).toBe('Password · Dialectic');
+    expect(titleFor('/leaderboard')).toBe('Leaderboard · Dialectic');
+    expect(titleFor('/history')).toBe('History · Dialectic');
+  });
+  it('falls back to not found', () => expect(titleFor('/nope')).toBe('Not found · Dialectic'));
+});
