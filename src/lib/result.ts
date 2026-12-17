@@ -2,12 +2,12 @@ import { parseJudgment, withUsernames, type Debate, type DebateOutcome, type Jud
 
 /** The judge's six criteria, in the order they are weighed, with the words it uses for levels 1..3. */
 export const CRITERIA = [
-  { key: 'clarity', name: 'Clarity', levels: ['Low', 'Medium', 'High'] },
-  { key: 'relevance', name: 'Relevance', levels: ['Off-topic', 'Tangential', 'On-topic'] },
-  { key: 'coherence', name: 'Coherence', levels: ['Contradictory', 'Incomplete', 'Logical'] },
-  { key: 'responsiveness', name: 'Responsiveness', levels: ['Ignored', 'Avoided', 'Engaged'] },
-  { key: 'justification', name: 'Justification', levels: ['Unsupported', 'Partial', 'Well-supported'] },
-  { key: 'logical_validity', name: 'Logical validity', levels: ['Invalid', 'Questionable', 'Valid'] },
+  { key: 'clarity', name: 'Clarity', test: 'Is the argument unambiguous, with key terms used intelligibly?', levels: ['Low', 'Medium', 'High'] },
+  { key: 'relevance', name: 'Relevance', test: 'Does it address the proposition rather than a tangent?', levels: ['Off-topic', 'Tangential', 'On-topic'] },
+  { key: 'coherence', name: 'Coherence', test: 'Is it free of contradiction, with premises that support the conclusion?', levels: ['Contradictory', 'Incomplete', 'Logical'] },
+  { key: 'responsiveness', name: 'Responsiveness', test: 'Does it engage the opponent’s strongest claims?', levels: ['Ignored', 'Avoided', 'Engaged'] },
+  { key: 'justification', name: 'Justification', test: 'Are claims supported with reasons or evidence?', levels: ['Unsupported', 'Partial', 'Well-supported'] },
+  { key: 'logical_validity', name: 'Logical validity', test: 'Does the conclusion follow, free of fallacies?', levels: ['Invalid', 'Questionable', 'Valid'] },
 ] as const;
 
 /** 1..3 for one of the judge's level words (any case), or 0 when it is missing or unknown. */
