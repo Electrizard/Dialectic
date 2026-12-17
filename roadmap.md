@@ -17,6 +17,7 @@ Background: the full repository audit of 2026-12-14 (sections 9–10 hold the or
 - [x] **Leaderboard and debate history** — `/leaderboard` (signed-in only, 3+ rated games, top 50 plus your own row, public fields only) and `/history` (finished debates, 20 at a time, result, rating change, judgment link). Ranked results now record each player's rating change; older debates have none. 5 players qualified at launch. *(deployed 2026-12-15, commit `7d12543`)*
 - [x] **Supabase Auth URLs** — Site URL set to `https://dialectic-delta.vercel.app/` in the Supabase dashboard (by the user); a confirmation email was checked working on the live site. Optional: add `https://dialectic-delta.vercel.app/**` to Redirect URLs. Never fix auth settings with `supabase config push`. *(2026-12-17)*
 - [x] **Vercel deploy confirmed** — the live site deploys from `main` and signing in works (checked by the user). *(2026-12-17)*
+- [x] **Cron log cleanup** — pg_cron had logged every run of the every-minute `auto-abort-check` job since 2025-09 and never cleared it: 667k rows, ~476 MB, 92% of the database (the Free plan's limit is 500 MB). Migration `20261217000100_cron_log_cleanup.sql` adds a daily job (`cleanup-cron-run-details`, 03:17 UTC) keeping one week; test `06_cron_cleanup.test.sql`. With the user's approval, applied live and the old rows deleted and compacted once (`VACUUM FULL`): database 32 MB, log ~6 MB. *(deployed 2026-12-17)*
 
 ## Open items
 
