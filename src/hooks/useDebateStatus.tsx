@@ -16,6 +16,7 @@ export const useDebateStatus = (onActive?: (debateId: string) => void) => {
   useEffect(() => {
     if (!user) return;
 
+    let gone = false;
     const checkActiveDebate = async () => {
       const { data, error } = await supabase
         .from('debates')
@@ -23,10 +24,12 @@ export const useDebateStatus = (onActive?: (debateId: string) => void) => {
         .in('status', ['active', 'waiting'])
         .or(`player1_id.eq.${user.id},player2_id.eq.${user.id}`)
         .limit(1);
+      if (gone) return;
       if (error) console.error('Error checking active debates:', error);
       else if (data.length) {
         if (handler.current) handler.current(data[0].id);
-        else navigate(`/debate/${data[0].id}`, { replace: true });
+        // Match found first: it goes straight on to the room if the debate has already begun.
+        else navigate(`/match/${data[0].id}`, { replace: true });
       }
     };
 
@@ -39,6 +42,7 @@ export const useDebateStatus = (onActive?: (debateId: string) => void) => {
       .subscribe();
 
     return () => {
+      gone = true;
       clearInterval(interval);
       supabase.removeChannel(channel);
     };

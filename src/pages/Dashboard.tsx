@@ -106,7 +106,7 @@ export default function Dashboard() {
   }, [topics, params, setParams]);
 
   const mm = useMatchmaking(userId, {
-    onFound: (id) => { refreshProfile(); navigate(`/debate/${id}`, { replace: true }); },
+    onFound: (id) => { refreshProfile(); navigate(`/match/${id}`); },
     onError: (error) => {
       const msg = errorMessage(error, '');
       if (/daily debate limit/i.test(msg)) { refreshProfile(); setUpOpen(true); return; }

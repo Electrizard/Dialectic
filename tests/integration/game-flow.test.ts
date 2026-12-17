@@ -86,6 +86,18 @@ describe("ranked game through the API", () => {
     expect(poll.data).toBe(debateId);
   });
 
+  it("holds the first clock for the start grace period", async () => {
+    const { data: debate } = await alice.client.from("debates").select("current_turn, started_at, turn_started_at, player1_time_remaining").eq("id", debateId).single();
+    const { data: serverNow } = await alice.client.rpc("server_now");
+    expect(new Date(debate!.turn_started_at).getTime() - new Date(debate!.started_at).getTime()).toBe(8000);
+    expect(new Date(debate!.turn_started_at).getTime()).toBeGreaterThan(new Date(serverNow).getTime());
+    const mover = debate!.current_turn === alice.id ? alice : bob;
+    const early = await mover.client.rpc("submit_turn", { p_debate_id: debateId, p_message: "Too early" });
+    expect(early.error?.message).toBe("The debate has not started yet");
+    // Skip the rest of the wait (the database tests cover the edges).
+    await admin.from("debates").update({ turn_started_at: new Date(Date.now() - 1000).toISOString() }).eq("id", debateId);
+  });
+
   it("enforces turn order", async () => {
     const { data: debate } = await alice.client.from("debates").select("current_turn").eq("id", debateId).single();
     const [mover, waiter] = debate!.current_turn === alice.id ? [alice, bob] : [bob, alice];

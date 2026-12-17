@@ -1,0 +1,72 @@
+/* Match found C (design-lab/match-c, on shared/match.css). The searching state lives in the dashboard's void;
+   this page is the moment of meeting and the fall into the room. */
+
+.stage { position: relative; min-height: calc(100vh - var(--top-h)); display: grid; place-items: center; padding: var(--s-5) var(--gutter) calc(var(--s-7) + var(--lab-h, 0px)); }
+.void {
+  --d: clamp(17rem, 46vmin, 26rem);
+  position: relative; width: var(--d); height: var(--d); border-radius: 50%;
+  display: grid; align-content: center; justify-items: center; text-align: center; gap: var(--s-2); padding: var(--s-6);
+}
+.v-mode { font-size: var(--t-base); font-weight: 500; color: var(--accent); }
+.v-prop { max-width: 13em; font-family: var(--serif); font-weight: 500; font-size: clamp(1.3rem, 1.9vw, 1.7rem); line-height: 1.15; text-wrap: balance; }
+.v-prop:empty, .v-sub:empty, .v-meta:empty { display: none; }
+.v-sub { max-width: 19em; font-size: var(--t-sm); color: var(--ivory-2); }
+.v-meta { margin-top: var(--s-2); font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: clamp(2.4rem, 3.6vw, 3.25rem); line-height: 1; letter-spacing: -0.04em; }
+.v-act { display: grid; justify-items: center; gap: var(--s-2); margin-top: var(--s-3); }
+.v-act:empty { display: none; }
+.v-btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 2.5rem; padding: 0 var(--s-5); border-radius: var(--radius); font-size: var(--t-sm); color: var(--ivory-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong); transition: color 200ms var(--ease), box-shadow 200ms var(--ease);
+}
+.v-btn:hover { color: var(--ivory); box-shadow: inset 0 0 0 1px var(--ivory); }
+.v-btn.primary { background: var(--ivory); color: #000; box-shadow: none; font-weight: 500; min-height: 2.75rem; padding: 0 var(--s-6); }
+.v-btn.primary:hover { background: #fff; }
+.v-link { font-size: var(--t-sm); color: var(--ivory-2); }
+.v-link:hover { color: var(--ivory); }
+.v-btn:focus-visible, .v-link:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 4px; }
+
+@media (max-width: 760px) {
+  .void { --d: min(88vw, 22rem); padding: var(--s-5); }
+  .void.found .v-sub { display: none; }
+}
+
+.rim {
+  position: absolute; left: 50%; top: var(--cy, 50%); display: grid; gap: 2px; width: 12rem;
+  opacity: 0; transform: translate(-50%, -50%) scale(0.6);
+  transition: transform 1100ms var(--ease), opacity 700ms var(--ease);
+  pointer-events: none; text-shadow: 0 0 16px var(--bg), 0 0 6px var(--bg);
+}
+.rim.me { text-align: right; justify-items: end; }
+.rim.opp { text-align: left; justify-items: start; }
+.rim-side { font-size: var(--t-sm); color: var(--ivory-2); }
+.rim.against .rim-side { color: var(--accent); }
+.rim-name { font-family: var(--serif); font-weight: 500; font-size: var(--t-3xl); line-height: 1; }
+.rim-elo { font-family: var(--mono); font-size: var(--t-base); color: var(--ash); }
+.met .rim { opacity: 1; }
+.met .rim.me { transform: translate(calc(-100% - var(--off)), -50%) scale(1); }
+.met .rim.opp { transform: translate(var(--off), -50%) scale(1); }
+
+.void.found .v-mode { color: var(--ivory-2); font-weight: 400; font-size: var(--t-sm); }
+.void.found .v-prop { font-size: clamp(1.5rem, 2.3vw, 2rem); max-width: 11em; }
+.v-count { display: grid; justify-items: center; gap: var(--s-2); margin-top: var(--s-3); width: 70%; }
+.v-count .ticks { width: 100%; height: 10px; }
+.v-count .ticks span.on { background: var(--ivory); }
+.v-count p { font-size: var(--t-sm); color: var(--ivory-2); }
+
+@media (max-width: 760px) {
+  .stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: center; gap: var(--s-5) var(--s-4); }
+  .void { grid-column: 1 / -1; }
+  .rim { position: static; transform: none !important; width: auto; transition: opacity 600ms var(--ease); }
+  .rim.me { text-align: left; justify-items: start; }
+  .rim.opp { text-align: right; justify-items: end; }
+  .rim-name { font-size: var(--t-2xl); }
+}
+
+/* The fall */
+.rim.riding { transition: none; }
+.void > * { transition: opacity 320ms var(--ease); }
+.pulling .void > :not(.v-prop) { opacity: 0; }
+.v-prop { transform-origin: 50% 50%; will-change: transform, filter, opacity; }
+.blackout { position: fixed; inset: 0; z-index: 50; background: #000; opacity: 0; pointer-events: none; transition: opacity 160ms linear; }
+.blackout.on { opacity: 1; }
+.void.found .v-sub { text-wrap: balance; }

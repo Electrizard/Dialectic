@@ -7,6 +7,7 @@ import { Toaster } from "@/components/ds/Toaster";
 import Index from "./pages/Index";
 import Dashboard from "./pages/Dashboard";
 import Debate from "./pages/Debate";
+import MatchFound from "./pages/MatchFound";
 import Judgment from "./pages/Judgment";
 import CustomGameJoin from "./pages/CustomGameJoin";
 import NotFound from "./pages/NotFound";
@@ -45,6 +46,7 @@ const App = () => (
                 <Route path="/debate-entry" element={<ToDashboard />} />
                 <Route path="/topic-selection" element={<ToDashboard browse />} />
                 <Route path="/queue" element={<ToDashboard />} />
+                <Route path="/match/:debateId" element={<RequireAuth><MatchFound /></RequireAuth>} />
                 <Route path="/debate/:debateId" element={<RequireAuth><Debate /></RequireAuth>} />
                 <Route path="/judgment/:debateId" element={<RequireAuth><Judgment /></RequireAuth>} />
                 <Route path="/custom-game/:inviteCode" element={<CustomGameJoin />} />

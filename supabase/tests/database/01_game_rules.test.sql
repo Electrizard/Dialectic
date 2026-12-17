@@ -228,6 +228,8 @@ insert into public.debates (id, topic, player1_id, player2_id, player1_side, pla
   ('d3000000-0000-0000-0000-000000000003', 'Abort', 'c0000000-0000-0000-0000-00000000000c',
    'e0000000-0000-0000-0000-00000000000e', 'affirm', 'negate', 'c0000000-0000-0000-0000-00000000000c',
    'active', 'ranked', now(), now());
+-- Skip the start grace period (05_match_start.test.sql covers it).
+update public.debates set turn_started_at = now() where id = 'd3000000-0000-0000-0000-000000000003';
 select pg_temp.act_as('c0000000-0000-0000-0000-00000000000c'); set local role authenticated;
 select is(public.submit_turn('d3000000-0000-0000-0000-000000000003', 'My point') ->> 'status', 'ok', 'carol argues');
 select throws_ok($$ select public.abort_debate('d3000000-0000-0000-0000-000000000003') $$, 'P0001',
