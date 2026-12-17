@@ -68,6 +68,7 @@ function SignedInBar({ active, onSignOut }: { active: Tab | null; onSignOut: () 
           <Menu
             buttonClass="avatar"
             buttonLabel={`Account menu${profile ? ` for ${profile.username}` : ''}`}
+            heading={profile?.username}
             items={[
               { label: 'Change password', action: () => navigate('/reset-password') },
               premium
