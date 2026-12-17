@@ -1,6 +1,5 @@
 // The shared styles first, so each screen's stylesheet (imported by its page, through App) comes
 // after app.css and wins ties, as in the design-lab prototypes.
-import './index.css'
 import './styles/fonts.css'
 import './styles/tokens.css'
 import './styles/app.css'

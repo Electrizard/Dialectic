@@ -8,6 +8,7 @@ const ARM = 340;
 
 // tilt (degrees, positive drops the right pan) overrides the angle the dots would give;
 // round six uses it for forfeits, which tip the beam without a judgment.
+/** @param {number} aff @param {number} neg @param {string[]} names @param {number | null} [tilt] */
 export function beamSVG(aff, neg, names, tilt = null) {
   const ang = (tilt ?? (neg - aff) * 2.2) * Math.PI / 180;
   const ends = [-1, 1].map(s => [PIVOT[0] + Math.cos(ang) * ARM * s, PIVOT[1] + Math.sin(ang) * ARM * s]);
