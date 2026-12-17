@@ -17,6 +17,7 @@ import History from "./pages/History";
 import RequireAuth from "@/components/RequireAuth";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import ScrollToTop from "@/components/ScrollToTop";
+import PageTitle from "@/components/PageTitle";
 
 const queryClient = new QueryClient();
 
@@ -38,6 +39,7 @@ const App = () => (
         <AccountProvider>
           <Toaster />
           <ScrollToTop />
+          <PageTitle />
           <ErrorBoundary>
             <AuthDialogProvider>
               <Routes>
