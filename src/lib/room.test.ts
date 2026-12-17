@@ -18,6 +18,12 @@ describe('statusLine', () => {
     expect(statusLine({ ...base, connection: 'reconnecting' }).tone).toBe('warn');
     expect(statusLine({ ...base, connection: 'offline', sending: true }).text).toMatch(/offline/);
   });
+  it('never hides that it is your turn behind a connection problem', () => {
+    expect(statusLine({ ...base, turns: 2, connection: 'reconnecting' }).text).toMatch(/^Your turn\. Your clock is running\. Reconnecting/);
+    expect(statusLine({ ...base, turns: 2, connection: 'offline' }).text).toMatch(/^Your turn, and you’re offline/);
+    expect(statusLine({ ...base, myTurn: false, connection: 'reconnecting' }).text).toMatch(/^Reconnecting\./);
+    expect(statusLine({ ...base, startsIn: 4, connection: 'reconnecting' }).text).toMatch(/^Reconnecting\./);
+  });
 });
 
 describe('turn times and pace', () => {

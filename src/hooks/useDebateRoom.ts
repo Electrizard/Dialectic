@@ -198,9 +198,16 @@ export function useDebateRoom(debateId: string, userId: string) {
     });
   }, [debate, isActive, currentClock, now, requestJudging]);
 
-  /** Seconds until the first clock starts (0 once it has). */
-  const startsIn = debate && isActive && debate.turn_started_at
-    ? Math.max(0, Math.ceil((new Date(debate.turn_started_at).getTime() - now) / 1000))
+  /**
+   * Seconds until the first clock starts (0 once it has). Only the start grace counts: every
+   * argument moves turn_started_at to the server's now, which a small error in the clock estimate
+   * could otherwise read as "starts in 1 second". So it applies only while no argument has been
+   * made and turn_started_at is still the first one this room saw, with a quarter second of slack.
+   */
+  const firstStart = useRef<{ id: string; at: string } | null>(null);
+  if (debate?.turn_started_at && firstStart.current?.id !== debate.id) firstStart.current = { id: debate.id, at: debate.turn_started_at };
+  const startsIn = debate && isActive && debate.turn_started_at && messages.length === 0 && debate.turn_started_at === firstStart.current?.at
+    ? Math.max(0, Math.ceil((new Date(debate.turn_started_at).getTime() - now - 250) / 1000))
     : 0;
 
   const run = async (kind: NonNullable<typeof busy>, fail: string, action: () => Promise<void>) => {

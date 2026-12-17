@@ -10,6 +10,9 @@ export default {
 		"./src/**/*.{ts,tsx}",
 	],
 	prefix: "",
+	// The design system (src/styles) uses these as its own class names (the room's outline, the
+	// result's ring, a running clock); Tailwind's utilities of the same name would draw on them.
+	blocklist: ["outline", "ring", "running"],
 	theme: {
 		container: {
 			center: true,

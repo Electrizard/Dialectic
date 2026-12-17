@@ -18,8 +18,18 @@ export interface StatusInput {
 
 /** The status line under the clocks, in words, and how it reads. */
 export function statusLine(s: StatusInput): { text: string; tone: 'live' | 'wait' | 'warn' | '' } {
-  if (s.connection === 'offline') return { text: 'You’re offline. The debate goes on, and so does the clock of whoever’s turn it is. Your draft is kept here.', tone: 'warn' };
-  if (s.connection === 'reconnecting') return { text: 'Reconnecting. The server keeps the clocks; nothing you’ve sent is lost.', tone: 'warn' };
+  // A connection problem never hides that it's your turn: your clock runs either way.
+  const live = s.myTurn && s.startsIn === 0;
+  if (s.connection === 'offline') {
+    return live
+      ? { text: 'Your turn, and you’re offline. Your clock is running; your draft is kept here.', tone: 'warn' }
+      : { text: 'You’re offline. The debate goes on, and so does the clock of whoever’s turn it is. Your draft is kept here.', tone: 'warn' };
+  }
+  if (s.connection === 'reconnecting') {
+    return live
+      ? { text: 'Your turn. Your clock is running. Reconnecting; you can still send.', tone: 'warn' }
+      : { text: 'Reconnecting. The server keeps the clocks; nothing you’ve sent is lost.', tone: 'warn' };
+  }
   if (s.sending) return { text: 'Sending your argument', tone: '' };
   if (s.startsIn > 0) {
     const who = s.myTurn ? 'You open' : `${s.opponent} opens`;
