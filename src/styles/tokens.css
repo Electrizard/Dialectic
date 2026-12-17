@@ -1,0 +1,134 @@
+/* Dialectic design lab: shared tokens and base.
+   Every concept imports this, then sets its own --serif, --accent and surface values. */
+
+:root {
+  /* Ground */
+  --void: #000000;            /* true black: the singularity and the page */
+  --ivory: #ECE6D8;           /* primary text and the luminous ring */
+  --ivory-2: #BDB7AA;         /* secondary text */
+  --ash: #8E8B83;             /* tertiary text, 6:1 on black */
+  --line: rgba(236, 230, 216, 0.13);
+  --line-strong: rgba(236, 230, 216, 0.3);
+  --surface-1: #07080A;
+  --surface-2: #0E1013;
+
+  /* Concept-specific; overridden per page */
+  --accent: #ECE6D8;
+  --serif: "Spectral", Georgia, serif;
+  --sans: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* Type scale: the classic 6-to-72 scale from The Elements of Typographic Style */
+  --t-xs: 0.75rem;     /* 12 */
+  --t-sm: 0.8125rem;   /* 13 */
+  --t-base: 1rem;      /* 16 */
+  --t-md: 1.125rem;    /* 18 */
+  --t-lg: 1.3125rem;   /* 21 */
+  --t-xl: 1.5rem;      /* 24 */
+  --t-2xl: 2.25rem;    /* 36 */
+  --t-3xl: 3rem;       /* 48 */
+  --t-4xl: clamp(2.75rem, 5.4vw, 4.5rem);   /* 72 at desktop */
+  --t-display: clamp(3.5rem, 10vw, 9rem);
+
+  /* Space */
+  --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-5: 1.5rem;
+  --s-6: 2rem; --s-7: 3rem; --s-8: 4rem; --s-9: 6rem; --s-10: 9rem;
+
+  --radius: 3px;       /* everything rectilinear; circles belong to the singularity */
+  --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
+  --measure: 34em;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--void);
+  color: var(--ivory);
+  font-family: var(--sans);
+  font-size: var(--t-base);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-synthesis: none;
+}
+img, svg, canvas { display: block; }
+[hidden] { display: none !important; }
+h1, h2, h3, h4, p, ul, ol, figure, blockquote { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+::selection { background: var(--ivory); color: var(--void); }
+
+:focus-visible {
+  outline: 1.5px solid var(--ivory);
+  outline-offset: 3px;
+  border-radius: 1px;
+}
+
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+/* Buttons: one primary, one secondary, one quiet. */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+  min-height: 2.5rem; padding: 0 var(--s-5);
+  border-radius: var(--radius);
+  font-size: var(--t-sm); font-weight: 500; letter-spacing: 0.005em;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease), border-color 160ms var(--ease);
+  white-space: nowrap;
+}
+.btn-primary { background: var(--ivory); color: var(--void); }
+.btn-primary:hover { background: #fff; }
+.btn-primary:active { background: var(--ivory-2); }
+.btn-secondary { border: 1px solid var(--line-strong); color: var(--ivory); }
+.btn-secondary:hover { border-color: var(--ivory-2); background: rgba(236, 230, 216, 0.04); }
+.btn-quiet { color: var(--ivory-2); padding: 0 var(--s-2); min-height: 2rem; }
+.btn-quiet:hover { color: var(--ivory); }
+.btn[disabled] { opacity: 0.4; cursor: not-allowed; }
+
+/* Segmented control */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); padding: 2px; gap: 2px; }
+.seg button {
+  padding: 0.35rem 0.8rem; border-radius: 2px; font-size: var(--t-sm); color: var(--ivory-2);
+  transition: background-color 160ms var(--ease), color 160ms var(--ease);
+}
+.seg button:hover { color: var(--ivory); }
+.seg button[aria-pressed="true"] { background: var(--ivory); color: var(--void); }
+
+/* The three-dot scale: the judge's three-level assessments, drawn as halftone dots. */
+.dots { display: inline-flex; gap: 4px; align-items: center; }
+.dots i {
+  width: 7px; height: 7px; border-radius: 50%;
+  border: 1px solid var(--line-strong); background: transparent;
+}
+.dots i.on { background: var(--ivory); border-color: var(--ivory); }
+
+/* Clock ticks: a row of hairlines, lit for time remaining. */
+.ticks { display: flex; gap: 2px; height: 14px; align-items: stretch; }
+.ticks span { flex: 1; background: rgba(236, 230, 216, 0.14); min-width: 1px; }
+.ticks span.on { background: var(--ivory); }
+
+/* Singularity canvas fallback (no WebGL): a CSS eclipse. */
+.singularity-fallback {
+  background:
+    radial-gradient(circle at var(--fx, 50%) var(--fy, 50%),
+      #000 0 var(--fr, 22vmin),
+      var(--ivory) calc(var(--fr, 22vmin) + 1px),
+      rgba(236, 230, 216, 0.35) calc(var(--fr, 22vmin) + 6px),
+      rgba(236, 230, 216, 0.06) calc(var(--fr, 22vmin) * 1.5),
+      transparent calc(var(--fr, 22vmin) * 2.2));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+  }
+}
