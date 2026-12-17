@@ -41,17 +41,17 @@ export default function MatchFound() {
     let cancelled = false;
     (async () => {
       const [{ data: d, error }] = await Promise.all([
-        supabase.from('debates').select('*').eq('id', debateId).maybeSingle(),
+        supabase.from('debates').select('*').eq('id', debateId ?? '').maybeSingle(),
         measureServerOffset(),
       ]);
       if (cancelled) return;
       if (error || !d || d.status !== 'active') { go.current(false); return; }
-      const { data: people } = await supabase.from('profiles').select('user_id, username, elo_rating').in('user_id', [d.player1_id, d.player2_id]);
+      const { data: people } = await supabase.from('profiles').select('user_id, username, elo_rating').in('user_id', [d.player1_id, d.player2_id].filter((x): x is string => !!x));
       if (cancelled) return;
       const timeline = matchTimeline(msUntilStart(d.turn_started_at, serverNow()) ?? NaN);
       if (!timeline || !people) { go.current(false); return; }
       const iAmP1 = d.player1_id === userId;
-      const who = (id: string, side: string): Player => {
+      const who = (id: string | null, side: string | null): Player => {
         const p = people.find((x) => x.user_id === id);
         return { name: p?.username ?? 'Your opponent', elo: p?.elo_rating ?? 0, side: side === 'negate' ? 'negate' : 'affirm' };
       };

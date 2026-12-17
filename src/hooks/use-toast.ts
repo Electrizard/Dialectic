@@ -1,9 +1,12 @@
 import * as React from "react"
 
-import type {
-  ToastActionElement,
-  ToastProps,
-} from "@/components/ui/toast"
+type ToastProps = {
+  variant?: "default" | "destructive"
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  className?: string
+}
+type ToastActionElement = React.ReactElement
 
 const TOAST_LIMIT = 3
 const TOAST_REMOVE_DELAY = 400

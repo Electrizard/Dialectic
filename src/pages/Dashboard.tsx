@@ -13,14 +13,13 @@ import { useDebateStatus } from '@/hooks/useDebateStatus';
 import { useMatchmaking } from '@/hooks/useMatchmaking';
 import { toast } from '@/hooks/use-toast';
 import { errorMessage } from '@/lib/debate';
-import {
-  categoriesOf, featuredTopics, lastTen, ordinal, RANKED_SECONDS, recentResult, weekDelta, type Topic,
-} from '@/lib/dashboard';
+import { categoriesOf, featuredTopics, RANKED_SECONDS, type Topic } from '@/lib/dashboard';
 import type { HistoryEntry, LeaderboardRow } from '@/lib/history';
-import { fmtClock, fmtDelta } from '@/visual/util.js';
-import { motionAllowed } from '@/visual/motion.js';
+import { fmtClock } from '@/visual/util.js';
 import { PrivateDebate } from './dashboard/PrivateDebate';
 import { TopicDrawer } from './dashboard/TopicDrawer';
+import { MePanel, RecentDebates } from './dashboard/panels';
+import { useOrbit } from './dashboard/useOrbit';
 import '@/styles/pages/dash.css';
 
 type PopSide = 'for' | 'against' | 'either';
@@ -28,8 +27,6 @@ const SIDE: Record<PopSide, string> = { for: 'You argue for', against: 'You argu
 const TO_SERVER: Record<PopSide, 'affirm' | 'negate' | 'any'> = { for: 'affirm', against: 'negate', either: 'any' };
 const FROM_PARAM: Record<string, PopSide> = { affirm: 'for', negate: 'against', any: 'either' };
 
-const GLOW = 0.72;
-const PERIOD = 240;   // seconds per revolution of the orbit
 const mobile = () => window.innerWidth <= 760;
 
 /**
@@ -139,133 +136,16 @@ export default function Dashboard() {
     mm.start(choice ? { type: 'choose_topic', topic: choice.topic.proposition, side: TO_SERVER[choice.side] } : { type: 'quick_play' });
   };
 
-  // ---------- The orbit and the void (imperative, as in design-lab/dash-h/main.js) ----------
-  const coreRef = useRef<HTMLElement>(null);
-  const voidRef = useRef<HTMLDivElement>(null);
-  const satsRef = useRef<HTMLUListElement>(null);
-  const linesRef = useRef<SVGSVGElement>(null);
-  const footRef = useRef<HTMLDivElement>(null);
-  const ctaRef = useRef<HTMLButtonElement>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const live = useRef({ mode: 'idle', selected: -1, held: false });
+  // The orbit and the void (imperative, as in design-lab/dash-h/main.js).
   const selected = choice ? orbitTopics.indexOf(choice.topic) : -1;
-  live.current.mode = mode;
-  live.current.selected = selected;
-  live.current.held = !!pending || drawer;
-  const api = useRef<{ layout: (immediate?: boolean) => void; place: () => void } | null>(null);
-
   const { canvasRef, horizon } = useSingularity(FIELD);
   const ready = !!profile && !!topicsQ.data;
-
-  useEffect(() => {
-    const core = coreRef.current, voidEl = voidRef.current, satsEl = satsRef.current, lines = linesRef.current, foot = footRef.current;
-    if (!ready || !core || !voidEl || !satsEl || !lines || !foot) return;
-    const satItems = [...satsEl.querySelectorAll('li')] as HTMLLIElement[];
-    const pins = [...satsEl.querySelectorAll('.pin')] as HTMLElement[];
-    const n = satItems.length;
-    let phase = -Math.PI / 2 + Math.PI / 6;   // start with no label at the exact top or bottom
-    let orbit: null | { cx: number; cy: number; R: number; rx: number; ry: number; LW: number; LH: number[] } = null;
-    let geo: null | { R: number; x: number; y: number } = null;
-
-    const draw = () => {
-      if (!orbit || !n) return;
-      const { cx, cy, R, rx, ry, LW, LH } = orbit;
-      let sel = '';
-      satItems.forEach((li, i) => {
-        const a = phase + i * (2 * Math.PI / n);
-        const c = Math.cos(a), s = Math.sin(a);
-        const x = cx + rx * c, y = cy + ry * s;
-        // The label sits outside the orbit: above it at the top, below at the bottom, level at the sides.
-        const ly = y + s * (LH[i] / 2 + 14);
-        const depth = (s + 1) / 2;
-        li.style.transform = `translate(${x - LW / 2}px, ${ly - LH[i] / 2}px) scale(${0.94 + 0.06 * depth})`;
-        li.style.opacity = String(0.66 + 0.34 * depth);
-        pins[i].style.transform = `translate(${x}px, ${y}px)`;
-        if (i === live.current.selected) {
-          const t = Math.atan2(y - cy, x - cx);
-          sel = `<line x1="${x}" y1="${y}" x2="${cx + Math.cos(t) * (R + 24)}" y2="${cy + Math.sin(t) * (R + 24)}"/>`;
-        }
-      });
-      lines.innerHTML = `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>${sel}`;
-    };
-
-    const place = (immediate = false) => {
-      const h = horizon.current;
-      if (!geo || !h) return;
-      const { R, x, y } = geo;
-      const m = live.current.mode;
-      const s = m === 'searching' ? { radius: R * 0.9, disperse: -0.28 }
-        : m === 'found' ? { radius: R * 1.04, disperse: 0 }
-          : { radius: R, disperse: 0 };
-      // A tight halo, so the orbiting labels sit on dark sky rather than on the light.
-      h.setStyle({ spread: Math.min(0.22, 30 / R) });
-      h.set({ x, y, dissolve: 0, fade: 1, ...s }, immediate);
-    };
-
-    const layout = (immediate = false) => {
-      const w = core.clientWidth, h = core.clientHeight;
-      if (mobile() || !n) {
-        orbit = null;
-        lines.innerHTML = '';
-        voidEl.style.cssText = '';
-        const r = voidEl.getBoundingClientRect();
-        geo = { R: r.width / 2, x: r.left + r.width / 2, y: r.top + r.height / 2 };
-      } else {
-        const LW = satItems[0].offsetWidth;
-        const LH = satItems.map((li) => li.offsetHeight);
-        const maxLH = Math.max(...LH);
-        const cy = (h - foot.offsetHeight) / 2;
-        const cx = w / 2;
-        const R = Math.max(110, Math.min(w / 2 - LW - 20, (cy - maxLH - 18) / 1.3, 300));
-        const rx = R + LW / 2 + 14;
-        const ry = Math.min(R * 1.3, cy - maxLH - 18);
-        orbit = { cx, cy, R, rx, ry, LW, LH };
-        Object.assign(voidEl.style, { left: `${cx - R}px`, top: `${cy - R}px`, width: `${2 * R}px`, height: `${2 * R}px` });
-        const cr = core.getBoundingClientRect();
-        geo = { R, x: cr.left + cx, y: cr.top + cy };
-      }
-      draw();
-      place(immediate);
-    };
-    api.current = { layout, place: () => { draw(); place(); } };
-
-    // The drift stops while you point at or focus a proposition, choose a side or browse them all,
-    // and for people who prefer reduced motion.
-    const held = () => !motionAllowed() || live.current.held || satsEl.matches(':hover') || satsEl.matches(':focus-within');
-    let last = performance.now(), raf = 0;
-    const tick = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000);
-      last = now;
-      if (orbit && !held() && !document.hidden) { phase += dt * 2 * Math.PI / PERIOD; draw(); }
-      raf = requestAnimationFrame(tick);
-    };
-    const onResize = () => layout(true);
-    const enter = () => { if (live.current.mode === 'idle') horizon.current?.setStyle({ glow: 0.9 }); };
-    const leave = () => horizon.current?.setStyle({ glow: GLOW });
-    window.addEventListener('resize', onResize);
-    window.addEventListener('scroll', onResize, { passive: true });
-    voidEl.addEventListener('pointerenter', enter);
-    voidEl.addEventListener('pointerleave', leave);
-    const ro = new ResizeObserver(() => layout(true));
-    ro.observe(core);
-    layout(true);
-    document.fonts?.ready.then(() => layout(true));
-    raf = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-      window.removeEventListener('resize', onResize);
-      window.removeEventListener('scroll', onResize);
-      voidEl.removeEventListener('pointerenter', enter);
-      voidEl.removeEventListener('pointerleave', leave);
-      api.current = null;
-    };
-  }, [ready, orbitTopics, horizon]);
-
-  // The void and the selection line follow the state.
-  useEffect(() => { api.current?.place(); }, [mode, selected]);
-  // A choice changes the void's text and the foot's buttons: lay out again.
-  useEffect(() => { api.current?.layout(); }, [choice, limited]);
+  const { coreRef, voidRef, satsRef, linesRef, footRef } = useOrbit({
+    ready, topics: orbitTopics, horizon, mode, selected, held: !!pending || drawer,
+    layoutKey: `${choice?.topic.id ?? ''}|${choice?.side ?? ''}|${limited}`,
+  });
+  const ctaRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
 
   // Focus follows the search: into Cancel when it starts, back to the button when it ends.
   const prevMode = useRef(mode);
@@ -285,14 +165,9 @@ export default function Dashboard() {
   const popRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (pending) popRef.current?.querySelector('button')?.focus(); }, [pending]);
 
-  // ---------- Left panel figures ----------
   const history = historyQ.data;
-  const fresh = !!profile && profile.total_debates === 0 && (!history || history.length === 0);
-  const form = useMemo(() => (history ? lastTen(history) : []), [history]);
-  const week = useMemo(() => (history ? weekDelta(history) : null), [history]);
   const myRank = boardQ.data?.find((r) => r.is_me)?.rank ?? null;
   const used = profile?.debates_today ?? 0;
-  const left = Math.max(0, DAILY_LIMIT - used);
 
   if (profileFailed || topicsQ.isError) {
     return (
@@ -335,44 +210,7 @@ export default function Dashboard() {
           <h1 className="visually-hidden">Your arena</h1>
 
           {/* Left: who you are */}
-          <section className="me" aria-labelledby="me-title">
-            <h2 id="me-title" className="handle">{profile.username}</h2>
-            <p className="label">Rating</p>
-            <p className="elo">{profile.elo_rating}</p>
-            {fresh ? (
-              <p className="elo-sub">Everyone starts at 1200. Your first ranked debate moves it.</p>
-            ) : (
-              <p className="elo-sub">
-                {week !== null ? <><b className={week > 0 ? 'up' : ''}>{fmtDelta(week)}</b> this week. </> : 'No rated debates this week. '}
-                {myRank !== null && <><b>{ordinal(myRank)}</b> on the leaderboard.</>}
-              </p>
-            )}
-            {!fresh && form.length > 0 && (
-              <div className="me-form">
-                <div className="form" role="img" aria-label={`Last ${form.length} rated results: ${form.filter((f) => f === 'w').length} won, ${form.filter((f) => f === 'l').length} lost, ${form.filter((f) => f === 'd').length} drawn`}>
-                  {form.map((f, i) => <i key={i} className={f} />)}
-                </div>
-                <p className="label">
-                  Last {form.length === 10 ? 'ten' : form.length}: {form.filter((f) => f === 'w').length} won, {form.filter((f) => f === 'l').length} lost, {form.filter((f) => f === 'd').length} drawn
-                </p>
-              </div>
-            )}
-            <div className="me-allow">
-              {profile.is_premium ? (
-                <p>Unlimited ranked debates. {used} played today.</p>
-              ) : (
-                <>
-                  <div className="allowance" role="img" aria-label={`${Math.min(used, DAILY_LIMIT)} of ${DAILY_LIMIT} free ranked debates used today`}>
-                    {Array.from({ length: DAILY_LIMIT }, (_, i) => <i key={i} className={i < used ? 'used' : ''} />)}
-                  </div>
-                  <p>
-                    {left ? `${left} of ${DAILY_LIMIT} free ranked debates left today. ` : 'No free ranked debates left today. They come back at midnight. '}
-                    <a href="#upgrade" onClick={(e) => { e.preventDefault(); startCheckout(); }}>Get unlimited debates</a>
-                  </p>
-                </>
-              )}
-            </div>
-          </section>
+          <MePanel profile={profile} history={history} rank={myRank} onUpgrade={startCheckout} />
 
           {/* Centre: the void, with the propositions slowly orbiting it */}
           <section className="core" ref={coreRef} aria-labelledby="core-title">
@@ -429,25 +267,7 @@ export default function Dashboard() {
           {/* Right: private debate, recent results */}
           <section className="side-panel" aria-labelledby="private-title">
             <PrivateDebate userId={userId} />
-            <div className="recent-wrap">
-              <h2 className="recent-title">Recent debates</h2>
-              <ul className="recent">
-                {history && history.length === 0 && (
-                  <li className="recent-empty">Debates you finish appear here, with the judge’s verdict and your rating change.</li>
-                )}
-                {history?.slice(0, 4).map((h) => {
-                  const r = recentResult(h);
-                  const d = h.my_elo_change;
-                  return (
-                    <li key={h.id}>
-                      <span className={`r${r.won ? ' won' : ''}`}>{r.label}</span>
-                      <span className="o"><b>{h.opponent_username ?? 'Unknown'}</b><span>{h.topic}</span></span>
-                      <span className={`d${d && d > 0 ? ' up' : ''}`}>{h.source !== 'ranked' || d === null ? 'Unrated' : fmtDelta(d)}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
+            <RecentDebates history={history} />
           </section>
         </main>
       )}

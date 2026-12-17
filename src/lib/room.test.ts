@@ -34,8 +34,8 @@ describe('turn times and pace', () => {
   it('projects the pace from two turns on', () => {
     expect(paceLine([40], 200)).toBeNull();
     expect(paceLine([40, 44], 130)).toEqual({ avg: 42, more: 'about 3 more' });
-    expect(paceLine([40, 44], 50).more).toBe('about one more');
-    expect(paceLine([40, 44], 10).more).toBe('less than one more');
+    expect(paceLine([40, 44], 50)?.more).toBe('about one more');
+    expect(paceLine([40, 44], 10)?.more).toBe('less than one more');
   });
   it('infers the clock length from what is left and what was used', () => {
     expect(clockTotal([300, 300], [0, 0])).toBe(300);
