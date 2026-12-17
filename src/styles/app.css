@@ -28,7 +28,7 @@ html:not(.home-page) body { background: var(--bg); min-height: 100vh; overflow-x
   height: var(--top-h); padding: 0 var(--gutter);
 }
 :where(html:not(.home-page)) .brand { display: inline-flex; align-items: center; gap: var(--s-2); font-family: var(--serif); font-weight: 500; font-size: var(--t-xl); justify-self: start; }
-:where(html:not(.home-page)) .brand svg { width: 20px; height: 20px; }
+:where(html:not(.home-page)) .brand .brand-mark { width: 34px; height: 34px; margin: -7px -2px -7px -6px; }
 .tabs { display: flex; gap: var(--s-6); font-size: var(--t-base); }
 .tabs a { color: var(--ivory-2); padding: 0.5rem 0; }
 .tabs a:hover { color: var(--ivory); }

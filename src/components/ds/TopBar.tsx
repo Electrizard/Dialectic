@@ -6,9 +6,7 @@ import { TickLoader } from './TickLoader';
 
 export function BrandMark() {
   return (
-    <svg viewBox="0 0 20 20" aria-hidden="true">
-      <circle cx="10" cy="10" r="7.25" fill="#000" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
+    <img className="brand-mark" src="/brand-mark.png" alt="" width={30} height={30} />
   );
 }
 

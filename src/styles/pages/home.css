@@ -23,7 +23,7 @@ html.home-page body { background: #000; }
   padding: var(--s-5) var(--gutter);
 }
 :where(html.home-page) .brand { display: inline-flex; align-items: center; gap: var(--s-2); font-family: var(--serif); font-size: var(--t-xl); font-weight: 400; }
-:where(html.home-page) .brand svg { width: 18px; height: 18px; }
+:where(html.home-page) .brand .brand-mark { width: 34px; height: 34px; margin: -7px -2px -7px -6px; }
 :where(html.home-page) .nav-links { display: flex; gap: var(--s-6); font-size: var(--t-sm); color: var(--ivory-2); }
 :where(html.home-page) .nav-links a:hover { color: var(--ivory); }
 :where(html.home-page) .nav-actions { display: flex; justify-content: flex-end; align-items: center; gap: var(--s-2); }
