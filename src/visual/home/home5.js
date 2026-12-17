@@ -408,18 +408,55 @@ export function mountHome5({ ending, choreo, pacing, scope }) {
     <thead><tr><th scope="col">Criterion</th><th scope="col">For: ${affirm.name}</th><th scope="col">Against: ${negate.name}</th><th scope="col">Finding</th></tr></thead>
     <tbody>${CRITERIA.map(c => `<tr><th scope="row">${c.name}</th><td>${c.levels[J.affirm[c.key] - 1]}</td><td>${c.levels[J.negate[c.key] - 1]}</td><td>${escapeHTML(J.findings[c.key].text)}</td></tr>`).join('')}</tbody>`);
   const A0 = i => 0.12 + i * 0.125;
+  // Phones get one column without the transcript window: each criterion shows the lines it cites
+  // under its finding, and slides in from the side the reader is scrolling towards.
+  const phone = window.matchMedia('(max-width: 860px)');
   let shownCrit = -2;
+  function quotesHTML(c) {
+    return J.findings[c.key].turns.map(n => {
+      const t = turns[n - 1];
+      return `<li class="${t.side}"><span class="who">${RAPID[t.side].name}</span><p>${escapeHTML(t.text)}</p></li>`;
+    }).join('');
+  }
+  // Keep only the quotes that fit above the bottom of the screen, and say how many are left out.
+  function fitQuotes() {
+    const list = critEl.querySelector('.quotes');
+    const more = critEl.querySelector('.more');
+    if (!list || !phone.matches) return;
+    const limit = judgeStage.clientHeight - parseFloat(getComputedStyle(judgeStage).paddingBottom);
+    const top = el => { let y = 0; for (let e = el; e && e !== judgeStage; e = e.offsetParent) y += e.offsetTop; return y; };
+    const items = [...list.children];
+    let hidden = 0;
+    for (let k = items.length - 1; k > 0; k--) {
+      const reserve = hidden ? 0 : more.offsetHeight || 20;
+      if (top(items[k]) + items[k].offsetHeight + reserve <= limit) break;
+      items[k].hidden = true; hidden++;
+    }
+    more.textContent = hidden ? `and ${hidden} more ${hidden === 1 ? 'line' : 'lines'}` : '';
+    more.hidden = !hidden;
+  }
   function renderCrit(i) {
     if (i === shownCrit) return;
+    const dir = i > shownCrit ? 1 : -1;
+    const slide = shownCrit >= 0 && i >= 0;
     shownCrit = i;
     const c = CRITERIA[Math.max(0, i)];
     const a = J.affirm[c.key], n = J.negate[c.key];
     critEl.innerHTML = `
-      <h3>${c.name}</h3>
+      <h3>${c.name}<span class="of">${Math.max(0, i) + 1} of ${CRITERIA.length}</span></h3>
       <p class="test">${c.test}</p>
       <p class="lv"><span>${affirm.name} ${dotsHTML(a)} ${c.levels[a - 1]}</span><span class="n">${c.levels[n - 1]} ${dotsHTML(n)} ${negate.name}</span></p>
-      <p class="finding">${escapeHTML(J.findings[c.key].text)}</p>`;
+      <p class="finding">${escapeHTML(J.findings[c.key].text)}</p>
+      <ol class="quotes" aria-hidden="true">${quotesHTML(c)}</ol>
+      <p class="more" aria-hidden="true" hidden></p>`;
     critEl.style.opacity = i < 0 ? '0' : '1';
+    fitQuotes();
+    if (slide && phone.matches && motionAllowed()) {
+      critEl.classList.remove('enter');
+      critEl.style.setProperty('--dir', String(dir));
+      void critEl.offsetWidth;
+      critEl.classList.add('enter');
+    }
     const cited = new Set(i < 0 ? [] : J.findings[c.key].turns);
     lineEls.forEach((li, k) => li.classList.toggle('cited', cited.has(k + 1)));
   }
