@@ -8,6 +8,9 @@ both sides on six criteria and decides the result. Ranked debates move each play
 
 Live site: https://dialectic-delta.vercel.app
 
+For the product without the technical detail (what it is, who it's for, how it feels, the voice),
+see [`PRODUCT.md`](PRODUCT.md).
+
 ## Stack
 
 - **Frontend:** React 18, TypeScript, Vite, React Router, TanStack Query. The look comes from the
