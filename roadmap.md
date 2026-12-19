@@ -19,6 +19,8 @@ Background: the full repository audit of 2026-12-14 (sections 9–10 hold the or
 - [x] **Vercel deploy confirmed** — the live site deploys from `main` and signing in works (checked by the user). *(2026-12-17)*
 - [x] **Cron log cleanup** — pg_cron had logged every run of the every-minute `auto-abort-check` job since 2025-09 and never cleared it: 667k rows, ~476 MB, 92% of the database (the Free plan's limit is 500 MB). Migration `20261217000100_cron_log_cleanup.sql` adds a daily job (`cleanup-cron-run-details`, 03:17 UTC) keeping one week; test `06_cron_cleanup.test.sql`. With the user's approval, applied live and the old rows deleted and compacted once (`VACUUM FULL`): database 32 MB, log ~6 MB. *(deployed 2026-12-17)*
 
+- [x] **Product brief** — `PRODUCT.md`: the product in plain language (pitch, audience, how a debate works, modes, rating, Free and Premium, the judge's six criteria, look and voice, current status), linked from `README.md`; `AGENTS.md` asks for it to be kept current. *(2026-12-19)*
+
 ## Open items
 
 - [ ] **AI judge model** — `gpt-3.5-turbo` was shut down by OpenAI on 2026-10-23, so live judging currently ends as "no contest". *Deferred by the user's choice; options and prices were discussed on 2026-12-14 (recommended `gpt-6.2-sol`, cheapest `gpt-6-luna`).*
