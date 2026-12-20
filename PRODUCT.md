@@ -116,7 +116,7 @@ judgment page comes from the judge; the app adds no generic commentary of its ow
 
 - Live at https://dialectic-delta.vercel.app.
 - **The AI judge is currently down.** Its model was retired by OpenAI in October 2026, so finished
-  debates end as "no contest" until a new model is chosen.
+  debates end as "no contest" until a new judge is designed.
 - **Payments are in test mode.** Stripe is set up and working in its sandbox but doesn't take real
   money yet.
 - **No ads.** Nothing in the product shows ads, and nothing should promise an ad-free plan.
