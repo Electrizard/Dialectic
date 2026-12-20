@@ -5,11 +5,19 @@
 
 These terms are an agreement between you and [LEGAL NAME] ("Dialectic", "we", "us") about your use of Dialectic, including its website, debates and Premium subscription. By creating an account or agreeing to these terms when asked, you accept them. If you don't agree, don't use Dialectic.
 
+**If you're under 18,** read these terms with a parent or legal guardian before you sign up, and ask them about anything you don't understand.
+
 Our [Privacy Policy](/privacy) explains how we handle your information.
 
 ## 1. Who can use Dialectic
 
-You must be at least 18 years old and live in the United States. You must be legally able to enter into this agreement, and not be someone we've previously banned.
+You must be at least 13 years old and live in the United States, and not be someone we've previously banned. **Children under 13 may not use Dialectic,** even with a parent's permission.
+
+**Your age.** We ask for your date of birth and state when you sign up. Give your real ones. We may ask for more information if we have good reason to think they're wrong.
+
+**If you're 13 to 17.** You can play in every kind of debate. Where your state's law requires a parent or guardian's permission, you may only use Dialectic once they've given it in the way the law requires. Until we can collect that permission properly, we can't accept players under 18 who live in [RESTRICTED STATES]. Premium has its own rules, in section 8.
+
+**If we learn someone is too young.** We may pause an account while we check its owner's age. If the player is under 13, we'll close the account, delete their personal information as our Privacy Policy explains, cancel any Premium subscription, and refund the unused part of the month. If a player under 18 lives in a state where we can't accept them, we'll close the account in the same way.
 
 ## 2. Your account
 
@@ -22,7 +30,9 @@ You must be at least 18 years old and live in the United States. You must be leg
 
 Dialectic matches you with another person, and an AI model judges the debate. To do this, we send the debate's text and both usernames to our AI provider, currently OpenAI.
 
-**The judge is automated and can be wrong.** It may misread an argument, miss a factual error, favor one style over another, or reach a different result on a similar debate. Its verdict is an opinion about how a debate was argued. It isn't a statement of fact, a judgment of you as a person, or our own view. Don't rely on a verdict, or on anything another player writes, as legal, medical, financial or other professional advice.
+**The judge is automated and can be wrong.** It may misread an argument, miss a factual error, favor one style over another, or reach a different result on a similar debate. Its verdict is an opinion about how a debate was argued. It isn't a statement of fact, a judgment of you as a person or of your intelligence, or our own view. Don't rely on a verdict, or on anything another player writes, as legal, medical, financial or other professional advice.
+
+The judge is software, not a person, and it can't help you with a personal problem or keep you safe. Don't put personal information in an argument. If a verdict contains something harmful or inappropriate, report it as explained in section 5.
 
 Verdicts are final for rating purposes, but tell us if you think a technical fault affected one. We may correct or cancel a result affected by a fault, cheating or a breach of these terms. If a debate can't be judged, it may end as a "no contest" with no rating change.
 
@@ -30,14 +40,17 @@ Ratings, ranks and records are part of the game. They have no cash value, can't 
 
 ## 4. Community rules
 
-Argue as hard as you like against the idea, and treat the person with respect. A debate may need you to defend a view you don't hold, and controversial positions are allowed when argued in good faith.
+Argue as hard as you like against the idea, and treat the person with respect. A debate may need you to defend a view you don't hold, and controversial positions are allowed when argued in good faith. Your opponent may be a teenager or an adult, and you won't be told which, so write as if they could be 13.
 
 **Don't:**
 
 - threaten, harass, stalk or bully anyone, or encourage anyone to harm themselves or others;
 - use slurs, or attack people for who they are, such as their race, ethnicity, religion, disability, sex, gender identity or sexual orientation;
-- post sexual content, or any content that sexualizes or exploits minors;
-- share anyone's private information, or intimate images of anyone without consent;
+- post sexual content, or graphic descriptions of violence or self-harm;
+- sexualize, groom, exploit or endanger anyone under 18 in any way. That includes sexual conversation with a minor, asking a minor for images, and trying to gain a minor's trust in order to harm them;
+- share your own or anyone else's private information, such as a full name, address, school, phone number, social media account or location, or share intimate images of anyone;
+- ask another player for their age, photos or contact details, or try to move the conversation to another app or meet in person. Sending a private debate link to someone you already know is fine;
+- encourage eating disorders, dangerous challenges or drug use;
 - promote terrorism or violent extremism, or help anyone commit a crime;
 - post spam, advertising, scams or malicious links;
 - post anything illegal, or anything that infringes someone else's rights.
@@ -51,15 +64,21 @@ Argue as hard as you like against the idea, and treat the person with respect. A
 
 ## 5. Reports and enforcement
 
-Report a player, debate or username to [SUPPORT EMAIL]. Include the username, the proposition and what happened. If someone is in immediate danger, contact emergency services first.
+Report a player, debate or username to [SUPPORT EMAIL]. Include the username, the proposition and what happened. If someone is in immediate danger, call 911 first. If you or someone else may be thinking about suicide or self-harm, you can call or text 988 at any time in the United States.
+
+**You don't have to finish a debate that feels wrong.** You can leave it and report it. If leaving cost you rating points, tell us and we'll review the result.
+
+We look first at reports involving a risk to someone's safety or to anyone under 18. Parents and guardians can report a concern the same way.
 
 We may review debates when we receive a report, investigate abuse or a fault, or need to meet a legal obligation. We don't review everything players write, and we aren't responsible for it.
 
-If we reasonably believe someone has broken these terms, we may remove content, change a username, cancel results, adjust ratings, or suspend or close the account. We'll usually explain why, unless the law prevents it or doing so could put someone at risk. To appeal, reply to our notice or email [SUPPORT EMAIL] within 30 days, and we'll look at the decision again.
+If we reasonably believe someone has broken these terms, we may remove content, change a username, cancel results, adjust ratings, or suspend or close the account. Sexual exploitation, grooming or threats of violence can lead to a permanent ban without warning. When the law requires it, we report apparent child sexual exploitation to the National Center for Missing & Exploited Children, and we may contact the police about a serious threat to someone's safety.
+
+We'll usually explain our decision, unless the law prevents it or doing so could put someone at risk. To appeal, reply to our notice or email [SUPPORT EMAIL] within 30 days, and we'll look at the decision again.
 
 ## 6. What you write
 
-**You keep ownership of what you write.** You give us a non-exclusive, worldwide, royalty-free license to store, copy, display, process and adapt it only as needed to run, protect and improve Dialectic. That includes showing it to your opponent and sending it to service providers such as the AI judge. We won't publish your debates or use them in marketing without your permission.
+**You keep ownership of what you write.** You give us a non-exclusive, worldwide, royalty-free license to store, copy, display, process and adapt it only as needed to run, protect and improve Dialectic. That includes showing it to your opponent and sending it to service providers such as the AI judge. We won't publish your debates or use them in marketing without your permission. If you're under 18, we use what you write only to run and protect Dialectic and to meet legal obligations, and you can ask us to remove it, as our Privacy Policy explains.
 
 The license ends when the content is deleted from our systems. It continues for debates that remain in your opponent's history after you close your account, as our Privacy Policy explains.
 
@@ -83,17 +102,22 @@ If your content was removed by mistake, you may send a counter-notice to the sam
 
 **What you get.** Premium removes the daily limit on ranked debates. Free accounts can currently start five ranked debates a day.
 
-**Automatic renewal.** Premium costs **$15 a month**, plus any tax that applies. Your payment method is charged when you subscribe and **again every month until you cancel**.
+**Who can buy it.** You must be at least 18 to buy Premium. If you're 13 to 17, a parent or legal guardian has to authorize it, complete the purchase themselves with their own payment method, and agree to the recurring payments. Don't buy it yourself or use someone's card without their permission.
 
-**How to cancel.** Open the account menu, choose **Manage subscription** and cancel on the Stripe page, or email [SUPPORT EMAIL]. Cancel before your next renewal date to avoid the next charge. You keep Premium until the end of the month you've paid for.
+**If you buy Premium for your child,** you confirm that you're their parent or legal guardian, you accept these terms for the subscription, and you're responsible for its payments. Section 8 applies to you as the buyer. The subscription continues after your child turns 18 unless you cancel it.
+
+**Automatic renewal.** Premium costs **$15 a month**, plus any tax that applies. The buyer's payment method is charged at the start and **again every month until the subscription is canceled**.
+
+**How to cancel.** Open the account menu, choose **Manage subscription** and cancel on the Stripe page, or email [SUPPORT EMAIL]. A parent or guardian who bought Premium can also cancel through the link in their subscription emails, without using their child's account. Cancel before your next renewal date to avoid the next charge. You keep Premium until the end of the month you've paid for.
 
 **Refunds.** Payments aren't refundable, and we don't give partial refunds for unused time, except that:
 
 - we'll refund duplicate or mistaken charges;
+- if a player under 18 bought Premium without a parent or guardian's authorization, the parent, guardian or cardholder can contact us, and we'll cancel it and refund the unauthorized charges;
 - if a fault on our side keeps you from using Premium for a significant part of a month, contact us within 30 days and we'll refund a fair share of that month;
 - we'll give any refund the law requires.
 
-**Price changes.** If we change the price, we'll email you at least 7 and no more than 30 days before it applies to you, and explain how to cancel.
+**Price changes.** If we change the price, we'll email the buyer at least 7 and no more than 30 days before it applies, and explain how to cancel.
 
 **Failed payments.** If a payment fails, Premium may stop until it's resolved.
 
@@ -111,7 +135,7 @@ We may change, pause or end any part of Dialectic. We'll give reasonable notice 
 
 ## 11. Closing your account
 
-You can stop using Dialectic at any time. To close your account, email [SUPPORT EMAIL] from the address on it. We'll cancel any Premium subscription as part of closing it. Our Privacy Policy explains what we delete and what we keep.
+You can stop using Dialectic at any time. To close your account, email [SUPPORT EMAIL] from the address on it. A parent or guardian can ask us to close the account of a player under 18. We'll cancel any Premium subscription as part of closing it. Our Privacy Policy explains what we delete and what we keep.
 
 Sections that by their nature should continue after your account closes will do so, including sections 6, 9, and 12 to 15.
 
@@ -123,7 +147,7 @@ DIALECTIC IS PROVIDED "AS IS" AND "AS AVAILABLE". TO THE FULLEST EXTENT THE LAW 
 
 TO THE FULLEST EXTENT THE LAW ALLOWS, WE AREN'T LIABLE FOR INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR LOST PROFITS, DATA OR REPUTATION, ARISING FROM YOUR USE OF DIALECTIC OR FROM WHAT OTHER PLAYERS DO. OUR TOTAL LIABILITY FOR ALL CLAIMS RELATING TO DIALECTIC IS LIMITED TO THE GREATER OF $100 AND THE AMOUNT YOU PAID US IN THE 12 MONTHS BEFORE THE CLAIM AROSE.
 
-Some states don't allow some of these limits, so they may not all apply to you. Nothing in these terms limits liability that can't legally be limited, or takes away consumer rights that can't be waived.
+Some states don't allow some of these limits, so they may not all apply to you. Nothing in these terms limits liability that can't legally be limited, or takes away consumer rights that can't be waived, or any right the law gives someone under 18 to cancel an agreement.
 
 ## 14. Claims caused by your conduct
 
