@@ -41,3 +41,7 @@ supabase/.branches/
 
 # Internal legal notes (strategy, lawyer questions): never push
 legal/internal/
+
+# Judge evaluations: answers and spending records stay on this computer
+evals/adjudicator/ledgers/
+evals/adjudicator/results/

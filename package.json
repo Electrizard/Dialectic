@@ -14,6 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:integration": "vitest run --config vitest.integration.config.ts",
+    "eval:judge": "node --experimental-strip-types --disable-warning=ExperimentalWarning evals/adjudicator/run.ts",
+    "preview:judgments": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/preview-judgments.ts",
     "typecheck:functions": "npx -y deno@2 check --node-modules-dir=none supabase/functions/*/index.ts",
     "styles:scope": "node scripts/scope-all-css.mjs"
   },
