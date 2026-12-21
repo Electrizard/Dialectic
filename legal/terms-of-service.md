@@ -13,11 +13,11 @@ Our [Privacy Policy](/privacy) explains how we handle your information.
 
 You must be at least 13 years old and live in the United States, and not be someone we've previously banned. **Children under 13 may not use Dialectic,** even with a parent's permission.
 
-**Your age.** We ask for your date of birth and state when you sign up. Give your real ones. We may ask for more information if we have good reason to think they're wrong.
+**If you're 13 to 17,** you must have permission from a parent or legal guardian to use Dialectic. You can play in every kind of debate and buy Premium in the same way as an adult, as section 8 explains. By creating an account, you confirm that you meet these requirements.
 
-**If you're 13 to 17.** You can play in every kind of debate. Where your state's law requires a parent or guardian's permission, you may only use Dialectic once they've given it in the way the law requires. Until we can collect that permission properly, we can't accept players under 18 who live in [RESTRICTED STATES]. Premium has its own rules, in section 8.
+**States with age rules.** Some states require an age check before certain services open an account. If you sign up from [AGE-CHECK STATES], or live there, we'll ask your age, and for now we can't accept players there who are under 18. Answer honestly.
 
-**If we learn someone is too young.** We may pause an account while we check its owner's age. If the player is under 13, we'll close the account, delete their personal information as our Privacy Policy explains, cancel any Premium subscription, and refund the unused part of the month. If a player under 18 lives in a state where we can't accept them, we'll close the account in the same way.
+**If we learn someone can't use Dialectic.** We may pause an account while we check. If the player is under 13, we'll close the account, delete their personal information as our Privacy Policy explains, cancel any Premium subscription and refund the latest Premium payment. We'll do the same if a player under 18 lives in a state where we can't accept them. If we learn that a player under 16 lives in Louisiana, we may ask a parent or guardian to confirm their permission, and close the account if they don't.
 
 ## 2. Your account
 
@@ -30,7 +30,7 @@ You must be at least 13 years old and live in the United States, and not be some
 
 Dialectic matches you with another person, and an AI model judges the debate. To do this, we send the debate's text and both usernames to our AI provider, currently OpenAI.
 
-**The judge is automated and can be wrong.** It may misread an argument, miss a factual error, favor one style over another, or reach a different result on a similar debate. Its verdict is an opinion about how a debate was argued. It isn't a statement of fact, a judgment of you as a person or of your intelligence, or our own view. Don't rely on a verdict, or on anything another player writes, as legal, medical, financial or other professional advice.
+**The judge is automated and can be wrong.** It may misread an argument, miss a factual error, favor one style over another, or reach a different result on a similar debate. Its verdict is an opinion about how well each side argued. It doesn't decide which side is true, and it isn't a judgment of you as a person or of your intelligence, or our own view. Don't rely on a verdict, or on anything another player writes, as legal, medical, financial or other professional advice.
 
 The judge is software, not a person, and it can't help you with a personal problem or keep you safe. Don't put personal information in an argument. If a verdict contains something harmful or inappropriate, report it as explained in section 5.
 
@@ -74,7 +74,7 @@ We may review debates when we receive a report, investigate abuse or a fault, or
 
 If we reasonably believe someone has broken these terms, we may remove content, change a username, cancel results, adjust ratings, or suspend or close the account. Sexual exploitation, grooming or threats of violence can lead to a permanent ban without warning. When the law requires it, we report apparent child sexual exploitation to the National Center for Missing & Exploited Children, and we may contact the police about a serious threat to someone's safety.
 
-We'll usually explain our decision, unless the law prevents it or doing so could put someone at risk. To appeal, reply to our notice or email [SUPPORT EMAIL] within 30 days, and we'll look at the decision again.
+We'll usually explain our decision, unless the law prevents it or doing so could put someone at risk. If you think we got it wrong, reply to our notice or email [SUPPORT EMAIL] within 30 days, and we'll look at the decision again.
 
 ## 6. What you write
 
@@ -94,34 +94,41 @@ If you believe something on Dialectic infringes your copyright, send our copyrig
 - a statement, under penalty of perjury, that your notice is accurate and that you are the owner or are authorized to act for the owner;
 - your physical or electronic signature.
 
-**Copyright contact:** [DMCA AGENT NAME], [MAILING ADDRESS], [PHONE], [SUPPORT EMAIL]
+**Copyright contact:** [DMCA AGENT NAME], [BUSINESS MAILING ADDRESS], [BUSINESS PHONE], [SUPPORT EMAIL]
 
 If your content was removed by mistake, you may send a counter-notice to the same contact. We close the accounts of repeat infringers where appropriate.
 
 ## 8. Premium
 
-**What you get.** Premium removes the daily limit on ranked debates. Free accounts can currently start five ranked debates a day.
+**What you get.** Premium removes the daily limit on ranked debates. Free accounts can currently start five ranked debates a day. Premium doesn't affect the judge, your rating or your chances of winning, and we can't promise that an opponent will always be available.
 
-**Who can buy it.** You must be at least 18 to buy Premium. If you're 13 to 17, a parent or legal guardian has to authorize it, complete the purchase themselves with their own payment method, and agree to the recurring payments. Don't buy it yourself or use someone's card without their permission.
+**Who can buy it.** Anyone with an account can buy Premium. Use only a payment method you're allowed to use. If you're under 18, you need permission from a parent or legal guardian to buy Premium, including its monthly charges.
 
-**If you buy Premium for your child,** you confirm that you're their parent or legal guardian, you accept these terms for the subscription, and you're responsible for its payments. Section 8 applies to you as the buyer. The subscription continues after your child turns 18 unless you cancel it.
+**If your child uses your payment method,** you're responsible for the charges you allowed. You can cancel at any time by emailing [SUPPORT EMAIL]. You don't need your child's account to do this.
 
-**Automatic renewal.** Premium costs **$15 a month**, plus any tax that applies. The buyer's payment method is charged at the start and **again every month until the subscription is canceled**.
+**Automatic renewal.** Premium costs **$15 a month**, plus any tax that applies. The payment method is charged when you subscribe and **again every month until the subscription is canceled**. Before you pay, we show you these terms and ask you to agree to them, and afterwards we email you a confirmation with how to cancel.
 
-**How to cancel.** Open the account menu, choose **Manage subscription** and cancel on the Stripe page, or email [SUPPORT EMAIL]. A parent or guardian who bought Premium can also cancel through the link in their subscription emails, without using their child's account. Cancel before your next renewal date to avoid the next charge. You keep Premium until the end of the month you've paid for.
+**How to cancel.** Open the account menu, choose **Manage subscription** and cancel on the Stripe page, or email [SUPPORT EMAIL]. Cancel before your next renewal date to avoid the next charge. After you cancel, you keep Premium until the end of the month you've paid for.
 
-**Refunds.** Payments aren't refundable, and we don't give partial refunds for unused time, except that:
+**Canceling isn't closing your account.** Canceling stops future payments and keeps your account. Closing your account also ends Premium straight away, as section 11 explains.
 
-- we'll refund duplicate or mistaken charges;
-- if a player under 18 bought Premium without a parent or guardian's authorization, the parent, guardian or cardholder can contact us, and we'll cancel it and refund the unauthorized charges;
-- if a fault on our side keeps you from using Premium for a significant part of a month, contact us within 30 days and we'll refund a fair share of that month;
-- we'll give any refund the law requires.
+**Refunds.** We'll refund:
 
-**Price changes.** If we change the price, we'll email the buyer at least 7 and no more than 30 days before it applies, and explain how to cancel.
+- a duplicate charge, or a charge we made by mistake;
+- a charge made without the permission of the person whose payment method was used, if they contact us. We may close the account involved;
+- the latest Premium payment, if a player under 18, or their parent or guardian, asks us to cancel and refund it;
+- a month's payment, if ranked debates or the AI judge don't work for three or more days in a row during that month because of a problem on our side, and you contact us within 30 days;
+- any other payment the law requires us to refund.
+
+Apart from that, payments aren't refundable. In particular, we don't refund unused time after you cancel, months when few opponents were online, or individual debates that ended as a "no contest". We send approved refunds to the original payment method within 10 business days. Your bank may take longer to show them.
+
+If something has gone wrong, please contact us before disputing a charge with your bank. We can usually fix it faster.
+
+**Price changes.** If we change the price, we'll email you at least 7 and no more than 30 days before the new price applies, and explain how to cancel.
 
 **Failed payments.** If a payment fails, Premium may stop until it's resolved.
 
-**If we end your subscription.** If we close your account because you seriously or repeatedly broke these terms, we won't refund the current month unless the law requires it. If we end Premium for any other reason, we'll refund the unused part of the month.
+**If we end your subscription.** If we close your account because you seriously or repeatedly broke these terms, we won't refund the current month unless the law requires it. If we end Premium for any other reason, we'll refund the latest payment.
 
 Stripe processes payments under its own terms.
 
@@ -135,13 +142,15 @@ We may change, pause or end any part of Dialectic. We'll give reasonable notice 
 
 ## 11. Closing your account
 
-You can stop using Dialectic at any time. To close your account, email [SUPPORT EMAIL] from the address on it. A parent or guardian can ask us to close the account of a player under 18. We'll cancel any Premium subscription as part of closing it. Our Privacy Policy explains what we delete and what we keep.
+You can stop using Dialectic at any time. To close your account, email [SUPPORT EMAIL] from the address on it. A parent or guardian can ask us to close the account of a player under 18.
+
+When we close an account, we first cancel any Premium subscription. Premium ends straight away and the rest of the month isn't refunded, so cancel first if you'd rather use up the time you've paid for. If we charge you after you've asked us to close your account, we'll refund it. If you're in a debate, we close the account once it has ended. Our Privacy Policy explains what we delete and what we keep.
 
 Sections that by their nature should continue after your account closes will do so, including sections 6, 9, and 12 to 15.
 
 ## 12. Disclaimers
 
-DIALECTIC IS PROVIDED "AS IS" AND "AS AVAILABLE". TO THE FULLEST EXTENT THE LAW ALLOWS, WE DISCLAIM ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. WE DON'T GUARANTEE THAT DIALECTIC WILL BE UNINTERRUPTED, SECURE OR FREE OF ERRORS, OR THAT AI VERDICTS WILL BE ACCURATE, CONSISTENT OR UNBIASED.
+DIALECTIC IS PROVIDED "AS IS" AND "AS AVAILABLE". TO THE FULLEST EXTENT THE LAW ALLOWS, WE DISCLAIM ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. WE DON'T GUARANTEE THAT DIALECTIC WILL BE UNINTERRUPTED, SECURE OR FREE OF ERRORS, THAT AN OPPONENT WILL BE AVAILABLE, OR THAT AI VERDICTS WILL BE ACCURATE, CONSISTENT OR UNBIASED. THIS DOESN'T AFFECT THE REFUNDS PROMISED IN SECTION 8.
 
 ## 13. Limits on our liability
 
@@ -161,7 +170,7 @@ Florida law governs these terms, without regard to its conflict-of-law rules. Di
 
 ## 16. Changes to these terms
 
-We may update these terms. If a change is significant, we'll tell you by email or in Dialectic at least 14 days before it takes effect, unless it must take effect sooner for legal or safety reasons, and we'll ask you to accept the new version. If you don't agree, you can stop using Dialectic and cancel Premium. Changes won't apply to disputes that arose before they took effect.
+We may update these terms. If a change is significant, we'll tell you by email or in Dialectic before it takes effect, and at least 14 days before if it affects Premium or your rights in a dispute, unless it must take effect sooner for legal or safety reasons. We'll ask you to accept the new version. If you don't agree, you can stop using Dialectic and cancel Premium. Changes won't apply to disputes that arose before they took effect.
 
 ## 17. Other terms
 
@@ -170,8 +179,8 @@ These terms and the documents they link to are our whole agreement about Dialect
 ## 18. Contact
 
 [LEGAL NAME]
-[MAILING ADDRESS]
-[PHONE]
+[BUSINESS MAILING ADDRESS]
+[BUSINESS PHONE]
 [SUPPORT EMAIL]
 
 **California users:** you may also contact the Complaint Assistance Unit of the Division of Consumer Services, California Department of Consumer Affairs, at 1625 North Market Blvd., Suite N 112, Sacramento, CA 95834, or (800) 952-5210.

@@ -38,3 +38,6 @@ supabase/.branches/
 
 # TypeScript incremental build cache
 *.tsbuildinfo
+
+# Internal legal notes (strategy, lawyer questions): never push
+legal/internal/
