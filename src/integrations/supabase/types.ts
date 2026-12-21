@@ -51,6 +51,46 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"adjudication_calls": {
+                  Row: {
+                    "cached_tokens": number | null,"cost_usd": number | null,"created_at": string,"debate_id": string,"effort": string,"error": string | null,"id": number,"input_tokens": number | null,"latency_ms": number,"model": string,"output": Json | null,"output_tokens": number | null,"problems": Json | null,"prompt_version": string,"reasoning_tokens": number | null,"role": string,"valid": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cached_tokens"?: number | null,"cost_usd"?: number | null,"created_at"?: string,"debate_id": string,"effort": string,"error"?: string | null,"id"?: never,"input_tokens"?: number | null,"latency_ms": number,"model": string,"output"?: Json | null,"output_tokens"?: number | null,"problems"?: Json | null,"prompt_version": string,"reasoning_tokens"?: number | null,"role": string,"valid": boolean
+                  }
+                  Update: {
+                    "cached_tokens"?: number | null,"cost_usd"?: number | null,"created_at"?: string,"debate_id"?: string,"effort"?: string,"error"?: string | null,"id"?: never,"input_tokens"?: number | null,"latency_ms"?: number,"model"?: string,"output"?: Json | null,"output_tokens"?: number | null,"problems"?: Json | null,"prompt_version"?: string,"reasoning_tokens"?: number | null,"role"?: string,"valid"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "adjudication_calls_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debates"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"adjudications": {
+                  Row: {
+                    "continuations": number,"debate_id": string,"escalation_reasons": (string)[],"finished_at": string | null,"last_error": string | null,"margin": number | null,"motion_version": string | null,"policy_version": string | null,"prompt_version": string | null,"route": string | null,"rubric_version": string | null,"started_at": string,"status": string,"trace": Json | null,"winner": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "continuations"?: number,"debate_id": string,"escalation_reasons"?: (string)[],"finished_at"?: string | null,"last_error"?: string | null,"margin"?: number | null,"motion_version"?: string | null,"policy_version"?: string | null,"prompt_version"?: string | null,"route"?: string | null,"rubric_version"?: string | null,"started_at"?: string,"status"?: string,"trace"?: Json | null,"winner"?: string | null
+                  }
+                  Update: {
+                    "continuations"?: number,"debate_id"?: string,"escalation_reasons"?: (string)[],"finished_at"?: string | null,"last_error"?: string | null,"margin"?: number | null,"motion_version"?: string | null,"policy_version"?: string | null,"prompt_version"?: string | null,"route"?: string | null,"rubric_version"?: string | null,"started_at"?: string,"status"?: string,"trace"?: Json | null,"winner"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "adjudications_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: true
+      referencedRelation: "debates"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"age_check_states": {
                   Row: {
                     "state_code": string
@@ -344,6 +384,9 @@ isOneToOne: true
 "admin_export_user":
 { Args: { "p_user_id": string }; Returns: Json
                            },
+"admin_judge_report":
+{ Args: { "p_days"?: number }; Returns: Json
+                           },
 "admin_redact_message":
 { Args: { "p_message_id": string,"p_replacement"?: string }; Returns: undefined
                            },
@@ -488,6 +531,9 @@ isOneToOne: true
                            },
 "record_moderation_flag":
 { Args: { "p_categories": Json,"p_debate_id": string,"p_target": string }; Returns: string
+                           },
+"release_debate_judging":
+{ Args: { "p_debate_id": string }; Returns: boolean
                            },
 "report_player":
 { Args: { "p_debate_id": string,"p_details"?: string,"p_reason": string }; Returns: string

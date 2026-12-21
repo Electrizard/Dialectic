@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import { diagnosticScore, marginOf, marginView } from "../../supabase/functions/_shared/adjudicator/score.ts";
+import { costOf, worstCaseCost } from "../../supabase/functions/_shared/adjudicator/pricing.ts";
+import type { CompactJudgment, Strength } from "../../supabase/functions/_shared/adjudicator/types.ts";
+
+const scores = (e: Strength | null, r: Strength | null, j: Strength | null, b: Strength | null, w: Strength | null, c: Strength | null) => ({
+  engagement: { score: e }, reasoning: { score: r }, justification: { score: j }, burden_fulfillment: { score: b }, weighing: { score: w }, clarity: { score: c },
+});
+function found(win: Strength, lose: Strength, over: Partial<CompactJudgment["verdict"]> = {}, independent = false) {
+  const route = (strength: Strength) => ({ summary: "", strength, burden: "partly_established" as const, independent_route_survives: independent });
+  return {
+    routes: { A: route(win), B: route(lose) },
+    verdict: { winner: "A" as const, decided_by: "comparative_weighing" as const, defeated_burden_of: null, advantage: "material" as const, decisive_turns: [1], decisive_quotes: [], ...over },
+  };
+}
+
+describe("diagnostic score", () => {
+  it("weights the criteria", () => {
+    expect(diagnosticScore(scores(4, 4, 4, 4, 4, 4))).toBe(100);
+    expect(diagnosticScore(scores(0, 0, 0, 0, 0, 0))).toBe(0);
+    expect(diagnosticScore(scores(4, 0, 0, 0, 0, 0))).toBe(25);
+    expect(diagnosticScore(scores(3, 2, 2, 3, 1, 4))).toBe(61);
+  });
+  it("leaves out what didn’t apply instead of counting it as zero", () => {
+    expect(diagnosticScore(scores(null, 2, 2, 2, 2, 2))).toBe(50);
+    expect(diagnosticScore(scores(null, null, null, null, null, null))).toBeNull();
+  });
+});
+
+describe("margin", () => {
+  it("follows the ordered rules", () => {
+    expect(marginOf(found(3, 0))).toBe(4);
+    expect(marginOf(found(2, 1, { defeated_burden_of: "B" }))).toBe(3);
+    expect(marginOf(found(3, 1))).toBe(3);
+    expect(marginOf(found(3, 2, { decided_by: "substantive_tiebreaker" }))).toBe(1);
+    expect(marginOf(found(3, 2))).toBe(2);
+    expect(marginOf(found(3, 3, { advantage: "limited" }))).toBe(1);
+    expect(marginOf(found(3, 3, { winner: "draw" }))).toBe(0);
+  });
+  it("a defeated burden isn’t decisive while the loser keeps a credible route", () => {
+    expect(marginOf(found(3, 3, { defeated_burden_of: "B" }))).toBe(2);
+    expect(marginOf(found(2, 1, { defeated_burden_of: "B" }, true))).toBe(2);
+  });
+  it("maps to the scale, on the winner’s side", () => {
+    expect(marginView(2, "B")).toEqual({ level: 2, label: "Clear victory", scale: { A: 35, B: 65 }, rotation_degrees: 9 });
+    expect(marginView(4, "A")).toMatchObject({ scale: { A: 95, B: 5 }, rotation_degrees: 22 });
+    expect(marginView(0, null)).toMatchObject({ scale: { A: 50, B: 50 }, rotation_degrees: 0 });
+  });
+});
+
+describe("cost", () => {
+  it("prices cached input separately and never guesses a price", () => {
+    expect(costOf("gpt-6-luna", { input: 10_000, cached: 4_000, output: 2_000, reasoning: 1_000 })).toBeCloseTo(0.00164, 8);
+    expect(costOf("gpt-6.2-sol", { input: 1_000, cached: 0, output: 1_000, reasoning: 0 })).toBeCloseTo(0.012, 8);
+    expect(costOf("some-model", { input: 1, cached: 0, output: 1, reasoning: 0 })).toBeNull();
+    expect(() => worstCaseCost("some-model", "x", 1)).toThrow(/price/);
+  });
+  it("the worst case is never below the real cost", () => {
+    const body = "é".repeat(500); // 1,000 bytes
+    expect(worstCaseCost("gpt-6-luna", body, 1000)).toBeCloseTo((1000 * 0.1 + 1000 * 0.5) / 1e6, 10);
+  });
+});

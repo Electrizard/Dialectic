@@ -155,8 +155,13 @@ describe("no-contest judging", () => {
     expect(accepted.data).toBe(true);
 
     const res = await callFunction("ai-judge", carol.token, { debate_id: debateId });
-    expect(res.status).toBe(200);
-    expect(res.body.no_contest).toBe(true);
+    expect(res.status).toBe(202);
+    // Judging goes on in the background, even when there is nothing to read.
+    for (let i = 0; i < 50; i++) {
+      const { data } = await carol.client.from("debates").select("result_processed").eq("id", debateId).single();
+      if (data?.result_processed) break;
+      await new Promise((r) => setTimeout(r, 100));
+    }
 
     const again = await callFunction("ai-judge", carol.token, { debate_id: debateId });
     expect(again.body.message).toBe("Nothing to judge");

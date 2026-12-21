@@ -9,7 +9,7 @@ Dialectic is an online game of one-on-one debates judged by AI. It is run by [LE
 
 - We collect what we need to run your account and your debates. We don't show ads, use tracking or analytics tools, or sell your personal information.
 - Your opponent sees your username and everything you write in your debate.
-- When a debate goes to judging, its full text is sent to OpenAI, whose AI model acts as the judge. The players are labelled "Player 1" and "Player 2"; their usernames aren't sent.
+- When a debate goes to judging, its full text is sent to OpenAI, whose AI model acts as the judge. We send which side each player argued, under neutral labels such as "Player 1" and "Player 2"; usernames and ratings aren't sent. A debate may be read by the AI model more than once.
 - Your private notes stay in your browser. We never receive them.
 - Dialectic is for people aged 13 or older in the United States. Players under 18 need a parent or guardian's permission.
 - We don't ask most players their age. Where a state's law requires it, we ask when you sign up. We never show anyone's age to other players.
@@ -78,7 +78,7 @@ We can't control what another player does with what they see, such as taking a s
 | --- | --- | --- |
 | Supabase | Database, sign-in and account emails | Account, debate, game and subscription information, age-check records, and technical data |
 | Vercel | Hosts the website | Technical data from your visit, including the approximate location of your connection |
-| OpenAI | Provides the AI judge and checks content for safety | The proposition and the full debate text, with the players labelled "Player 1" and "Player 2", and the judge's verdict |
+| OpenAI | Provides the AI judge and checks content for safety | The proposition, the sides and the full debate text, under neutral labels instead of usernames, and the judge's verdict |
 | Stripe | Payments and subscriptions | Your email address, our ID for your account, and the payment details given to Stripe by whoever pays |
 
 OpenAI says it doesn't use data sent through its API to train its models unless a customer chooses to share it. It keeps API data for up to 30 days to check for abuse, or longer where the law requires. We haven't chosen to share your data with OpenAI for training, and we ask OpenAI not to store debates for any other purpose.
@@ -119,6 +119,7 @@ We may need to confirm that the account is yours. We aim to finish within 30 day
 - If you're in a debate, we finish closing your account once that debate has ended.
 - When the closure is complete, you can no longer sign in, and any Premium time left ends without a refund, unless the law or our [Terms of Service](/terms) say otherwise. If you'd rather use up the time you've paid for, cancel Premium first and close your account after it ends.
 - We delete your email address, sign-in details, age-check record and blocks, and replace your username with a neutral label in our records, including saved verdicts.
+- The AI judge's working notes on a debate, which players don't see, are deleted after 90 days.
 - Each debate also belongs to your opponent's history, so your past arguments and the result stay there, without your username, and ratings aren't recalculated. If an argument contains personal information, tell us and we'll remove that text.
 
 We keep limited information where the law requires it, to resolve a dispute such as a payment dispute, or to prevent abuse: records of what you agreed to, payment records held with Stripe, and reports and actions concerning your account, linked to an internal ID instead of your email. Copies held by our providers, such as backups and logs, expire on the providers' own schedules.

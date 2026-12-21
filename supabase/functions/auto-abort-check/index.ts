@@ -13,6 +13,7 @@
 // (The production cron job's headers are set in the Supabase dashboard: see
 // docs/admin-runbook.md, "Scheduled jobs".)
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { MAX_JUDGING_ATTEMPTS } from "../_shared/adjudicator/config.ts";
 import { isServiceRole, safeEqual } from "../_shared/billing.ts";
 
 function authorized(req: Request): boolean {
@@ -28,7 +29,6 @@ const corsHeaders = {
 };
 
 const FIRST_MOVE_LIMIT_MS = 120_000;
-const MAX_JUDGING_ATTEMPTS = 3;
 
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -113,6 +113,7 @@ Deno.serve(async (req) => {
       .lte("judging_attempts", MAX_JUDGING_ATTEMPTS)
       .gte("ended_at", since)
       .or(`judging_started_at.is.null,judging_started_at.lt.${staleClaim}`)
+      .order("ended_at") // the longest wait first, so a backlog can't pass anyone over
       .limit(10);
     if (pendingError) throw pendingError;
 

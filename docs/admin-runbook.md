@@ -34,6 +34,18 @@ account twice.** Answer from the support address, keep the email thread, and not
    A row with `last_error` needs a retry (see "Closing an account").
 4. **The support inbox**: safety and under-13 reports first.
 
+## The judge
+
+- **Cost, disputes and speed**: `select public.admin_judge_report(30);` for the last 30 days: cost per debate, how
+  often the chief is called and why, how often the first judges disagree, time taken and a monthly projection.
+- **One debate**: `select * from public.adjudications where debate_id = '<uuid>';` and
+  `select role, model, valid, problems, error, cost_usd, latency_ms from public.adjudication_calls where debate_id = '<uuid>' order by id;`
+  Text is kept for 90 days.
+- **A debate that won't finish**: `last_error` says why. The job tries five times, about five minutes apart, then closes
+  it as a no contest. Nothing needs doing by hand, and a tie is never a reason to step in.
+- **Changing a model or its effort**: function secrets such as `JUDGE_CHIEF_MODEL` (list in `docs/adjudicator.md`). Run the
+  evaluation first: it is the only evidence that a cheaper or newer model judges as well.
+
 ## Moderation
 
 Controversial positions argued in good faith are allowed (Terms, section 5). Act on conduct, not on

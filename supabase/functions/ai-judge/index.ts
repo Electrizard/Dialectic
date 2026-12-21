@@ -1,27 +1,36 @@
-// Judges a finished debate with OpenAI and records the result exactly once.
+// Judges a finished debate and records the result exactly once.
 //
 // Callers: a participant of the debate (user JWT), or the maintenance function
-// (service role key). The database does the bookkeeping:
-//   claim_debate_judging  - only one judge at a time; stale claims retry after 5 min
-//   apply_debate_result   - writes the result and applies Elo exactly once
+// (service role key). The answer is 202 as soon as the debate is claimed: judging
+// goes on in the background and the players' page follows the debate row.
 //
-// Privacy (Privacy Policy, "AI judging"): OpenAI receives the proposition and
-// the arguments labelled "Player 1" / "Player 2", never usernames, notes or
-// drafts, and every request sets `store: false`. Arguments and the verdict
-// also go through OpenAI's moderation check; a flag is recorded for review
-// (and a flagged verdict is held from view) but never changes the result.
+// The judging itself is in _shared/adjudicator (see docs/adjudicator.md). This
+// file loads the debate, runs it, and records the outcome. The database does the
+// bookkeeping:
+//   claim_debate_judging    only one judge at a time; stale claims retry after 5 min
+//   release_debate_judging  hands over to a fresh run when time is short
+//   apply_debate_result     writes the result and applies Elo exactly once
+//
+// Privacy (Privacy Policy, "AI judging"): OpenAI receives the proposition, the
+// sides and the arguments under neutral labels, never usernames, notes or drafts,
+// and every request sets `store: false`. Arguments and the verdict also go through
+// OpenAI's moderation check; a flag is recorded for review (and a flagged verdict's
+// words are held from view) but never changes the result.
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { loadConfig, MAX_JUDGING_ATTEMPTS, RUN_BUDGET_MS, VERSIONS } from "../_shared/adjudicator/config.ts";
+import { openaiClient } from "../_shared/adjudicator/openai.ts";
+import { adjudicate, type CallRecord, type CallStore } from "../_shared/adjudicator/pipeline.ts";
+import { noContest, proseOf } from "../_shared/adjudicator/publish.ts";
+import type { DebateInput, PublicJudgment } from "../_shared/adjudicator/types.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const MODEL = "gpt-3.5-turbo";
 const MODERATION_MODEL = "omni-moderation-latest";
 // OPENAI_API_URL points at a fake OpenAI in local tests only.
 const OPENAI_API_URL = (Deno.env.get("OPENAI_API_URL") ?? "https://api.openai.com").replace(/\/+$/, "");
-const MAX_ATTEMPTS = 3;
 
 type Json = Record<string, unknown>;
 
@@ -30,7 +39,10 @@ interface Debate {
   topic: string;
   player1_id: string;
   player2_id: string;
+  player1_side: string | null;
+  player2_side: string | null;
   source: string;
+  ended_reason: string | null;
   judging_attempts: number;
 }
 
@@ -41,147 +53,9 @@ function json(body: Json, status = 200) {
   });
 }
 
-const SYSTEM_PROMPT = `You are an AI Debate Adjudicator implementing a dual-lens evaluation framework. Your role is to assess debates using independent standards first, then comparative analysis second. You evaluate arguments against universal standards, not just relative to each other.
-
-## CORE PHILOSOPHICAL PRINCIPLE
-"What makes a good argument?" - You evaluate each argument independently against objective criteria. Even if one argument is better than another, both could fail minimum standards. You can declare no winner if both arguments are inadequate.
-
-## DUAL-LENS FRAMEWORK
-
-### 1. Independent Assessment (Primary)
-Each argument is evaluated against universal standards:
-- Does it meet minimum thresholds for coherent discourse?
-- Is it logically sound on its own merits?
-- Does it engage meaningfully with the topic?
-
-### 2. Comparative Assessment (Secondary)
-Only after independent evaluation, determine who debated better.
-Can declare "No clear winner" if both fail minimum standards.
-
-## SIX EVALUATION CRITERIA
-
-### 1. CLARITY
-"Everything that can be said can be said clearly." — Wittgenstein
-- Is the argument comprehensible and unambiguous?
-- Are key terms defined or used intelligibly?
-- Free from excessive jargon or vagueness?
-Assessment: High / Medium / Low
-
-### 2. RELEVANCE
-"The essence of reasoning is to relate statements to the issue at hand." — Toulmin
-- Does it directly address the central proposition?
-- Avoids red herrings and tangential points?
-- Progresses the debate rather than sidestepping?
-Assessment: On-topic / Tangential / Off-topic
-
-### 3. COHERENCE (Internal Consistency)
-"The hallmark of truth is coherence." — Hegel
-- No self-contradictions within the argument?
-- Logical flow without gaps (A → B → C)?
-- Premises support conclusions validly?
-Assessment: Logical / Incomplete / Contradictory
-
-### 4. RESPONSIVENESS
-"Dialogue is only possible when we listen and respond." — Buber
-- Engages with opponent's core claims?
-- Addresses objections rather than ignoring them?
-- Shows genuine engagement vs. restating own position?
-Assessment: Engaged / Avoided / Ignored
-
-### 5. JUSTIFICATION
-"To assert is not to prove." — Aristotle
-- Provides reasons/evidence for claims?
-- Distinguishes supported premises from bare assertions?
-- Uses appropriate evidential backing?
-Assessment: Well-supported / Partial / Unsupported
-
-### 6. LOGICAL VALIDITY
-"A valid argument is one where the conclusion follows necessarily from the premises."
-- Can be reconstructed into valid logical form?
-- Free from formal/informal fallacies?
-- Sound inferential structure?
-Assessment: Valid / Questionable / Invalid
-
-## OUTPUT FORMAT
-You must respond with this exact JSON structure:
-
-{
-  "winner": "Player 1" | "Player 2" | "No clear winner",
-  "reasoning": "Concise comparative judgment explaining the verdict",
-  "criteria_assessments": {
-    "player1": {
-      "clarity": "High" | "Medium" | "Low",
-      "relevance": "On-topic" | "Tangential" | "Off-topic",
-      "coherence": "Logical" | "Incomplete" | "Contradictory",
-      "responsiveness": "Engaged" | "Avoided" | "Ignored",
-      "justification": "Well-supported" | "Partial" | "Unsupported",
-      "logical_validity": "Valid" | "Questionable" | "Invalid"
-    },
-    "player2": { same fields as player1 }
-  },
-  "detailed_analysis": {
-    "player1_strengths": "What this debater did well",
-    "player1_weaknesses": "Areas for improvement with specific examples",
-    "player2_strengths": "What this debater did well",
-    "player2_weaknesses": "Areas for improvement with specific examples",
-    "overall_assessment": "Why the winner won or why it's a draw/no winner"
-  },
-  "minimum_standards_met": {
-    "player1": true | false,
-    "player2": true | false
-  }
-}
-
-## EVALUATION APPROACH
-1. First assess each argument independently against the six criteria
-2. Determine if each meets minimum standards for coherent discourse
-3. Only then make comparative judgment
-4. Can declare "No clear winner" if both fail standards
-5. Focus on logical rigor and topical engagement, not rhetorical style
-6. Provide constructive feedback for improvement
-
-## TONE
-- Semi-formal and human-readable
-- Neutral and precise, avoiding bias
-- Structured with clear reasoning
-- Slightly supportive, acknowledging effort
-- Consistent reference to the six criteria`;
-
-// Throws if the model's answer does not have the fields the app relies on.
-function validateJudgment(raw: unknown): Json {
-  if (typeof raw !== "object" || raw === null) throw new Error("Judgment is not an object");
-  const j = raw as Json;
-  if (!["Player 1", "Player 2", "No clear winner"].includes(j.winner as string)) {
-    throw new Error(`Unexpected winner value: ${String(j.winner)}`);
-  }
-  if (typeof j.reasoning !== "string" || j.reasoning.trim() === "") {
-    throw new Error("Judgment has no reasoning");
-  }
-  return j;
-}
-
-async function callOpenAI(apiKey: string, transcript: string): Promise<Json> {
-  const response = await fetch(`${OPENAI_API_URL}/v1/chat/completions`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: MODEL,
-      store: false,
-      temperature: 0.3,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: `Here is the debate to judge:\n\n${transcript}` },
-      ],
-    }),
-  });
-  if (!response.ok) {
-    throw new Error(`OpenAI API error ${response.status}: ${(await response.text()).slice(0, 300)}`);
-  }
-  const body = await response.json();
-  const content: string = body?.choices?.[0]?.message?.content ?? "";
-  return validateJudgment(JSON.parse(content));
-}
+const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
 /**
  * OpenAI's moderation check on some texts. Returns the flagged categories, or
@@ -196,6 +70,7 @@ async function moderate(apiKey: string, texts: string[]): Promise<string[] | nul
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({ model: MODERATION_MODEL, input }),
+      signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) throw new Error(`moderation API error ${response.status}`);
     const body = await response.json();
@@ -212,18 +87,134 @@ async function moderate(apiKey: string, texts: string[]): Promise<string[] | nul
   }
 }
 
-function verdictTexts(j: Json): string[] {
-  const analysis = (j.detailed_analysis ?? {}) as Record<string, unknown>;
-  return [j.reasoning, ...Object.values(analysis)].filter((t): t is string => typeof t === "string");
+/** The finished calls of this debate, kept so a retry doesn't pay for them again. */
+function callStore(debateId: string): CallStore {
+  return {
+    async load() {
+      const { data, error } = await admin.from("adjudication_calls")
+        .select("role, model, effort, prompt_version, valid, output, problems, latency_ms, error")
+        .eq("debate_id", debateId).order("id");
+      if (error) throw error;
+      // A judgment whose text was cleared can't be reused.
+      return (data ?? []).filter((c) => !c.valid || c.output)
+        .map((c) => ({ ...c, problems: c.problems ?? [], usage: null, cost_usd: null }) as CallRecord);
+    },
+    async save({ usage, ...c }) {
+      const { error } = await admin.from("adjudication_calls").insert({
+        debate_id: debateId, ...c,
+        input_tokens: usage?.input ?? null, cached_tokens: usage?.cached ?? null,
+        output_tokens: usage?.output ?? null, reasoning_tokens: usage?.reasoning ?? null,
+      });
+      // Losing a record costs money on a retry, but mustn't cost the players their result.
+      if (error) console.error(`Saving a ${c.role} call for ${debateId} failed:`, error.message);
+    },
+  };
+}
+
+function debateInput(d: Debate, messages: { user_id: string; message: string; turn_number: number }[]): DebateInput {
+  const p1For = d.player1_side === "affirm" || (d.player1_side !== "negate" && d.player2_side !== "affirm");
+  return {
+    matchId: d.id,
+    topic: d.topic,
+    sides: p1For ? { A: "affirmative", B: "negative" } : { A: "negative", B: "affirmative" },
+    turns: messages.map((m) => ({ turn: m.turn_number, player: m.user_id === d.player1_id ? "A" : "B", text: m.message })),
+    ranked: d.source === "ranked",
+    termination: d.ended_reason === "timeout" ? "time_expired" : d.ended_reason === "agreed_end" ? "mutual_agreement" : "other",
+  };
+}
+
+async function record(debate: Debate, judgment: PublicJudgment): Promise<boolean> {
+  const winnerId = judgment.result.winner === "A" ? debate.player1_id : judgment.result.winner === "B" ? debate.player2_id : null;
+  const { data, error } = await admin.rpc("apply_debate_result", {
+    p_debate_id: debate.id,
+    p_winner_id: winnerId,
+    p_judgment: JSON.stringify({ ...judgment, winner_id: winnerId }),
+    p_rated: judgment.result.type !== "no_contest",
+  });
+  if (error) throw error;
+  return data === true;
+}
+
+async function note(debateId: string, values: Json) {
+  const { error } = await admin.from("adjudications").update(values).eq("debate_id", debateId);
+  if (error) console.error(`Updating the adjudication record of ${debateId} failed:`, error.message);
+}
+
+async function judge(debate: Debate, startedAt: number): Promise<void> {
+  let input = debateInput(debate, []);
+  try {
+    const { error: startError } = await admin.from("adjudications").upsert({
+      debate_id: debate.id, prompt_version: VERSIONS.prompt, rubric_version: VERSIONS.rubric,
+      policy_version: VERSIONS.policy, motion_version: VERSIONS.motions,
+    }, { onConflict: "debate_id" });
+    if (startError) throw startError;
+
+    const { data: messages, error: messagesError } = await admin.from("debate_messages")
+      .select("user_id, message, turn_number")
+      .eq("debate_id", debate.id).order("turn_number", { ascending: true });
+    if (messagesError) throw messagesError;
+    input = debateInput(debate, messages ?? []);
+
+    const apiKey = Deno.env.get("OPENAI_API_KEY") ?? "";
+    if (!apiKey && input.turns.length > 0) throw new Error("OPENAI_API_KEY is not set");
+    const result = await adjudicate(input, {
+      config: loadConfig((name) => Deno.env.get(name)),
+      ask: openaiClient(apiKey, OPENAI_API_URL),
+      store: callStore(debate.id),
+      timeLeft: () => RUN_BUDGET_MS - (Date.now() - startedAt),
+    });
+
+    if (result.kind === "continue") {
+      const { data: released, error } = await admin.rpc("release_debate_judging", { p_debate_id: debate.id });
+      if (error || !released) throw new Error("Judging ran out of time");
+      // A fresh run with its own time limit. If this request is lost, the every-minute job sends another.
+      await fetch(`${supabaseUrl}/functions/v1/ai-judge`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ debate_id: debate.id }),
+      }).catch((e) => console.error(`Continuing ${debate.id} failed`, e));
+      return;
+    }
+
+    const { judgment, trace } = result;
+    const judged = judgment.result.type !== "no_contest";
+    const [transcriptFlags, verdictFlags] = judged
+      ? await Promise.all([moderate(apiKey, [input.topic, ...input.turns.map((t) => t.text)]), moderate(apiKey, proseOf(judgment))])
+      : [null, null];
+    // A flagged verdict still decides the debate; only its words wait for review.
+    const applied = await record(debate, { ...judgment, ...(verdictFlags && { moderation_hold: true as const }) });
+
+    await note(debate.id, {
+      status: "final", route: trace.route, escalation_reasons: trace.reasons, trace,
+      winner: judged ? judgment.result.winner ?? "draw" : null, margin: judgment.result.margin?.level ?? null,
+      finished_at: new Date().toISOString(), last_error: null,
+    });
+    for (const [target, categories] of [["transcript", transcriptFlags], ["verdict", verdictFlags]] as const) {
+      if (!categories || !applied) continue;
+      const { error } = await admin.rpc("record_moderation_flag", { p_debate_id: debate.id, p_target: target, p_categories: categories });
+      if (error) console.error(`Recording the ${target} moderation flag failed:`, error.message);
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : (error as { message?: string })?.message ?? "Unknown error";
+    console.error(`Judging debate ${debate.id} failed (attempt ${debate.judging_attempts}):`, message);
+    await note(debate.id, { last_error: message.slice(0, 300) });
+    // Otherwise the claim expires after 5 minutes and the maintenance job tries again.
+    if (debate.judging_attempts < MAX_JUDGING_ATTEMPTS) return;
+    // A technical failure is never a draw: nobody's rating moves.
+    try {
+      await record(debate, noContest(input, "The judge couldn’t assess this debate.",
+        "The AI judge could not evaluate this debate, so it was closed as a no contest. Ratings were not changed."));
+      await note(debate.id, { status: "failed", route: "technical_failure", finished_at: new Date().toISOString() });
+    } catch (inner) {
+      console.error("Recording no contest failed:", inner);
+    }
+  }
 }
 
 Deno.serve(async (req) => {
+  const startedAt = Date.now();
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-
-  const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
   let debateId: string;
   try {
@@ -256,79 +247,10 @@ Deno.serve(async (req) => {
     return json({ error: "Could not claim debate for judging" }, 500);
   }
   if (!claimed) return json({ success: true, message: "Nothing to judge" });
-  const debate = claimed as Debate;
 
-  const recordNoContest = async (reasoning: string) => {
-    const { error } = await admin.rpc("apply_debate_result", {
-      p_debate_id: debate.id,
-      p_winner_id: null,
-      p_judgment: JSON.stringify({ winner: "No contest", winner_id: null, reasoning }),
-      p_rated: false,
-    });
-    if (error) throw error;
-  };
-
-  try {
-    const { data: messages, error: messagesError } = await admin.from("debate_messages")
-      .select("user_id, message, turn_number")
-      .eq("debate_id", debate.id).order("turn_number", { ascending: true });
-    if (messagesError) throw messagesError;
-
-    if (!messages || messages.length === 0) {
-      await recordNoContest("No arguments were submitted, so there is nothing to judge. Ratings were not changed.");
-      return json({ success: true, no_contest: true });
-    }
-
-    // Labels only: the judge never learns who the players are.
-    const label = (id: string) => (id === debate.player1_id ? "Player 1" : "Player 2");
-    let transcript = `DEBATE TOPIC: ${debate.topic}\n\nDEBATE TRANSCRIPT:\n`;
-    for (const m of messages) {
-      transcript += `\n${label(m.user_id)} (turn ${m.turn_number}):\n${m.message}\n`;
-    }
-
-    const apiKey = Deno.env.get("OPENAI_API_KEY");
-    if (!apiKey) throw new Error("OPENAI_API_KEY is not set");
-    const [judgment, transcriptFlags] = await Promise.all([
-      callOpenAI(apiKey, transcript),
-      moderate(apiKey, [debate.topic, ...messages.map((m) => m.message as string)]),
-    ]);
-    const verdictFlags = await moderate(apiKey, verdictTexts(judgment));
-
-    const winnerId = judgment.winner === "Player 1" ? debate.player1_id
-      : judgment.winner === "Player 2" ? debate.player2_id
-      : null;
-    // A flagged verdict still decides the debate; only its words wait for review.
-    const stored = { ...judgment, winner_id: winnerId, ...(verdictFlags && { moderation_hold: true }) };
-
-    const { data: applied, error: applyError } = await admin.rpc("apply_debate_result", {
-      p_debate_id: debate.id,
-      p_winner_id: winnerId,
-      p_judgment: JSON.stringify(stored),
-      p_rated: true,
-    });
-    if (applyError) throw applyError;
-
-    for (const [target, categories] of [["transcript", transcriptFlags], ["verdict", verdictFlags]] as const) {
-      if (!categories || !applied) continue;
-      const { error } = await admin.rpc("record_moderation_flag", {
-        p_debate_id: debate.id, p_target: target, p_categories: categories,
-      });
-      if (error) console.error(`Recording the ${target} moderation flag failed:`, error.message);
-    }
-    return json({ success: true, applied, winner_id: winnerId });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(`Judging debate ${debate.id} failed (attempt ${debate.judging_attempts}):`, message);
-    // After the last attempt, close it as a no contest so players are not left waiting.
-    if (debate.judging_attempts >= MAX_ATTEMPTS) {
-      try {
-        await recordNoContest("The AI judge could not evaluate this debate, so it was closed as a no contest. Ratings were not changed.");
-        return json({ success: true, no_contest: true });
-      } catch (inner) {
-        console.error("Recording no contest failed:", inner);
-      }
-    }
-    // Otherwise the claim expires after 5 minutes and the maintenance job retries.
-    return json({ error: "Judging failed; it will be retried" }, 502);
-  }
+  const work = judge(claimed as Debate, startedAt);
+  const runtime = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
+  if (runtime?.waitUntil) runtime.waitUntil(work);
+  else await work;
+  return json({ success: true, judging: true }, 202);
 });

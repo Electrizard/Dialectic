@@ -28,7 +28,7 @@ You must be at least 13 years old and live in the United States, and not be some
 
 ## 3. Debates and the AI judge
 
-Dialectic matches you with another person, and an AI model judges the debate. To do this, we send the proposition and the debate's text to our AI provider, currently OpenAI, with the players labelled "Player 1" and "Player 2" instead of their usernames.
+Dialectic matches you with another person, and an AI model judges the debate. To do this, we send the proposition and the debate's text to our AI provider, currently OpenAI, with the players' sides and neutral labels such as "Player 1" and "Player 2" instead of their usernames.
 
 **The judge is automated and can be wrong.** It may misread an argument, miss a factual error, favor one style over another, or reach a different result on a similar debate. Its verdict is an opinion about how well each side argued. It doesn't decide which side is true, and it isn't a judgment of you as a person or of your intelligence, or our own view. Don't rely on a verdict, or on anything another player writes, as legal, medical, financial or other professional advice.
 

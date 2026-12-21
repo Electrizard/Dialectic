@@ -25,7 +25,14 @@ Background: the full repository audit of 2026-12-14 (sections 9–10 hold the or
 
 ## Open items
 
-- [ ] **AI judge (adjudicator)** — `gpt-3.5-turbo` was shut down by OpenAI on 2026-10-23, so live judging currently ends as "no contest". *Waiting on the user: they haven't yet decided how the adjudicator should work (its design, not just which model), and want to settle that before anything changes. Model options and prices were discussed on 2026-12-14 (recommended `gpt-6.2-sol`, cheapest `gpt-6-luna`).*
+- [ ] **AI judge (adjudicator)** — design decided by the user on 2026-12-21, built on branch `adjudication-engine` (from `legal-compliance`; local only, nothing deployed). `gpt-3.5-turbo` was shut down on 2026-10-23, so live judging still ends as "no contest" until this ships. Design, limits and departures from the specification: `docs/adjudicator.md`.
+  - [x] **Engine** *(2026-12-21)* — two `gpt-6-luna` judges at once, `gpt-6.2-sol` only for a real dispute (no justified winner: a rated draw); checks on quotes, turns and logic; margins, scores and ratings set by code; background judging with saved calls, 5 attempts. Migration `20261221000000_adjudication_engine.sql`: cost and routing records, `admin_judge_report`, 90-day clean-up.
+  - [x] **Rating deadlock fixed** *(2026-12-21)* — verdicts recorded at the same moment for the same player could fail with "deadlock detected" and be retried. Also in the live database today. Migration `20261221000100_rating_lock.sql`; the job now takes the longest-waiting debates first.
+  - [ ] **Result, judgment and homepage screens** *(2026-12-21)* — the balance tips by margin; headline, clashes, six criteria scored 0–4 with cited turns, coaching and a secondary score; a result opened later names today's rating and this debate's change apart. Older verdicts look as before. `npm run preview:judgments` fills the local database with every outcome. Checked in headless Chrome at 1440×900 and 390×844.
+  - [ ] **Evaluation suite, not yet run for real** *(2026-12-21)* — the 24 required cases plus four traps, mirrored, repeated and audit runs, shared-error measurement, a cumulative $3 ledger, human-judged imports (`evals/adjudicator/README.md`).
+  - [ ] **User reviews the screens**, then approves the real evaluation (estimate about $1.60; $2.45 with the Terra comparison; limit $3).
+  - [ ] **Run it**, fix prompts, set the waiting text and `SLOW_JUDGING_S` from real times, compare the cost with the $0.007 target.
+  - [ ] **Deploy** (needs approval): after or with `legal-compliance` (its migrations, secrets, cron header), then both migrations above and the `ai-judge` and `auto-abort-check` functions.
 
 ## In progress: make the app keep the legal documents' promises
 
@@ -44,7 +51,7 @@ Milestones, each verified before the next:
 
 What still stands between the live site and a public launch (reviewed 2026-12-20). The first three are blockers.
 
-1. **AI judge** — the open item above. Debates can't be decided until it works.
+1. **AI judge** — the open item above: built, waiting for its real evaluation and deployment.
 2. **Stripe live mode** — Premium is still on the sandbox: needs a live-mode webhook endpoint and `STRIPE_WEBHOOK_SECRET`, live secret key and live price ID.
 3. **Own email sender** — item 4 of "Next, in order". The built-in sender's ~2 auth emails an hour would lock out most sign-ups on a launch day.
 4. **Privacy policy and terms of service** — drafted 2026-12-20 in `legal/`, not published. Revised 2026-12-20 for 13+ with no general age question: one sign-up checkbox, the same checkout for everyone, and an age question only in Mississippi and Tennessee. Left: fill in the placeholders, lawyer review, the `/privacy` and `/terms` pages with links, the sign-up and checkout consent records, and the rest of the checklist (account deletion above all). The checklist and lawyer questions are internal: `legal/internal/README.md`, git-ignored and on this computer only. Why it matters: the app stores accounts and emails, sends debate text to OpenAI and takes payments (Stripe live mode also expects them). *(added 2026-12-20)*

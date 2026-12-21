@@ -278,7 +278,8 @@ insert into public.debates (id, topic, player1_id, player2_id, player1_side, pla
    'e0000000-0000-0000-0000-00000000000e', 'affirm', 'negate', 'c0000000-0000-0000-0000-00000000000c',
    'active', 'ranked', now() - interval '10 minutes', now() - interval '10 minutes');
 set local role service_role;
-select results_eq($$ select * from public.expire_timed_out_debates() $$,
+-- Only this test's debate: a used local database may hold other abandoned ones.
+select results_eq($$ select x from public.expire_timed_out_debates() x where x::text like 'd5000000%' $$,
   $$ values ('d5000000-0000-0000-0000-000000000005'::uuid) $$, 'sweeper finishes the timed-out debate');
 reset role;
 
