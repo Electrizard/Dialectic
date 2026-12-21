@@ -37,6 +37,23 @@ export function sweepNotes(store: Storage, now = Date.now()) {
   old.forEach((k) => store.removeItem(k));
 }
 
+/**
+ * Clears what this browser keeps for the signed-in player: every player's
+ * private notes (localStorage) and this tab's drafts and open invite
+ * (sessionStorage). Run at sign-out, so the next person on a shared device
+ * finds nothing. The sign-in session itself is removed by Supabase.
+ */
+export function clearLocalPlayerData(local: Storage, session: Storage) {
+  for (const store of [local, session]) {
+    const mine: string[] = [];
+    for (let i = 0; i < store.length; i++) {
+      const k = store.key(i);
+      if (k && (k.startsWith(NOTES_PREFIX) || k.startsWith('dialectic:draft:') || k === 'dialectic:invite')) mine.push(k);
+    }
+    mine.forEach((k) => store.removeItem(k));
+  }
+}
+
 /** Adds a pin unless the same phrase is already pinned. */
 export function addPin(n: Notes, turn: number, text: string): Notes {
   if (!text || n.pins.some((p) => p.text === text)) return n;

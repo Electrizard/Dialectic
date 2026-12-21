@@ -3,6 +3,7 @@ import { Brand } from '@/components/ds/TopBar';
 import { Clock } from '@/components/ds/Clock';
 import { Dialog } from '@/components/ds/Dialog';
 import { Menu, type MenuItem } from '@/components/ds/Menu';
+import { ReportDialog } from '@/components/ds/ReportDialog';
 import { TickLoader } from '@/components/ds/TickLoader';
 import { FIELD, useSingularity } from '@/components/ds/singularity';
 import { useDebateNotes } from '@/hooks/useDebateNotes';
@@ -210,11 +211,14 @@ export function Room({ room, userId, debateId }: { room: RoomData; userId: strin
 
   // ---------- Menu and dialogs ----------
   const [confirmForfeit, setConfirmForfeit] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const menu: MenuItem[] = [
     ...(!d.end_requested_by ? [{ label: 'Request end', note: `Ends the debate if ${oppName} agrees`, action: () => { room.requestEnd(); } }] : []),
     ...(canAbort ? [{ label: 'Abort', note: 'Only before your first argument. No result is recorded.', action: () => { room.abort(); } }] : []),
     'sep',
     { label: 'Forfeit…', note: 'Counts as a loss', action: () => setConfirmForfeit(true) },
+    'sep',
+    { label: `Report or block ${oppName}…`, note: 'They aren’t told', action: () => setReportOpen(true) },
   ];
   if (menu[0] === 'sep') menu.shift();
 
@@ -329,6 +333,7 @@ export function Room({ room, userId, debateId }: { room: RoomData; userId: strin
         </div>
       </div>
 
+      <ReportDialog open={reportOpen} onClose={() => setReportOpen(false)} debateId={d.id} opponentId={oppId} opponentName={oppName} />
       <Dialog open={confirmForfeit} onClose={() => setConfirmForfeit(false)} labelledBy="ff-title">
         <h2 id="ff-title">Forfeit this debate?</h2>
         <p>{ranked ? `${oppName} wins, and your rating changes as it would for a loss.` : `${oppName} wins. Private debates aren’t rated, so your rating doesn’t change.`}</p>

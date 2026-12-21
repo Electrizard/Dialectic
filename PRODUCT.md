@@ -79,7 +79,27 @@ audience, not a validated one.
 ## Free and Premium
 
 - **Free:** five ranked debates a day. Private debates are always unlimited.
-- **Premium:** unlimited ranked debates for **$15 a month**. You can cancel any time.
+- **Premium:** unlimited ranked debates for **$15 a month**. Before paying, players see the price,
+  the monthly renewal and how to cancel, and tick a box to agree. Cancelling keeps Premium to the
+  end of the month already paid for.
+
+## Accounts and safety
+
+- Players must be 13 or older and live in the US; 13 to 17 year olds need a parent's permission.
+  Sign-up has one checkbox for this and the Terms and Privacy Policy. No birthday is asked, except
+  where a state's law requires an age question (none switched on yet).
+- The Terms of Service and Privacy Policy are at `/terms` and `/privacy`, linked from sign-up,
+  checkout, the footer and the account page. When they change, players accept the new version
+  before playing again.
+- The account page (from the account menu) shows the plan and how to cancel, blocked players, and
+  **Close my account** (password needed). Closing removes the email and sign-in; past debates stay
+  with a neutral name in place of the username.
+- Players can **report or block** an opponent from the debate room's menu, the result and the
+  judgment. Neither is shown to the other player. Blocked players are never matched again.
+- Usernames are 3 to 24 letters, numbers or underscores. Email addresses and phone numbers can't be
+  posted in arguments or propositions; links can.
+- The judge sees the players only as "Player 1" and "Player 2". Arguments and verdicts also go
+  through an automatic safety check that flags things for review without changing results.
 
 ## The judge
 

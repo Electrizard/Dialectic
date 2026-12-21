@@ -208,3 +208,47 @@ dialog.dlg::backdrop { background: rgba(0, 0, 0, 0.62); }
 }
 .notice[hidden] { display: none; }
 .notice .btn { min-height: 2rem; padding: 0 var(--s-3); font-size: var(--t-sm); }
+
+/* ---------- Legal and account (2026-12-20) ---------- */
+/* A checkbox with its sentence: sign-up terms, checkout consent, report-and-block. */
+.check { display: grid; grid-template-columns: auto 1fr; gap: var(--s-2) var(--s-3); align-items: start; font-size: var(--t-sm); color: var(--ivory-2); }
+.check input { width: 1.05rem; height: 1.05rem; margin-top: 0.15rem; accent-color: var(--accent); }
+.check .err { grid-column: 1 / -1; }
+.check.invalid label { color: var(--ivory); }
+.field select { width: 100%; padding: 0.7rem var(--s-3); border-radius: var(--radius); background: rgba(0, 0, 0, 0.55); border: 1px solid var(--line-strong); font: inherit; font-size: var(--t-base); color: var(--ivory); }
+.field.ui textarea { font-family: var(--sans); font-size: var(--t-base); }
+.dlg.consent, .dlg.report-dlg { width: min(32rem, calc(100vw - 2rem)); }
+.dlg .consent-terms { color: var(--ivory); padding: var(--s-3) var(--s-4); background: rgba(236, 230, 216, 0.04); box-shadow: inset 2px 0 0 var(--accent); border-radius: 2px; }
+.dlg .consent-more { font-size: var(--t-sm); color: var(--ash); }
+.dlg .check { margin-top: var(--s-5); }
+.notice.restricted { white-space: normal; max-width: min(40rem, calc(100vw - 2rem)); box-shadow: inset 2px 0 0 var(--ivory); }
+
+.site-foot { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-3) var(--s-5); padding: var(--s-5) var(--gutter) var(--s-7); font-size: var(--t-sm); color: var(--ash); border-top: 1px solid var(--line); }
+.site-foot nav { display: flex; flex-wrap: wrap; gap: var(--s-5); }
+.site-foot a { color: var(--ash); }
+.site-foot a:hover { color: var(--ivory); }
+
+.legal { max-width: 46rem; }
+.legal-draft { margin-bottom: var(--s-5); padding: var(--s-3) var(--s-4); font-size: var(--t-sm); color: var(--ivory); background: rgba(236, 230, 216, 0.05); box-shadow: inset 2px 0 0 var(--ivory); border-radius: 2px; }
+.legal-doc { color: var(--ivory-2); line-height: 1.6; }
+.legal-doc h1 { font-family: var(--serif); font-weight: 500; font-size: var(--t-3xl); line-height: 1.05; color: var(--ivory); margin-bottom: var(--s-4); }
+.legal-doc h2 { font-family: var(--serif); font-weight: 500; font-size: var(--t-2xl); line-height: 1.15; color: var(--ivory); margin: var(--s-7) 0 var(--s-3); }
+.legal-doc h3, .legal-doc h4 { font-size: var(--t-base); font-weight: 600; color: var(--ivory); margin: var(--s-5) 0 var(--s-2); }
+.legal-doc p, .legal-doc ul, .legal-table { margin-top: var(--s-3); }
+.legal-doc ul { padding-left: 1.2rem; display: grid; gap: var(--s-2); list-style: disc; }
+.legal-doc strong { color: var(--ivory); font-weight: 600; }
+.legal-table { overflow-x: auto; }
+.legal-table table { border-collapse: collapse; width: 100%; font-size: var(--t-sm); }
+.legal-table th, .legal-table td { text-align: left; vertical-align: top; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line); }
+.legal-table th { color: var(--ivory); font-weight: 500; border-bottom-color: var(--line-strong); }
+
+.account-pg { max-width: 46rem; }
+.acct-note { margin-top: var(--s-5); }
+.acct-sec { padding: var(--s-6) 0; border-bottom: 1px solid var(--line); display: grid; gap: var(--s-3); }
+.acct-sec h2 { font-family: var(--serif); font-weight: 500; font-size: var(--t-2xl); line-height: 1.1; }
+.acct-sec p { color: var(--ivory-2); max-width: 40em; }
+.acct-sec p b { color: var(--ivory); font-weight: 500; }
+.acct-sub { font-size: var(--t-sm); }
+.acct-sec .acts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.acct-list { display: grid; }
+.acct-list li { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); padding: var(--s-2) 0; border-bottom: 1px solid var(--line); }

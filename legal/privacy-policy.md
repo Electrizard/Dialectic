@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Effective date:** [EFFECTIVE DATE]
-**Version:** [VERSION, e.g. 2027-01]
+**Version:** draft-2026-12-20
 
 Dialectic is an online game of one-on-one debates judged by AI. It is run by [LEGAL NAME] ("Dialectic", "we", "us"). This policy explains what we collect, why, who receives it, and what you can ask us to do with it.
 
@@ -39,9 +39,9 @@ Dialectic is an online game of one-on-one debates judged by AI. It is run by [LE
 We use your browser's storage only to make Dialectic work:
 
 - **Your sign-in session**, so you stay signed in.
-- **Drafts and an open private invite**, kept for the current browser tab.
+- **Drafts and an open private invite**, kept for the current browser tab and cleared when you sign out.
 - **The result of an age check**, if one stopped you from signing up, so the same browser can't simply try again with a different age. It doesn't include the age you entered.
-- **Private debate notes**, which are never sent to us, your opponent or the judge. Dialectic clears them about seven days after a debate ends, the next time you use it in that browser. You can also clear them at any time through your browser settings.
+- **Private debate notes**, which are never sent to us, your opponent or the judge. Dialectic clears them about seven days after a debate ends, the next time you use it in that browser, and when you sign out. You can also clear them at any time through your browser settings.
 
 We don't use advertising or analytics cookies, and we don't allow third parties to track you across other websites through Dialectic. Because we don't track you in that way, we don't respond differently to "Do Not Track" browser signals. Stripe may use its own cookies on its payment pages.
 

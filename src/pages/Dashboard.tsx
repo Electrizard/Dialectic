@@ -40,7 +40,7 @@ export default function Dashboard() {
   const userId = user!.id; // RequireAuth guarantees a user.
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const { profile, profileLoading, profileFailed, limited, refreshProfile, startCheckout, confirmCheckout } = useAccount();
+  const { profile, profileLoading, profileFailed, limited, refreshProfile, startCheckout, confirmCheckout, handleAccountBlock } = useAccount();
 
   useDebateStatus();
 
@@ -108,6 +108,7 @@ export default function Dashboard() {
       const msg = errorMessage(error, '');
       if (/daily debate limit/i.test(msg)) { refreshProfile(); setUpOpen(true); return; }
       if (/already in a debate/i.test(msg)) { toast({ title: 'You’re already in a debate', description: 'Opening it now.' }); return; }
+      if (handleAccountBlock(error)) return;
       toast({ title: 'The search didn’t start', description: 'Check your connection and try again.' });
     },
   });

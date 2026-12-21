@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 're
 import { Link, useParams } from 'react-router-dom';
 import { Cover, ReloadButton } from '@/components/ds/Cover';
 import { TopBar } from '@/components/ds/TopBar';
+import { ReportDialog } from '@/components/ds/ReportDialog';
 import { usePageClass } from '@/components/ds/page';
 import { FIELD, useSingularity } from '@/components/ds/singularity';
 import { useAuth } from '@/hooks/useAuth';
@@ -106,12 +107,16 @@ export default function Judgment() {
       </Cover>,
     );
   }
-  return <JudgmentPage debate={debate} messages={messages} view={view} />;
+  return <JudgmentPage debate={debate} messages={messages} view={view} userId={userId} names={names} />;
 }
 
-function JudgmentPage({ debate, messages, view }: {
+function JudgmentPage({ debate, messages, view, userId, names }: {
   debate: Debate; messages: DebateMessage[]; view: NonNullable<ReturnType<typeof judgmentView>>;
+  userId: string; names: Record<string, string>;
 }) {
+  const [reportOpen, setReportOpen] = useState(false);
+  const oppId = debate.player1_id === userId ? debate.player2_id : debate.player1_id;
+  const oppName = names[oppId] ?? 'your opponent';
   const { canvasRef } = useSingularity(
     { ...FIELD, base: '#01020A', glow: 0.6, spread: 0.2, speed: motionAllowed() ? 0.4 : 0, maxDpr: 2 },
     (h) => h.set({ x: 66, y: 66, radius: 24 }, true),
@@ -186,7 +191,9 @@ function JudgmentPage({ debate, messages, view }: {
             <div className="end-acts">
               <Link className="btn btn-primary" to="/dashboard">Back to the arena</Link>
               <Link className="btn btn-quiet" to="/history">See all your debates</Link>
+              <button className="btn btn-quiet" type="button" onClick={() => setReportOpen(true)}>Report or block</button>
             </div>
+            <ReportDialog open={reportOpen} onClose={() => setReportOpen(false)} debateId={debate.id} opponentId={oppId} opponentName={oppName} />
           </section>
         </div>
       </main>

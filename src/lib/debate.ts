@@ -51,11 +51,20 @@ export interface Judgment {
   scores?: { player1?: { total?: number }; player2?: { total?: number } };
 }
 
+/** Shown instead of the judge's words while the moderation check holds them for review. */
+export const HELD_REASONING = 'The judge’s written comments are being reviewed and will appear here once checked. The result stands.';
+
 export function parseJudgment(raw: string | null): Judgment | null {
   if (!raw) return null;
   try {
     const value = JSON.parse(raw);
-    return value && typeof value === 'object' && typeof value.winner === 'string' ? value : null;
+    if (!value || typeof value !== 'object' || typeof value.winner !== 'string') return null;
+    // A verdict the moderation check flagged keeps its result and levels; its words wait.
+    if (value.moderation_hold) {
+      const { winner, criteria_assessments } = value as Judgment;
+      return { winner, criteria_assessments, reasoning: HELD_REASONING };
+    }
+    return value;
   } catch {
     return null;
   }

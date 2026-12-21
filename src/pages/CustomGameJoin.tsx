@@ -42,7 +42,7 @@ const LOOK: Record<State, { scale: number; disperse: number; glow: number }> = {
 export default function CustomGameJoin() {
   const { inviteCode } = useParams<{ inviteCode: string }>();
   const { user, loading: authLoading } = useAuth();
-  const { profile } = useAccount();
+  const { profile, handleAccountBlock } = useAccount();
   const openAuth = useAuthDialog();
   const navigate = useNavigate();
   usePageClass('join');
@@ -82,6 +82,7 @@ export default function CustomGameJoin() {
       navigate(`/match/${debateId}`, { replace: true });
     } catch (error) {
       setJoining(false);
+      if (handleAccountBlock(error)) return;
       toast({ title: 'You couldn’t join', description: errorMessage(error, 'Check your connection and try again.') });
     }
   };

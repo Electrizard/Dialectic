@@ -47,7 +47,7 @@ export function TopBar({ active = null, onSignIn }: { active?: Tab | null; onSig
 }
 
 function SignedInBar({ active, onSignOut }: { active: Tab | null; onSignOut: () => void }) {
-  const { profile, notice, startCheckout, openPortal, confirmCheckout } = useAccount();
+  const { profile, notice, restriction, startCheckout, openPortal, confirmCheckout } = useAccount();
   const navigate = useNavigate();
   const premium = !!profile?.is_premium;
   return (
@@ -68,6 +68,7 @@ function SignedInBar({ active, onSignOut }: { active: Tab | null; onSignOut: () 
             buttonLabel={`Account menu${profile ? ` for ${profile.username}` : ''}`}
             heading={profile?.username}
             items={[
+              { label: 'Account', note: 'Plan, blocked players, close account', action: () => navigate('/account') },
               { label: 'Change password', action: () => navigate('/reset-password') },
               premium
                 ? { label: 'Manage subscription', note: 'Change or cancel, on Stripe', action: openPortal }
@@ -80,6 +81,7 @@ function SignedInBar({ active, onSignOut }: { active: Tab | null; onSignOut: () 
           </Menu>
         </div>
       </header>
+      {!notice && restriction && <p className="notice restricted" role="status"><span>{restriction}</span></p>}
       {notice && (
         <p className="notice" role="status">
           {notice.busy && <TickLoader label={notice.text} />}

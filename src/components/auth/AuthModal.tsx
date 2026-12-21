@@ -4,10 +4,11 @@ import { PasswordField, TextField } from '@/components/ds/Field';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
 import { MIN_PASSWORD_LENGTH } from '@/lib/authRedirect';
+import { usernameProblem } from '@/lib/legal';
 import '@/styles/auth.css';
 
 type Pane = 'signin' | 'signup' | 'forgot' | 'sent' | 'confirm';
-type Errors = Partial<Record<'username' | 'email' | 'password', string>>;
+type Errors = Partial<Record<'username' | 'email' | 'password' | 'terms', string>>;
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -22,7 +23,7 @@ function signInMessage(message: string) {
   return message;
 }
 function signUpMessage(message: string) {
-  if (/database error saving new user/i.test(message)) return 'That username may already be taken. Try another.';
+  if (/database error saving new user/i.test(message)) return 'That username is taken or can’t be used. Try another.';
   if (/already registered/i.test(message)) return 'That email already has an account. Sign in instead.';
   return message;
 }
@@ -37,6 +38,7 @@ export const AuthModal = ({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
+  const [agreed, setAgreed] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -51,6 +53,8 @@ export const AuthModal = ({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
   const validate = (kind: 'signin' | 'signup' | 'forgot'): Errors => {
     const e: Errors = {};
     if (kind === 'signup' && !username.trim()) e.username = 'Choose a username to create your account.';
+    else if (kind === 'signup') { const p = usernameProblem(username.trim()); if (p) e.username = `${p}.`; }
+    if (kind === 'signup' && !agreed) e.terms = 'Agree to the Terms of Service and Privacy Policy to create an account.';
     if (!email.trim()) e.email = 'Enter your email.';
     else if (!/^\S+@\S+\.\S+$/.test(email.trim())) e.email = 'That doesn’t look like an email address.';
     if (kind !== 'forgot' && !password) e.password = 'Enter your password.';
@@ -119,10 +123,20 @@ export const AuthModal = ({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
         <form className="a-form" noValidate onSubmit={(e) => submit(e, 'signup')}>
           {formError && <p className="form-err" role="alert">{formError}</p>}
           <TextField id="username" label="Username" autoComplete="username" value={username} onChange={setUsername} error={errors.username} readOnly={busy} autoFocus
-            hint="Opponents and the leaderboard see this." />
+            hint="Opponents and the leaderboard see this. 3 to 24 letters, numbers or underscores." />
           <TextField id="email" label="Email" type="email" autoComplete="email" value={email} onChange={setEmail} error={errors.email} readOnly={busy} />
           <PasswordField id="password" label="Password" autoComplete="new-password" value={password} onChange={setPassword} error={errors.password} readOnly={busy}
             hint={`At least ${MIN_PASSWORD_LENGTH} characters.`} />
+          <div className={`check${errors.terms ? ' invalid' : ''}`}>
+            <input id="terms" type="checkbox" checked={agreed} disabled={busy} aria-invalid={!!errors.terms}
+              aria-describedby={errors.terms ? 'terms-err' : undefined} onChange={(e) => setAgreed(e.target.checked)} />
+            <label htmlFor="terms">
+              I’m 13 or older, live in the US, and agree to the <a className="linkish" href="/terms" target="_blank" rel="noopener">Terms of Service</a> and
+              the <a className="linkish" href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>. If I’m under 18, a parent or
+              guardian has agreed to them too.
+            </label>
+            <span className="err" id="terms-err">{errors.terms}</span>
+          </div>
           <button className="btn btn-primary submit" type="submit" aria-busy={busy} disabled={busy}>{busy ? 'Creating your account' : 'Create account'}</button>
         </form>
         <p className="a-foot">Already have an account? <button className="linkish" type="button" onClick={() => go('signin')}>Sign in</button></p>

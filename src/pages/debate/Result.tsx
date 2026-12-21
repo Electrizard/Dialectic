@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Dialog } from '@/components/ds/Dialog';
+import { ReportDialog } from '@/components/ds/ReportDialog';
 import { TickLoader } from '@/components/ds/TickLoader';
 import { TopBar } from '@/components/ds/TopBar';
 import { FIELD, useSingularity, type Horizon } from '@/components/ds/singularity';
@@ -195,6 +196,7 @@ export function Result({ room, userId, debateId }: { room: Room; userId: string;
   const notes = useMemo(() => readNotes(window.localStorage, notesKey(userId, debateId)), [userId, debateId]);
   const hasNotes = notes.pins.length > 0 || notes.scratch.trim() !== '';
   const [notesOpen, setNotesOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
 
   // What the wait says, from the row alone.
   const since = d.ended_at ?? d.judging_started_at;
@@ -258,10 +260,12 @@ export function Result({ room, userId, debateId }: { room: Room; userId: string;
             {view?.judged && <Link className="btn btn-primary" to={`/judgment/${d.id}`}>Read the judgment</Link>}
             <Link className={`btn ${!view ? 'btn-quiet' : view.judged ? 'btn-secondary' : 'btn-primary'}`} to="/dashboard">Back to the arena</Link>
             {view && hasNotes && <button className="btn btn-quiet" type="button" onClick={() => setNotesOpen(true)}>Your notes</button>}
+            {view && <button className="btn btn-quiet" type="button" onClick={() => setReportOpen(true)}>Report or block</button>}
           </div>
         </div>
       </main>
 
+      <ReportDialog open={reportOpen} onClose={() => setReportOpen(false)} debateId={d.id} opponentId={oppId} opponentName={names.opp} />
       <Dialog open={notesOpen} onClose={() => setNotesOpen(false)} labelledBy="notes-title" className="notes-dlg">
         <h2 id="notes-title">Your notes</h2>
         <p className="n-lead">Only on this device. Never sent to {names.opp} or the judge, and cleared a week after the debate.</p>

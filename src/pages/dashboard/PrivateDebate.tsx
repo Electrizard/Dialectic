@@ -4,6 +4,7 @@ import { TickLoader } from '@/components/ds/TickLoader';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { errorMessage } from '@/lib/debate';
+import { accountBlockOf } from '@/lib/legal';
 
 type Side = 'affirm' | 'negate' | 'any';
 type Seconds = 60 | 180 | 300;
@@ -63,6 +64,8 @@ export function PrivateDebate({ userId }: { userId: string }) {
     const { data, error } = await supabase.rpc('create_custom_game', { p_topic: topic.trim(), p_side: side, p_time_limit: seconds });
     if (error || !data) {
       const msg = errorMessage(error, '');
+      // Suspended, terms not accepted, contact details in the topic…: the server's own words.
+      if (accountBlockOf(error) || /contact details|email address|phone number/i.test(msg)) { setInv({ st: 'failed', message: msg }); return; }
       setInv({ st: 'failed', message: /topic|side|time limit/i.test(msg) ? msg : 'The invite wasn’t created. Check your connection and try again.' });
       return;
     }
