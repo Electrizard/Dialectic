@@ -1,0 +1,169 @@
+# Admin runbook
+
+How to handle the requests and incidents the Terms of Service and Privacy Policy promise to handle.
+Everything here uses the Supabase dashboard (SQL editor), the Stripe dashboard, or the
+`admin-account` Edge Function. There is no admin screen in the app.
+
+**Before anything that changes a real account, payment or the live database, check it's the right
+account twice.** Answer from the support address, keep the email thread, and note what you did.
+
+## Tools
+
+- **SQL editor** (Supabase dashboard): runs as an admin, so the `admin_*` functions work there. They
+  can't be called from the app.
+- **`admin-account`**: needs the service role key (Project settings, API). Never paste the key into
+  an email, chat or the repository.
+
+  ```sh
+  curl -X POST "https://<project-ref>.supabase.co/functions/v1/admin-account" \
+    -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" -H "Content-Type: application/json" \
+    -d '{"action":"export_user","user_id":"<uuid>"}'
+  ```
+
+- **Find a user**: `select id, email, created_at from auth.users where email = '<email>';` or, by
+  username, `select user_id, username, deleted_at from public.profiles where username ilike '<name>';`
+
+## Daily
+
+1. **Reports**: `select * from public.reports where status = 'open' order by created_at;`
+   Safety reasons first (`minor_safety`, `threat`, `self_harm`, `sexual`), then the rest.
+   Automatic flags have `source = 'automatic'` and categories from OpenAI's moderation check.
+2. **Billing alerts**: `select * from public.billing_alerts where resolved_at is null order by created_at;`
+   Mark each one handled with `update public.billing_alerts set resolved_at = now() where id = <id>;`
+3. **Stuck closures**: `select * from public.account_deletions where completed_at is null;`
+   A row with `last_error` needs a retry (see "Closing an account").
+4. **The support inbox**: safety and under-13 reports first.
+
+## Moderation
+
+Controversial positions argued in good faith are allowed (Terms, section 5). Act on conduct, not on
+opinions.
+
+| Action | SQL |
+|---|---|
+| Suspend (can read, can't start or join debates) | `select public.admin_set_suspension('<uuid>', now() + interval '7 days', 'reason');` |
+| Lift a suspension | `select public.admin_set_suspension('<uuid>', null, 'lifted: reason');` |
+| Ban / unban | `select public.admin_set_ban('<uuid>', true, 'reason');` |
+| Remove an argument (keeps the debate whole) | `select public.admin_redact_message('<message id>');` |
+| Remove a private proposition | `select public.admin_redact_topic('<debate id>');` |
+| Remove words from a saved verdict | `select public.admin_replace_in_judgment('<debate id>', 'exact words', '[Removed]');` |
+| Change an offensive username | `select public.admin_set_username('<uuid>', 'new_name');` |
+| Show a verdict the moderation check held | `select public.admin_release_judgment('<debate id>');` after reading it |
+| Close a report | `select public.admin_resolve_report('<report id>', 'actioned' or 'dismissed', 'what you did');` |
+
+Suspensions and bans don't pause Premium charges (Terms, section 8). If a ban is for serious
+misconduct, no refund is owed; cancel the subscription in Stripe so nothing more is charged.
+
+**Appeals** come by email. Re-read the debate, decide, reply, and record it in the report's
+resolution.
+
+**Removal requests** (including from players who were under 18 when they wrote something, offered
+to everyone): remove the argument or proposition with the functions above. The debate and the
+opponent's arguments stay.
+
+## Refunds (Terms, section 8)
+
+Refund in the Stripe dashboard (Payments, the charge, Refund). Write the reason in the refund's
+note.
+
+- **Charged twice, or charged wrongly**: refund the extra charge.
+- **Not authorized** (someone used a card without permission): ask for the date and amount, check
+  they match a charge on that card or account, then refund and cancel the subscription. Don't refund
+  on an unverified claim.
+- **Charges after a closure request**: refunded automatically by the webhook (`billing_alerts`,
+  kind `refund_after_deletion`). A `refund_failed` alert means do it by hand.
+- **Someone under 18** asking to cancel and be refunded: case by case. Where the law gives them the
+  right (a minor can generally cancel a contract), refund.
+- **Disruption** (ranked play or judging down for a meaningful time): offer a free extension (preferred)
+  or a prorated refund, if asked within 30 days. Extension:
+  `{"action":"extend_premium","user_id":"<uuid>","days":7}` moves the next charge back 7 days at no cost.
+- **Not refunded**: changing your mind, a verdict you disagree with, a no contest, few opponents
+  online, the rest of a month after cancelling or closing, serious misconduct.
+- **Disputes** (chargebacks) arrive as `dispute` alerts: respond in Stripe before the evidence
+  deadline with the consent record (`select * from public.subscription_consents where user_id = '<uuid>';`)
+  and the account's activity.
+- Reply within 10 business days.
+
+## Closing an account
+
+Players close their own account on the account page. When someone can't (lost password, a parent's
+request, an account we must close):
+
+```json
+{"action":"close_account","user_id":"<uuid>"}
+```
+
+- It cancels every Stripe subscription at once, then closes the account, or waits for the player's
+  current debate to end (the 5-minute job finishes it).
+- Safe to repeat. If Stripe fails, the request stays pending with `last_error` and a
+  `deletion_billing_failed` alert; run it again once Stripe is reachable.
+- **Never delete a user from the Supabase Authentication page.** It skips Stripe and the neutral
+  name in verdicts.
+
+## Under 13
+
+When we learn a player is under 13 (a report, a message, their own words):
+
+1. Suspend at once: `admin_set_suspension('<uuid>', now() + interval '30 days', 'possible under 13')`.
+2. Check what you can without collecting more: the report, their messages. Don't ask for ID.
+3. If they're under 13: `{"action":"close_account","user_id":"<uuid>","refund_latest_payment":true}`
+   (closes the account, cancels Premium and refunds the latest payment, as the Terms promise).
+4. Remove their arguments and any verdict text that quotes them (Moderation table), so nothing of
+   theirs stays in debates.
+5. If they're not, lift the suspension.
+
+## Parents and access requests
+
+- **Confirming a parent**: the request should come from the child's account email or the email that
+  paid for Premium, and give details only they would know (username, roughly when they joined). Ask
+  for nothing more sensitive.
+- **Access / copy of data**: `{"action":"export_user","user_id":"<uuid>"}`, send it to the account's
+  email (or the confirmed parent).
+- **Correction**: usernames with `admin_set_username`; email changes through the player's own
+  sign-in (or Supabase Authentication, Users, after confirming it's them).
+- **Louisiana, from 2027-01-01**: if we learn a Louisiana player is under 16, email a parent for
+  consent; close the account if none is given.
+
+## Serious incidents
+
+- **Child sexual exploitation material, or grooming**: don't download, forward or show it to
+  anyone. Ban the account, keep the debate (don't redact or delete it before reporting), and report
+  it to NCMEC's CyberTipline (report.cybertip.org) as soon as reasonably possible. Keep the reported
+  material and the report for one year. Register as an electronic service provider with the
+  CyberTipline before launch.
+- **A threat to someone's life or safety**: call 911 or the local police if the danger is
+  immediate, then ban, keep the evidence, and note what you did.
+- **A data breach**: work out what was exposed and who's affected, rotate any leaked key, and get
+  legal advice on notice: most states require telling affected people, some within 30 to 60 days.
+
+## Scheduled jobs and settings
+
+- **`auto-abort-check`** (every minute: abandoned openings, clocks, judging retries) refuses callers
+  without the cron secret. Set the function secret `CRON_SECRET` (a long random string), then give
+  the cron job the header. Find it with `select jobid, jobname, command from cron.job;` and
+  reschedule it with the same schedule and the header added, for example:
+
+  ```sql
+  select cron.schedule('auto-abort-check', '* * * * *', $$
+    select net.http_post(
+      url := 'https://<project-ref>.supabase.co/functions/v1/auto-abort-check',
+      headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', '<CRON_SECRET>'),
+      body := '{}'::jsonb);
+  $$);
+  ```
+
+  Deploy the function and change the job together, or maintenance stops.
+- **`finalize-account-deletions`** (every 5 minutes) and **`cleanup-cron-run-details`** (daily) are
+  created by migrations.
+- **Function secrets**: `CRON_SECRET`, `ALLOWED_ORIGINS` (the site's address, e.g.
+  `https://dialectic-delta.vercel.app`; add the custom domain when there is one), plus the existing
+  Stripe and OpenAI ones.
+- **Stripe**: webhook events `checkout.session.completed`, `customer.subscription.*`,
+  `charge.succeeded`, `charge.dispute.created`; customer portal set to cancel at the end of the
+  period; failed payments retried, then the subscription canceled; customer emails (receipts) on.
+- **OpenAI**: Data controls with API call logging not enabled for all projects, and no sharing for
+  training.
+- **Age checks** stay off until a state is added (`insert into public.age_check_states values ('MS');`).
+  Before that, set the same random secret as Vercel's `REGION_TOKEN_SECRET` and
+  `insert into private.app_settings (key, value) values ('region_token_secret', '<secret>') on conflict (key) do update set value = excluded.value;`
+  (without it, every age check is refused).
