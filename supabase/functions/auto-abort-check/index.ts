@@ -6,7 +6,21 @@
 //   3. Ask ai-judge to judge finished debates that are still unjudged (new
 //      timeouts, and retries of failed judging).
 // Every step is idempotent, so extra invocations are harmless.
+//
+// Callers: the cron job only. It must send either the header
+// `x-cron-secret: <CRON_SECRET>` or the service role key as its bearer token;
+// anything else is refused, and so is every call when neither is configured.
+// (The production cron job's headers are set in the Supabase dashboard: see
+// docs/admin-runbook.md, "Scheduled jobs".)
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { isServiceRole, safeEqual } from "../_shared/billing.ts";
+
+function authorized(req: Request): boolean {
+  const secret = Deno.env.get("CRON_SECRET") ?? "";
+  const given = req.headers.get("x-cron-secret") ?? "";
+  if (secret !== "" && given !== "" && safeEqual(given, secret)) return true;
+  return isServiceRole(req);
+}
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -25,6 +39,7 @@ function json(body: Record<string, unknown>, status = 200) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (!authorized(req)) return json({ error: "Unauthorized" }, 401);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";

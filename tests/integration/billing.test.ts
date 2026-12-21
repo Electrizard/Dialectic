@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import { createHmac, randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { LEGAL } from "./fixtures";
 
 const url = process.env.LOCAL_SUPABASE_URL!;
 const anonKey = process.env.LOCAL_SUPABASE_ANON_KEY!;
@@ -18,7 +19,8 @@ const createdUsers: string[] = [];
 
 // ------------------------------------------------------------ fake Stripe
 interface FakeCustomer { id: string; email: string | null; metadata: Record<string, string> }
-interface FakeSub { id: string; customer: string; status: string; created: number; metadata: Record<string, string> }
+interface FakeSub { id: string; customer: string; status: string; created: number; metadata: Record<string, string>; trial_end?: number | null }
+interface FakeCharge { id: string; object: "charge"; customer: string; amount: number; currency: string; created: number; paid: boolean; status: string; refunded: boolean }
 interface FakeSession { id: string; customer: string; client_reference_id: string | null; mode: string; url: string }
 
 const stripe = {
@@ -26,6 +28,11 @@ const stripe = {
   subs: [] as FakeSub[],
   sessions: new Map<string, FakeSession>(),
   checkoutRequests: [] as Record<string, string>[],
+  charges: [] as FakeCharge[],
+  refunds: [] as { id: string; charge: string; key: string | null }[],
+  cancelRequests: [] as { id: string; form: Record<string, string> }[],
+  failCancels: false,
+  portalRequests: [] as Record<string, string>[],
 };
 const fakeId = (prefix: string) => `${prefix}_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
 const list = (data: unknown[]) => ({ object: "list", data, has_more: false, url: "/v1/x" });
@@ -36,9 +43,16 @@ function addSubscription(customer: string, status: string, metadata: Record<stri
   return sub;
 }
 
+function addCharge(customer: string, createdAt = Math.floor(Date.now() / 1000)): FakeCharge {
+  const c: FakeCharge = { id: fakeId("ch"), object: "charge", customer, amount: 1500, currency: "usd", created: createdAt, paid: true, status: "succeeded", refunded: false };
+  stripe.charges.push(c);
+  return c;
+}
+
 function subscriptionObject(s: FakeSub) {
   return {
     id: s.id, object: "subscription", customer: s.customer, status: s.status, created: s.created, metadata: s.metadata,
+    trial_end: s.trial_end ?? null,
     items: { object: "list", data: [{ id: fakeId("si"), current_period_end: s.created + 30 * 86400 }], has_more: false },
   };
 }
@@ -49,7 +63,9 @@ async function readForm(req: IncomingMessage): Promise<Record<string, string>> {
   return Object.fromEntries(new URLSearchParams(body));
 }
 
-function handleStripe(method: string, path: string, query: URLSearchParams, form: Record<string, string>): [number, unknown] {
+const notFound = (what: string): [number, unknown] => [404, { error: { type: "invalid_request_error", message: `No such ${what}` } }];
+
+function handleStripe(method: string, path: string, query: URLSearchParams, form: Record<string, string>, idempotencyKey: string | null): [number, unknown] {
   if (method === "GET" && path === "/v1/customers") {
     return [200, list([...stripe.customers.values()].filter((c) => c.email === query.get("email")))];
   }
@@ -78,7 +94,43 @@ function handleStripe(method: string, path: string, query: URLSearchParams, form
     const s = stripe.sessions.get(session[1]);
     return s ? [200, s] : [404, { error: { type: "invalid_request_error", message: "No such session" } }];
   }
+  const subscription = path.match(/^\/v1\/subscriptions\/(sub_\w+)$/);
+  if (subscription) {
+    const sub = stripe.subs.find((x) => x.id === subscription[1]);
+    if (!sub) return notFound("subscription");
+    if (method === "DELETE") {
+      if (stripe.failCancels) return [500, { error: { type: "api_error", message: "fake outage" } }];
+      stripe.cancelRequests.push({ id: sub.id, form });
+      sub.status = "canceled";
+    } else if (method === "POST" && form.trial_end) {
+      sub.trial_end = Number(form.trial_end);
+      sub.status = "trialing";
+    }
+    return [200, subscriptionObject(sub)];
+  }
+  if (method === "GET" && path === "/v1/charges") {
+    const data = stripe.charges.filter((c) => c.customer === query.get("customer")).sort((a, b) => b.created - a.created);
+    return [200, list(data)];
+  }
+  const charge = path.match(/^\/v1\/charges\/(ch_\w+)$/);
+  if (method === "GET" && charge) {
+    const c = stripe.charges.find((x) => x.id === charge[1]);
+    return c ? [200, c] : notFound("charge");
+  }
+  if (method === "POST" && path === "/v1/refunds") {
+    // Like Stripe: the same idempotency key returns the first refund.
+    const earlier = idempotencyKey && stripe.refunds.find((r) => r.key === idempotencyKey);
+    if (earlier) return [200, { object: "refund", ...earlier }];
+    const c = stripe.charges.find((x) => x.id === form.charge);
+    if (!c) return notFound("charge");
+    if (c.refunded) return [400, { error: { type: "invalid_request_error", message: "Charge has already been refunded" } }];
+    c.refunded = true;
+    const r = { id: fakeId("re"), charge: c.id, key: idempotencyKey };
+    stripe.refunds.push(r);
+    return [200, { object: "refund", ...r }];
+  }
   if (method === "POST" && path === "/v1/billing_portal/sessions") {
+    stripe.portalRequests.push(form);
     return [200, { id: fakeId("bps"), object: "billing_portal.session", customer: form.customer, url: "https://portal.example/" }];
   }
   return [404, { error: { type: "invalid_request_error", message: `fake Stripe: no route ${method} ${path}` } }];
@@ -91,7 +143,7 @@ async function createUser(name: string, confirmed = true) {
   const email = `${name}-${run}@test.local`;
   const password = `pw-${randomUUID()}`;
   const { data, error } = await admin.auth.admin.createUser({
-    email, password, email_confirm: confirmed, user_metadata: { username: `${name}_${run}` },
+    email, password, email_confirm: confirmed, user_metadata: { username: `${name}_${run}`, ...LEGAL },
   });
   if (error) throw error;
   createdUsers.push(data.user.id);
@@ -103,20 +155,39 @@ async function signedInUser(name: string) {
   const client = createClient(url, anonKey, { auth: { persistSession: false } });
   const { data: session, error: signInError } = await client.auth.signInWithPassword({ email, password });
   if (signInError) throw signInError;
-  return { id, email, token: session.session!.access_token };
+  return { id, email, password, token: session.session!.access_token };
 }
 
-async function callFunction(name: string, token: string | null, body: unknown = {}) {
+/** A signed-in user with a linked customer and an active subscription. */
+async function subscriber(name: string) {
+  const user = await signedInUser(name);
+  const customer = { id: fakeId("cus"), email: user.email, metadata: { supabase_user_id: user.id } };
+  stripe.customers.set(customer.id, customer);
+  await admin.rpc("link_stripe_customer", { p_user_id: user.id, p_customer_id: customer.id });
+  const sub = addSubscription(customer.id, "active", { supabase_user_id: user.id });
+  await sendWebhook("customer.subscription.created", subscriptionObject(sub));
+  return { ...user, customerId: customer.id, sub };
+}
+
+async function alerts(userId: string, kind: string) {
+  const { data, error } = await admin.from("billing_alerts").select("kind, stripe_object_id, details").eq("user_id", userId).eq("kind", kind);
+  if (error) throw error;
+  return data;
+}
+
+const CONSENT = { consent_version: "premium-2026-12-20" }; // matches _shared/consent.ts
+
+async function callFunction(name: string, token: string | null, body: unknown = {}, extra: Record<string, string> = {}) {
   const res = await fetch(`${url}/functions/v1/${name}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...extra },
     body: JSON.stringify(body),
   });
   return { status: res.status, body: await res.json().catch(() => null) };
 }
 
-async function sendWebhook(type: string, object: unknown, signature?: string) {
-  const payload = JSON.stringify({ id: fakeId("evt"), object: "event", type, created: Math.floor(Date.now() / 1000), data: { object } });
+async function sendWebhook(type: string, object: unknown, signature?: string, eventId = fakeId("evt")) {
+  const payload = JSON.stringify({ id: eventId, object: "event", type, created: Math.floor(Date.now() / 1000), data: { object } });
   const t = Math.floor(Date.now() / 1000);
   const v1 = createHmac("sha256", WEBHOOK_SECRET).update(`${t}.${payload}`).digest("hex");
   const res = await fetch(`${url}/functions/v1/stripe-webhook`, {
@@ -146,7 +217,10 @@ let carol: Awaited<ReturnType<typeof signedInUser>>;
 beforeAll(async () => {
   server = createServer(async (req, res) => {
     const u = new URL(req.url!, "http://localhost");
-    const [status, body] = handleStripe(req.method!, u.pathname, u.searchParams, await readForm(req));
+    const key = (req.headers["idempotency-key"] as string | undefined) ?? null;
+    // stripe-node sends DELETE parameters in the query string.
+    const form = { ...(req.method === "DELETE" ? Object.fromEntries(u.searchParams) : {}), ...(await readForm(req)) };
+    const [status, body] = handleStripe(req.method!, u.pathname, u.searchParams, form, key);
     res.writeHead(status, { "Content-Type": "application/json", "Request-Id": fakeId("req") });
     res.end(JSON.stringify(body));
   });
@@ -181,11 +255,11 @@ describe("checkout and subscription lifecycle", () => {
   let sessionId: string;
 
   it("create-checkout needs a signed-in user", async () => {
-    expect((await callFunction("create-checkout", null)).status).toBe(401);
+    expect((await callFunction("create-checkout", null, CONSENT)).status).toBe(401);
   });
 
   it("create-checkout creates and links one customer, and tags the session with the user", async () => {
-    const res = await callFunction("create-checkout", alice.token);
+    const res = await callFunction("create-checkout", alice.token, CONSENT);
     expect(res.status).toBe(200);
     expect(res.body.url).toBe("https://checkout.example/pay");
 
@@ -201,7 +275,7 @@ describe("checkout and subscription lifecycle", () => {
     sessionId = [...stripe.sessions.values()].at(-1)!.id;
 
     // A second click reuses the same customer.
-    await callFunction("create-checkout", alice.token);
+    await callFunction("create-checkout", alice.token, CONSENT);
     expect(await linkedCustomer(alice.id)).toBe(customerId);
   });
 
@@ -226,7 +300,7 @@ describe("checkout and subscription lifecycle", () => {
   });
 
   it("create-checkout refuses a second subscription", async () => {
-    expect((await callFunction("create-checkout", alice.token)).status).toBe(409);
+    expect((await callFunction("create-checkout", alice.token, CONSENT)).status).toBe(409);
   });
 
   it("customer-portal opens for the linked customer", async () => {
@@ -286,5 +360,224 @@ describe("customers created before IDs were stored", () => {
     const res = await callFunction("check-subscription", bob.token);
     expect(res.status).toBe(200);
     expect(res.body.subscribed).toBe(false);
+  });
+});
+
+describe("checkout consent, eligibility and return address", () => {
+  it("refuses a checkout without the current subscription terms, and creates no session", async () => {
+    const before = stripe.checkoutRequests.length;
+    for (const body of [{}, { consent_version: "premium-2020-01-01" }]) {
+      const res = await callFunction("create-checkout", bob.token, body);
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe("consent_required");
+    }
+    expect(stripe.checkoutRequests.length).toBe(before);
+  });
+
+  it("stores what the buyer agreed to with the checkout session", async () => {
+    const res = await callFunction("create-checkout", bob.token, CONSENT);
+    expect(res.status).toBe(200);
+    const session = [...stripe.sessions.values()].at(-1)!;
+    const { data } = await admin.from("subscription_consents").select("consent_version, disclosure, checkout_session_id").eq("user_id", bob.id);
+    expect(data).toHaveLength(1);
+    expect(data![0].consent_version).toBe("premium-2026-12-20");
+    expect(data![0].checkout_session_id).toBe(session.id);
+    expect(data![0].disclosure).toMatch(/\$15 a month/);
+    expect(data![0].disclosure).toMatch(/until you cancel/);
+    expect(stripe.checkoutRequests.at(-1)!["subscription_data[metadata][consent_version]"]).toBe("premium-2026-12-20");
+  });
+
+  it("sends the browser back only to the site's own addresses", async () => {
+    await callFunction("create-checkout", bob.token, CONSENT, { Origin: "https://evil.example" });
+    expect(stripe.checkoutRequests.at(-1)!.success_url).toBe("http://localhost:8080/dashboard?session_id={CHECKOUT_SESSION_ID}");
+    expect(stripe.checkoutRequests.at(-1)!.cancel_url).toBe("http://localhost:8080/dashboard");
+    await callFunction("create-checkout", bob.token, CONSENT, { Origin: "http://127.0.0.1:8080" });
+    expect(stripe.checkoutRequests.at(-1)!.success_url).toMatch(/^http:\/\/127\.0\.0\.1:8080\/dashboard/);
+
+    await callFunction("customer-portal", bob.token, {}, { Origin: "https://evil.example" });
+    expect(stripe.portalRequests.at(-1)!.return_url).toBe("http://localhost:8080/account");
+  });
+
+  it("refuses a suspended account", async () => {
+    const sam = await signedInUser("sam");
+    await admin.rpc("admin_set_suspension", { p_user_id: sam.id, p_until: new Date(Date.now() + 86400_000).toISOString(), p_note: "test" });
+    const res = await callFunction("create-checkout", sam.token, CONSENT);
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("account_suspended");
+  });
+
+  it("refuses an account that hasn't accepted the current documents", async () => {
+    const { id, email, password } = await createUser("nolegal");
+    await admin.from("legal_acceptances").delete().eq("user_id", id);
+    const client = createClient(url, anonKey, { auth: { persistSession: false } });
+    const { data } = await client.auth.signInWithPassword({ email, password });
+    const res = await callFunction("create-checkout", data.session!.access_token, CONSENT);
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("legal_acceptance_required");
+  });
+});
+
+describe("webhook records", () => {
+  it("handles a redelivered event once", async () => {
+    const user = await subscriber("redeliver");
+    const eventId = fakeId("evt");
+    expect((await sendWebhook("customer.subscription.updated", subscriptionObject(user.sub), undefined, eventId)).body).toEqual({ received: true });
+    expect((await sendWebhook("customer.subscription.updated", subscriptionObject(user.sub), undefined, eventId)).body).toEqual({ received: true, duplicate: true });
+    const { data } = await admin.from("stripe_events").select("type").eq("id", eventId);
+    expect(data).toEqual([{ type: "customer.subscription.updated" }]);
+  });
+
+  it("logs a dispute for an admin", async () => {
+    const user = await subscriber("disputer");
+    const charge = addCharge(user.customerId);
+    const dispute = { id: fakeId("dp"), object: "dispute", charge: charge.id, amount: 1500, currency: "usd", reason: "fraudulent" };
+    expect((await sendWebhook("charge.dispute.created", dispute)).status).toBe(200);
+    const rows = await alerts(user.id, "dispute");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].stripe_object_id).toBe(dispute.id);
+    expect(rows[0].details).toMatch(/fraudulent/);
+  });
+
+  it("doesn't refund an ordinary charge", async () => {
+    const user = await subscriber("ordinary");
+    const charge = addCharge(user.customerId);
+    expect((await sendWebhook("charge.succeeded", charge)).status).toBe(200);
+    expect(charge.refunded).toBe(false);
+  });
+});
+
+describe("delete-account", () => {
+  it("needs the right password", async () => {
+    const user = await signedInUser("wrongpw");
+    expect((await callFunction("delete-account", null, { password: user.password })).status).toBe(401);
+    const missing = await callFunction("delete-account", user.token, {});
+    expect(missing.status).toBe(400);
+    expect(missing.body.code).toBe("password_required");
+    const wrong = await callFunction("delete-account", user.token, { password: "not-it" });
+    expect(wrong.status).toBe(403);
+    expect(wrong.body.code).toBe("wrong_password");
+    const { data } = await admin.from("account_deletions").select("user_id").eq("user_id", user.id);
+    expect(data).toEqual([]);
+  });
+
+  it("cancels the subscription without proration, closes the account and locks out the old session", async () => {
+    const user = await subscriber("leaver");
+    expect(await isPremium(user.id)).toBe(true);
+    const oldCharge = addCharge(user.customerId, Math.floor(Date.now() / 1000) - 3600);
+
+    const res = await callFunction("delete-account", user.token, { password: user.password });
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe("completed");
+
+    const cancel = stripe.cancelRequests.find((c) => c.id === user.sub.id)!;
+    expect(cancel).toBeTruthy();
+    expect(cancel.form.prorate).toBe("false");
+    expect(user.sub.status).toBe("canceled");
+    expect(oldCharge.refunded).toBe(false); // remaining time isn't refunded
+
+    const { data: auth } = await admin.auth.admin.getUserById(user.id);
+    expect(auth.user ?? null).toBeNull();
+    const { data: profile } = await admin.from("profiles").select("username, is_premium, deleted_at").eq("user_id", user.id).single();
+    expect(profile!.username).toMatch(/^former_player_/);
+    expect(profile!.is_premium).toBe(false);
+    expect(profile!.deleted_at).not.toBeNull();
+
+    // The access token still has up to an hour to run, but opens nothing.
+    const stale = createClient(url, anonKey, {
+      auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${user.token}` } },
+    });
+    expect((await stale.rpc("get_my_profile")).error).not.toBeNull();
+    expect((await stale.from("profiles").select("user_id")).data).toEqual([]);
+    expect((await stale.rpc("join_queue", { p_queue_type: "quick_play" })).error).not.toBeNull();
+    // And it can't buy anything.
+    expect((await callFunction("create-checkout", user.token, CONSENT)).status).toBe(401);
+  });
+
+  it("refunds a charge made after the request, exactly once, and stops what's still billing", async () => {
+    const user = await subscriber("latecharge");
+    const res = await callFunction("delete-account", user.token, { password: user.password });
+    expect(res.body.status).toBe("completed");
+
+    // A checkout opened earlier completes afterwards.
+    const late = addSubscription(user.customerId, "active", { supabase_user_id: user.id });
+    await sendWebhook("customer.subscription.created", subscriptionObject(late));
+    expect(late.status).toBe("canceled");
+
+    const charge = addCharge(user.customerId, Math.floor(Date.now() / 1000) + 5);
+    expect((await sendWebhook("charge.succeeded", charge)).status).toBe(200);
+    expect(charge.refunded).toBe(true);
+    // Redelivered under a new event ID: the idempotency key stops a second refund.
+    charge.refunded = false; // as the event payload would still say
+    expect((await sendWebhook("charge.succeeded", charge)).status).toBe(200);
+    expect(stripe.refunds.filter((r) => r.charge === charge.id)).toHaveLength(1);
+    expect(await alerts(user.id, "refund_after_deletion")).not.toHaveLength(0);
+  });
+
+  it("keeps the request pending when Stripe can't be reached, and finishes on retry", async () => {
+    const user = await subscriber("outage");
+    stripe.failCancels = true;
+    try {
+      const res = await callFunction("delete-account", user.token, { password: user.password });
+      expect(res.status).toBe(202);
+      expect(res.body.status).toBe("pending");
+    } finally {
+      stripe.failCancels = false;
+    }
+    const { data: pending } = await admin.from("account_deletions").select("billing_cleared_at, completed_at, last_error").eq("user_id", user.id).single();
+    expect(pending!.billing_cleared_at).toBeNull();
+    expect(pending!.completed_at).toBeNull();
+    expect(pending!.last_error).toBeTruthy();
+    expect(await alerts(user.id, "deletion_billing_failed")).toHaveLength(1);
+
+    // Pending: no new games, no purchases.
+    const gate = await callFunction("create-checkout", user.token, CONSENT);
+    expect(gate.status).toBe(403);
+    expect(gate.body.code).toBe("account_closing");
+
+    const retry = await callFunction("delete-account", user.token, { password: user.password });
+    expect(retry.body.status).toBe("completed");
+    expect(user.sub.status).toBe("canceled");
+  });
+});
+
+describe("admin-account", () => {
+  it("is closed to everyone but the service role", async () => {
+    const res = await callFunction("admin-account", alice.token, { action: "export_user", user_id: alice.id });
+    expect(res.status).toBe(401);
+    expect((await callFunction("admin-account", anonKey, { action: "export_user", user_id: alice.id })).status).toBe(401);
+  });
+
+  it("extends Premium by pushing the next charge back", async () => {
+    const user = await subscriber("extend");
+    const periodEnd = subscriptionObject(user.sub).items.data[0].current_period_end;
+    const res = await callFunction("admin-account", serviceKey, { action: "extend_premium", user_id: user.id, days: 7 });
+    expect(res.status).toBe(200);
+    expect(user.sub.trial_end).toBe(periodEnd + 7 * 86400);
+    expect(await isPremium(user.id)).toBe(true);
+    expect((await callFunction("admin-account", serviceKey, { action: "extend_premium", user_id: user.id, days: 0 })).status).toBe(400);
+  });
+
+  it("closes an under-13 account and refunds the latest payment", async () => {
+    const user = await subscriber("young");
+    const older = addCharge(user.customerId, Math.floor(Date.now() / 1000) - 40 * 86400);
+    const latest = addCharge(user.customerId, Math.floor(Date.now() / 1000) - 86400);
+    const res = await callFunction("admin-account", serviceKey, { action: "close_account", user_id: user.id, refund_latest_payment: true });
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe("completed");
+    expect(res.body.refunded.charge).toBe(latest.id);
+    expect(latest.refunded).toBe(true);
+    expect(older.refunded).toBe(false);
+    // Running it again changes nothing.
+    const again = await callFunction("admin-account", serviceKey, { action: "close_account", user_id: user.id, refund_latest_payment: true });
+    expect(again.body.status).toBe("completed");
+    expect(stripe.refunds.filter((r) => r.charge === latest.id)).toHaveLength(1);
+  });
+
+  it("exports what is held about a user", async () => {
+    const res = await callFunction("admin-account", serviceKey, { action: "export_user", user_id: bob.id });
+    expect(res.status).toBe(200);
+    expect(res.body.account.email).toBe(bob.email);
+    expect(res.body.subscription_consents.length).toBeGreaterThan(0);
+    expect(res.body.data).toBeTruthy();
   });
 });

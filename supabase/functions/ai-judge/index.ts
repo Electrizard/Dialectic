@@ -4,6 +4,12 @@
 // (service role key). The database does the bookkeeping:
 //   claim_debate_judging  - only one judge at a time; stale claims retry after 5 min
 //   apply_debate_result   - writes the result and applies Elo exactly once
+//
+// Privacy (Privacy Policy, "AI judging"): OpenAI receives the proposition and
+// the arguments labelled "Player 1" / "Player 2", never usernames, notes or
+// drafts, and every request sets `store: false`. Arguments and the verdict
+// also go through OpenAI's moderation check; a flag is recorded for review
+// (and a flagged verdict is held from view) but never changes the result.
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 
 const corsHeaders = {
@@ -12,6 +18,9 @@ const corsHeaders = {
 };
 
 const MODEL = "gpt-3.5-turbo";
+const MODERATION_MODEL = "omni-moderation-latest";
+// OPENAI_API_URL points at a fake OpenAI in local tests only.
+const OPENAI_API_URL = (Deno.env.get("OPENAI_API_URL") ?? "https://api.openai.com").replace(/\/+$/, "");
 const MAX_ATTEMPTS = 3;
 
 type Json = Record<string, unknown>;
@@ -152,11 +161,12 @@ function validateJudgment(raw: unknown): Json {
 }
 
 async function callOpenAI(apiKey: string, transcript: string): Promise<Json> {
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+  const response = await fetch(`${OPENAI_API_URL}/v1/chat/completions`, {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: MODEL,
+      store: false,
       temperature: 0.3,
       response_format: { type: "json_object" },
       messages: [
@@ -171,6 +181,40 @@ async function callOpenAI(apiKey: string, transcript: string): Promise<Json> {
   const body = await response.json();
   const content: string = body?.choices?.[0]?.message?.content ?? "";
   return validateJudgment(JSON.parse(content));
+}
+
+/**
+ * OpenAI's moderation check on some texts. Returns the flagged categories, or
+ * null when nothing was flagged. Never throws: a failed check is logged and
+ * treated as no flag, so it can't hold up a result.
+ */
+async function moderate(apiKey: string, texts: string[]): Promise<string[] | null> {
+  const input = texts.filter((t) => t.trim() !== "");
+  if (input.length === 0) return null;
+  try {
+    const response = await fetch(`${OPENAI_API_URL}/v1/moderations`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: MODERATION_MODEL, input }),
+    });
+    if (!response.ok) throw new Error(`moderation API error ${response.status}`);
+    const body = await response.json();
+    const flagged = new Set<string>();
+    for (const r of body?.results ?? []) {
+      if (!r?.flagged) continue;
+      for (const [category, hit] of Object.entries(r.categories ?? {})) if (hit) flagged.add(category);
+      if (flagged.size === 0) flagged.add("flagged");
+    }
+    return flagged.size ? [...flagged].sort() : null;
+  } catch (error) {
+    console.error("Moderation check failed:", error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
+function verdictTexts(j: Json): string[] {
+  const analysis = (j.detailed_analysis ?? {}) as Record<string, unknown>;
+  return [j.reasoning, ...Object.values(analysis)].filter((t): t is string => typeof t === "string");
 }
 
 Deno.serve(async (req) => {
@@ -225,35 +269,36 @@ Deno.serve(async (req) => {
   };
 
   try {
-    const [{ data: messages, error: messagesError }, { data: profiles, error: profilesError }] = await Promise.all([
-      admin.from("debate_messages").select("user_id, message, turn_number")
-        .eq("debate_id", debate.id).order("turn_number", { ascending: true }),
-      admin.from("profiles").select("user_id, username").in("user_id", [debate.player1_id, debate.player2_id]),
-    ]);
+    const { data: messages, error: messagesError } = await admin.from("debate_messages")
+      .select("user_id, message, turn_number")
+      .eq("debate_id", debate.id).order("turn_number", { ascending: true });
     if (messagesError) throw messagesError;
-    if (profilesError) throw profilesError;
 
     if (!messages || messages.length === 0) {
       await recordNoContest("No arguments were submitted, so there is nothing to judge. Ratings were not changed.");
       return json({ success: true, no_contest: true });
     }
 
-    const name = (id: string) => profiles?.find((p) => p.user_id === id)?.username ?? "Unknown";
+    // Labels only: the judge never learns who the players are.
     const label = (id: string) => (id === debate.player1_id ? "Player 1" : "Player 2");
-    let transcript = `DEBATE TOPIC: ${debate.topic}\n\nPARTICIPANTS:\n`;
-    transcript += `Player 1: ${name(debate.player1_id)}\nPlayer 2: ${name(debate.player2_id)}\n\nDEBATE TRANSCRIPT:\n`;
+    let transcript = `DEBATE TOPIC: ${debate.topic}\n\nDEBATE TRANSCRIPT:\n`;
     for (const m of messages) {
-      transcript += `\n${label(m.user_id)} (${name(m.user_id)}, turn ${m.turn_number}):\n${m.message}\n`;
+      transcript += `\n${label(m.user_id)} (turn ${m.turn_number}):\n${m.message}\n`;
     }
 
     const apiKey = Deno.env.get("OPENAI_API_KEY");
     if (!apiKey) throw new Error("OPENAI_API_KEY is not set");
-    const judgment = await callOpenAI(apiKey, transcript);
+    const [judgment, transcriptFlags] = await Promise.all([
+      callOpenAI(apiKey, transcript),
+      moderate(apiKey, [debate.topic, ...messages.map((m) => m.message as string)]),
+    ]);
+    const verdictFlags = await moderate(apiKey, verdictTexts(judgment));
 
     const winnerId = judgment.winner === "Player 1" ? debate.player1_id
       : judgment.winner === "Player 2" ? debate.player2_id
       : null;
-    const stored = { ...judgment, winner_id: winnerId };
+    // A flagged verdict still decides the debate; only its words wait for review.
+    const stored = { ...judgment, winner_id: winnerId, ...(verdictFlags && { moderation_hold: true }) };
 
     const { data: applied, error: applyError } = await admin.rpc("apply_debate_result", {
       p_debate_id: debate.id,
@@ -262,6 +307,14 @@ Deno.serve(async (req) => {
       p_rated: true,
     });
     if (applyError) throw applyError;
+
+    for (const [target, categories] of [["transcript", transcriptFlags], ["verdict", verdictFlags]] as const) {
+      if (!categories || !applied) continue;
+      const { error } = await admin.rpc("record_moderation_flag", {
+        p_debate_id: debate.id, p_target: target, p_categories: categories,
+      });
+      if (error) console.error(`Recording the ${target} moderation flag failed:`, error.message);
+    }
     return json({ success: true, applied, winner_id: winnerId });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

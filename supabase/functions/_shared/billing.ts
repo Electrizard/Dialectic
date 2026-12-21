@@ -14,17 +14,86 @@ export function json(body: unknown, status = 200): Response {
   });
 }
 
-/** An error whose message is safe to show the caller. */
+/** An error whose message is safe to show the caller; `code` is for the app. */
 export class HttpError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public code?: string) {
     super(message);
   }
 }
 
 export function errorResponse(tag: string, error: unknown): Response {
-  if (error instanceof HttpError) return json({ error: error.message }, error.status);
+  if (error instanceof HttpError) {
+    return json({ error: error.message, ...(error.code && { code: error.code }) }, error.status);
+  }
   console.error(`[${tag}]`, error instanceof Error ? error.message : error);
   return json({ error: "Something went wrong" }, 500);
+}
+
+interface RpcError { code?: string; message?: string; hint?: string | null }
+
+/**
+ * The account checks (private.assert_can_play) raise P0001 with a message for
+ * the player and a hint naming the reason. Pass those on; anything else is a
+ * server error.
+ */
+export function accountGateError(error: RpcError): Error {
+  if (error.code === "P0001" && error.message) return new HttpError(403, error.message, error.hint ?? undefined);
+  return new Error(error.message ?? "RPC failed");
+}
+
+const DEFAULT_ORIGINS = "https://dialectic-delta.vercel.app";
+
+/**
+ * Where to send the browser back after Stripe. Only the site's own origins
+ * (ALLOWED_ORIGINS, comma-separated; the first is the default): a request from
+ * anywhere else returns to the default, never to the caller's origin.
+ */
+export function siteOrigin(req: Request): string {
+  const allowed = (Deno.env.get("ALLOWED_ORIGINS") ?? DEFAULT_ORIGINS)
+    .split(",").map((o) => o.trim().replace(/\/+$/, "")).filter(Boolean);
+  const origin = req.headers.get("origin");
+  return origin && allowed.includes(origin) ? origin : allowed[0];
+}
+
+/** True when the bearer token is the service role key (constant-time compare). */
+export function isServiceRole(req: Request): boolean {
+  const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  return key !== "" && safeEqual(token, key);
+}
+
+export function safeEqual(a: string, b: string): boolean {
+  const x = new TextEncoder().encode(a);
+  const y = new TextEncoder().encode(b);
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return diff === 0;
+}
+
+/** Record something an admin has to look at (see docs/admin-runbook.md). */
+export async function billingAlert(
+  admin: SupabaseClient, kind: string, userId: string | null, objectId: string | null, details: string,
+): Promise<void> {
+  const { error } = await admin.from("billing_alerts")
+    .insert({ kind, user_id: userId, stripe_object_id: objectId, details });
+  if (error) console.error("[BILLING-ALERT] could not record", kind, objectId, error.message);
+}
+
+const ENDED_STATUSES = new Set(["canceled", "incomplete_expired"]);
+
+/**
+ * Cancel every live subscription of the customer at once, with no proration
+ * (unused time isn't refunded: Terms, section 11). Safe to repeat.
+ */
+export async function cancelAllSubscriptions(stripe: Stripe, customerId: string): Promise<number> {
+  const subs = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 100 });
+  let canceled = 0;
+  for (const sub of subs.data) {
+    if (ENDED_STATUSES.has(sub.status)) continue;
+    await stripe.subscriptions.cancel(sub.id, { prorate: false, invoice_now: false });
+    canceled++;
+  }
+  return canceled;
 }
 
 export function adminClient(): SupabaseClient {

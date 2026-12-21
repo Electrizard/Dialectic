@@ -3,6 +3,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { CRON_HEADERS, LEGAL } from "./fixtures";
 
 const url = process.env.LOCAL_SUPABASE_URL!;
 const anonKey = process.env.LOCAL_SUPABASE_ANON_KEY!;
@@ -16,7 +17,7 @@ async function signedInUser(name: string): Promise<{ id: string; client: Supabas
   const email = `${name}-${run}@test.local`;
   const password = `pw-${randomUUID()}`;
   const { data, error } = await admin.auth.admin.createUser({
-    email, password, email_confirm: true, user_metadata: { username: `${name}_${run}` },
+    email, password, email_confirm: true, user_metadata: { username: `${name}_${run}`, ...LEGAL },
   });
   if (error) throw error;
   createdUsers.push(data.user.id);
@@ -26,10 +27,10 @@ async function signedInUser(name: string): Promise<{ id: string; client: Supabas
   return { id: data.user.id, client, token: session.session!.access_token };
 }
 
-async function callFunction(name: string, token: string | null, body: unknown) {
+async function callFunction(name: string, token: string | null, body: unknown, extra: Record<string, string> = {}) {
   const res = await fetch(`${url}/functions/v1/${name}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...extra },
     body: JSON.stringify(body),
   });
   return { status: res.status, body: await res.json().catch(() => null) };
@@ -44,7 +45,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  // Deleting the users cascades to their profiles, debates and messages.
+  // Deletes the sign-ins; profiles, debates and messages stay in the local database
+  // (nothing cascades from auth.users any more).
   for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
 });
 
@@ -130,7 +132,11 @@ describe("ranked game through the API", () => {
   it("the maintenance job finishes a debate whose clock ran out", async () => {
     // Simulate the current player's clock having run out 10 minutes ago.
     await admin.from("debates").update({ turn_started_at: new Date(Date.now() - 600_000).toISOString() }).eq("id", debateId);
-    const res = await callFunction("auto-abort-check", anonKey, {});
+    // Only the cron job's secret (or the service role) may run it.
+    expect((await callFunction("auto-abort-check", anonKey, {})).status).toBe(401);
+    expect((await callFunction("auto-abort-check", null, {}, { "x-cron-secret": "wrong" })).status).toBe(401);
+    expect((await callFunction("auto-abort-check", alice.token, {})).status).toBe(401);
+    const res = await callFunction("auto-abort-check", null, {}, CRON_HEADERS);
     expect(res.status).toBe(200);
     expect(res.body.timed_out).toBeGreaterThanOrEqual(1);
     const { data } = await alice.client.from("debates").select("status, ended_reason").eq("id", debateId).single();
