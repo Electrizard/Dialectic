@@ -1,6 +1,6 @@
 import { parseJudgment, withUsernames, type Debate, type DebateOutcome, type Judgment } from './debate';
 
-/** The judge's six criteria, in the order they are weighed, with the words it uses for levels 1..3. */
+/** The six criteria of the first judge (until December 2026), for its saved verdicts, with its words for levels 1..3. */
 export const CRITERIA = [
   { key: 'clarity', name: 'Clarity', test: 'Is the argument unambiguous, with key terms used intelligibly?', levels: ['Low', 'Medium', 'High'] },
   { key: 'relevance', name: 'Relevance', test: 'Does it address the proposition rather than a tangent?', levels: ['Off-topic', 'Tangential', 'On-topic'] },
@@ -57,8 +57,14 @@ export function fmtDelta(d: number): string {
   return d > 0 ? `+${d}` : `−${Math.abs(d)}`;
 }
 
-/** Seconds of judging after which the wait says it is taking longer than usual. */
-export const SLOW_JUDGING_S = 45;
+/**
+ * Seconds of judging after which the wait says it is taking longer than usual. Two judges read
+ * at once and a third may follow; provisional until real judging times are measured.
+ */
+export const SLOW_JUDGING_S = 150;
+
+/** Dots shared between the pans of a judged debate. */
+export const BALANCE_DOTS = 20;
 
 export interface ResultView {
   kind: Exclude<DebateOutcome['kind'], 'active' | 'judging'>;
@@ -72,13 +78,17 @@ export interface ResultView {
   names: [string, string];
   /** Levels awarded per side, for then against; null when there is nothing to weigh. */
   levels: [number[], number[]] | null;
-  /** Without levels, which way the beam tips: 1 toward for, -1 toward against, 0 level, null empty. */
+  /** The judge's margin as a balance: dots for then against, and the tilt in degrees (positive drops against). */
+  balance: { dots: [number, number]; tilt: number } | null;
+  /** "Decisive victory"; null when the judge recorded no margin. */
+  margin: string | null;
+  /** Without levels or a balance, which way the beam tips: 1 toward for, -1 toward against, 0 level, null empty. */
   lean: 1 | -1 | 0 | null;
   /** Greyed beam: nothing was decided. */
   void: boolean;
   /** A written judgment to read in full. */
   judged: boolean;
-  rating: { from: number; to: number; delta: number } | { elo: number | null; note: string };
+  rating: { from: number; to: number; delta: number } | { elo: number | null; note: string; /** Today's rating, which other debates may have moved. */ now?: true };
 }
 
 interface Names { me: string; opp: string }
@@ -112,6 +122,14 @@ export function resultView(
   const towardMe: Partial<Record<ResultView['kind'], boolean>> = { win: true, opponent_forfeited: true, loss: false, you_forfeited: false };
   const lean: ResultView['lean'] = kind in towardMe ? ((towardMe[kind] === iFor) ? 1 : -1) : kind === 'draw' ? 0 : null;
 
+  // The recorded result picks the pan; the judgment only says how far. So it can't tip to the loser.
+  const m = j?.full?.result.margin ?? null;
+  const share = m ? Math.max(m.scale.A, m.scale.B) : 50;
+  const heavy = Math.round((share / 100) * BALANCE_DOTS), light = BALANCE_DOTS - heavy;
+  const balance: ResultView['balance'] = !m ? null
+    : !lean ? { dots: [BALANCE_DOTS / 2, BALANCE_DOTS / 2], tilt: 0 }
+      : lean > 0 ? { dots: [heavy, light], tilt: -m.rotation_degrees } : { dots: [light, heavy], tilt: m.rotation_degrees };
+
   const side = (isFor: boolean) => (isFor ? 'for' : 'against');
   const sentence = {
     win: `You win, arguing ${side(iFor)}.`,
@@ -123,7 +141,8 @@ export function resultView(
     no_contest: 'No contest.',
   }[kind];
 
-  const reasoning = j?.reasoning ? excerpt(withUsernames(j.reasoning, p1Name, p2Name)) : null;
+  const words = j?.full?.result.headline || j?.reasoning;
+  const reasoning = words ? excerpt(withUsernames(words, p1Name, p2Name)) : null;
   const stored = storedReasoning(d.ai_judgment);
   const line = kind === 'aborted'
     ? stored ?? 'The debate was aborted before both sides had argued. No result was recorded.'
@@ -137,9 +156,14 @@ export function resultView(
   if (!ranked) rating = { elo: myElo, note: 'Not rated' };
   else if (voided) rating = { elo: myElo, note: 'Unchanged' };
   else if (recorded !== null && recorded !== undefined) {
-    const from = startingElo ?? (myElo !== null ? myElo - recorded : null);
-    rating = from !== null ? { from, to: from + recorded, delta: recorded } : { elo: myElo, note: '' };
-  } else if (startingElo !== null && myElo !== null) rating = { from: startingElo, to: myElo, delta: myElo - startingElo };
+    // Seen before and after: the change can be shown as a step from one to the other. If the page
+    // was opened later, or another debate moved the rating meanwhile, today's rating isn't where
+    // this debate led, so the two are named apart.
+    const watched = startingElo !== null && (myElo === null || myElo === startingElo || myElo === startingElo + recorded);
+    rating = watched
+      ? { from: startingElo, to: startingElo + recorded, delta: recorded }
+      : { elo: myElo, note: `${fmtDelta(recorded)} from this debate`, now: true };
+  } else if (!j?.full && startingElo !== null && myElo !== null) rating = { from: startingElo, to: myElo, delta: myElo - startingElo };
   else rating = { elo: myElo, note: '' };
 
   return {
@@ -149,6 +173,8 @@ export function resultView(
     line,
     names: [forName, againstName],
     levels,
+    balance,
+    margin: m?.label ?? null,
     lean,
     void: voided,
     judged: !!j,

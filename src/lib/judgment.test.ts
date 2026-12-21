@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { judgmentView } from './judgment';
+import { scored } from './scored.fixture';
 
 const full = {
   winner: 'Player 2',
@@ -68,5 +69,40 @@ describe('judgmentView', () => {
   it('private debates are not rated; unreadable judgments give null', () => {
     expect(judgmentView({ ...row, source: 'custom' }, 'me', names)!.sub).toBe('You argued for. Private debates aren’t rated.');
     expect(judgmentView({ ...row, ai_judgment: '{"reasoning":"x"}' }, 'me', names)).toBeNull();
+  });
+});
+
+describe('a verdict by the current judge', () => {
+  const at = (over = {}, r = {}) => judgmentView({ ...row, ai_judgment: JSON.stringify(scored(over)), ...r }, 'me', names)!;
+  it('names, the reason, the margin and the clashes', () => {
+    const v = at();
+    expect(v.full).toMatchObject({ headline: 'theo_v answered the central objection.', margin: 'Clear victory', decisiveTurns: [2], reviewed: false, held: false });
+    expect(v.reasoning).toBe('theo_v engaged; mara_k restated their case.');
+    expect(v.full!.clashes[0]).toEqual({ question: 'Does mara_k’s claim survive?', finding: 'It did not.', winner: { name: 'theo_v', side: 'against' }, turns: [2] });
+  });
+  it('six criteria scored 0 to 4, for side first, with findings and turns', () => {
+    const v = at();
+    expect(v.criteria!.map((c) => c.name)).toEqual(['Engagement', 'Reasoning', 'Justification', 'Burden', 'Weighing', 'Clarity']);
+    expect(v.criteria![0]).toMatchObject({ max: 4, comparison: '', scores: [{ level: 0, word: null }, { level: 4, word: 'Excellent' }] });
+    // Not assessed is not a zero.
+    expect(v.criteria![0].findings[0]).toEqual({ name: 'mara_k', side: 'for', text: 'mara_k never had a turn after theo_v.', turns: [] });
+    expect(v.criteria![1].scores[0]).toEqual({ level: 0, word: 'Missing' });
+    const swapped = at({}, { player1_side: 'negate', player2_side: 'affirm' });
+    expect(swapped.criteria![0].scores[0].word).toBe('Excellent');
+    expect(swapped.full!.diagnostic).toEqual([90, 40]);
+  });
+  it('coaching keeps the judge’s order of importance and marks the example', () => {
+    const me = at().full!.coaching.find((c) => c.name === 'mara_k')!;
+    expect(me.improvements.map((x) => x.title)).toEqual(['First', 'Second']);
+    expect(me.improvements[0]).toMatchObject({ criterion: 'Engagement', example: 'You could say this.' });
+    expect(at().full!.diagnostic).toEqual([40, 90]);
+  });
+  it('held words are hidden everywhere; the result, scores and turns stay', () => {
+    const v = at({ moderation_hold: true });
+    const all = JSON.stringify(v);
+    for (const word of ['answered the central', 'restated', 'survive', 'It did not', 'You could say this', 'First', 'never had a turn']) expect(all).not.toContain(word);
+    expect(v.full).toMatchObject({ held: true, margin: 'Clear victory', clashes: [], coaching: [] });
+    expect(v.criteria![0].scores[1].level).toBe(4);
+    expect(v.reasoning).toMatch(/being reviewed/);
   });
 });

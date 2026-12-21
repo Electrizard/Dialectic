@@ -406,7 +406,7 @@ export function mountHome5({ ending, choreo, pacing, scope }) {
     <p class="meta">${affirm.name} <span class="num">${affirm.elo} ${fmtDelta(-J.delta)}</span> &nbsp; ${negate.name} <span class="num">${negate.elo}</span> <span class="num up">${fmtDelta(J.delta)}</span></p>`;
   document.getElementById('ledger').insertAdjacentHTML('beforeend', `
     <thead><tr><th scope="col">Criterion</th><th scope="col">For: ${affirm.name}</th><th scope="col">Against: ${negate.name}</th><th scope="col">Finding</th></tr></thead>
-    <tbody>${CRITERIA.map(c => `<tr><th scope="row">${c.name}</th><td>${c.levels[J.affirm[c.key] - 1]}</td><td>${c.levels[J.negate[c.key] - 1]}</td><td>${escapeHTML(J.findings[c.key].text)}</td></tr>`).join('')}</tbody>`);
+    <tbody>${CRITERIA.map(c => `<tr><th scope="row">${c.name}</th><td>${c.levels[J.affirm[c.key]]}</td><td>${c.levels[J.negate[c.key]]}</td><td>${escapeHTML(J.findings[c.key].text)}</td></tr>`).join('')}</tbody>`);
   const A0 = i => 0.12 + i * 0.125;
   // Phones get one column without the transcript window: each criterion shows the lines it cites
   // under its finding, and slides in from the side the reader is scrolling towards.
@@ -445,7 +445,7 @@ export function mountHome5({ ending, choreo, pacing, scope }) {
     critEl.innerHTML = `
       <h3>${c.name}<span class="of">${Math.max(0, i) + 1} of ${CRITERIA.length}</span></h3>
       <p class="test">${c.test}</p>
-      <p class="lv"><span>${affirm.name} ${dotsHTML(a)} ${c.levels[a - 1]}</span><span class="n">${c.levels[n - 1]} ${dotsHTML(n)} ${negate.name}</span></p>
+      <p class="lv"><span>${affirm.name} ${dotsHTML(a, 4)} ${c.levels[a]}</span><span class="n">${c.levels[n]} ${dotsHTML(n, 4)} ${negate.name}</span></p>
       <p class="finding">${escapeHTML(J.findings[c.key].text)}</p>
       <ol class="quotes" aria-hidden="true">${quotesHTML(c)}</ol>
       <p class="more" aria-hidden="true" hidden></p>`;
@@ -469,15 +469,13 @@ export function mountHome5({ ending, choreo, pacing, scope }) {
   }
   function judge(p, r) {
     judgeStage.style.setProperty('--ro', seg(p, 0, 0.07).toFixed(3));
-    let aff = 0, neg = 0, cur = -1;
+    let read = 0, cur = -1;
     CRITERIA.forEach((c, i) => {
-      const w = seg(p, A0(i) + 0.04, A0(i) + 0.1);
-      aff += J.affirm[c.key] * w;
-      neg += J.negate[c.key] * w;
+      read += seg(p, A0(i) + 0.04, A0(i) + 0.1) / CRITERIA.length;
       if (p >= A0(i)) cur = i;
       stepEls[i].className = p >= A0(i) + 0.125 ? 'done' : p >= A0(i) ? 'now' : '';
     });
-    beamEl.innerHTML = beamSVG(aff, neg, names);
+    beamEl.innerHTML = beamSVG(J.balance.dots[0] * read, J.balance.dots[1] * read, names, J.balance.tilt * read);
     renderCrit(cur);
     const k = cur < 0 ? -1 : cur;
     const nxt = Math.min(CRITERIA.length - 1, k + 1);

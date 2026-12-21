@@ -1,13 +1,17 @@
 // Sample D's balance: a beam pivoting on the singularity, a pan for each side,
-// and a halftone dot dropped into a pan for every level awarded.
+// and halftone dots dropped into the pans: 20 split by the judge's margin, or, for verdicts
+// saved before December 2026, one for every level awarded.
 // Draws into a 900 x 230 viewBox; the pivot is at (450, 70), so a fulcrum element
 // positioned at 50% / (97 / 230) carries the void.
 
 export const PIVOT = [450, 70];
 const ARM = 340;
 
-// tilt (degrees, positive drops the right pan) overrides the angle the dots would give;
-// round six uses it for forfeits, which tip the beam without a judgment.
+// tilt (degrees, positive drops the right pan) overrides the angle the dots would give: the
+// judge's margin sets it, and forfeits tip the beam without a judgment.
+/** How far the lower pan's name hangs below the 230-high drawing at a tilt, in its units. @param {number} tilt */
+export const beamDrop = (tilt) => Math.max(0, PIVOT[1] + Math.sin(Math.abs(tilt) * Math.PI / 180) * ARM + 92 + 26 + 8 - 230);
+
 /** @param {number} aff @param {number} neg @param {string[]} names @param {number | null} [tilt] */
 export function beamSVG(aff, neg, names, tilt = null) {
   const ang = (tilt ?? (neg - aff) * 2.2) * Math.PI / 180;

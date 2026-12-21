@@ -1,19 +1,14 @@
 // The homepage's example content: a sample debate, its judgment and the propositions' figures.
-// Illustration only (from design-lab/shared/data.js); the criteria match supabase/functions/ai-judge.
+// Illustration only (from design-lab/shared/data.js); the criteria match the app's judge (src/lib/judgment.ts).
 
+const LEVELS = ['Missing', 'Weak', 'Partial', 'Strong', 'Excellent']; // scores 0..4
 export const CRITERIA = [
-  { key: 'clarity', name: 'Clarity', test: 'Is the argument unambiguous, with key terms used intelligibly?', levels: ['Low', 'Medium', 'High'],
-    quote: 'Everything that can be said can be said clearly.', by: 'Wittgenstein' },
-  { key: 'relevance', name: 'Relevance', test: 'Does it address the proposition rather than a tangent?', levels: ['Off-topic', 'Tangential', 'On-topic'],
-    quote: 'The essence of reasoning is to relate statements to the issue at hand.', by: 'Toulmin' },
-  { key: 'coherence', name: 'Coherence', test: 'Is it free of contradiction, with premises that support the conclusion?', levels: ['Contradictory', 'Incomplete', 'Logical'],
-    quote: 'The hallmark of truth is coherence.', by: 'Hegel' },
-  { key: 'responsiveness', name: 'Responsiveness', test: 'Does it engage the opponent’s strongest claims?', levels: ['Ignored', 'Avoided', 'Engaged'],
-    quote: 'Dialogue is only possible when we listen and respond.', by: 'Buber' },
-  { key: 'justification', name: 'Justification', test: 'Are claims supported with reasons or evidence?', levels: ['Unsupported', 'Partial', 'Well-supported'],
-    quote: 'To assert is not to prove.', by: 'Aristotle' },
-  { key: 'logical_validity', name: 'Logical validity', test: 'Does the conclusion follow, free of fallacies?', levels: ['Invalid', 'Questionable', 'Valid'],
-    quote: 'A valid argument is one where the conclusion follows necessarily from the premises.', by: null },
+  { key: 'engagement', name: 'Engagement', test: 'Do they answer the opponent’s strongest arguments and defend their own?', levels: LEVELS },
+  { key: 'reasoning', name: 'Reasoning', test: 'Do the conclusions follow, without gaps or contradictions?', levels: LEVELS },
+  { key: 'justification', name: 'Justification', test: 'Are the important claims supported with reasons or evidence?', levels: LEVELS },
+  { key: 'burden_fulfillment', name: 'Burden', test: 'Do they establish what their side of the proposition needs?', levels: LEVELS },
+  { key: 'weighing', name: 'Weighing', test: 'Do they explain why their surviving points should decide it?', levels: LEVELS },
+  { key: 'clarity', name: 'Clarity', test: 'Can their position and reasons be followed?', levels: LEVELS },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -54,33 +49,6 @@ export const DEBATE = {
       text: 'A map is only accurate to someone who can read it as a claim. Bees don’t read their maps; they are steered by them. The question isn’t whether information can be structured without words. It’s whether a mind can treat that structure as something that could have been otherwise, and nothing offered here shows that happening without language.' },
     { side: 'negate', clock: 31, replyTo: 'something that could have been otherwise',
       text: 'That is a new criterion in the final minute: now thought requires reflecting on whether a representation could be false. Plenty of human thought doesn’t meet that either. My case hasn’t changed. Aphasic patients reason, infants infer, animals plan, and maps carry truth without grammar. Language makes thought richer and easier to share. It is not what thought requires.' },
-  ],
-};
-
-export const JUDGMENT = {
-  winner: 'negate',
-  summary: 'Negate wins. The aphasia evidence went unanswered, and Affirm’s definition of thought narrowed each time it was tested.',
-  paragraphs: [
-    { text: 'Both debaters were clear and stayed on the proposition throughout. The exchange was unusually responsive: nearly every turn answered the one before it.', turns: [] },
-    { text: 'The debate turned on the aphasia evidence. Affirm’s reply, that language builds a structure which survives its loss, was inventive, but as Negate pointed out it concedes that thought can exist without language, which is what the proposition denies. Affirm did not recover from this.', turns: [4, 5, 6] },
-    { text: 'Affirm drew the line between perception and judgment well at the start. Later the criterion for thought narrowed from judgment to inference to reflection on possible falsity, and Negate was right to name the pattern. Each narrowing was asserted rather than defended.', turns: [1, 3, 7, 8, 11, 12] },
-    { text: 'Negate’s map argument met Affirm’s own definition directly and was answered only by a further change of terms. Negate’s evidence was specific and correctly applied. Affirm’s clock ran out during the final turn; that had no bearing on this assessment, which considers only what was written.', turns: [10, 11] },
-  ],
-  // Levels 1..3, indexing CRITERIA[i].levels.
-  affirm: { clarity: 3, relevance: 3, coherence: 2, responsiveness: 3, justification: 2, logical_validity: 2 },
-  negate: { clarity: 3, relevance: 3, coherence: 3, responsiveness: 3, justification: 3, logical_validity: 3 },
-  // The judge's notes against particular sentences of the transcript.
-  notes: [
-    { turn: 4, quote: 'A false-belief test is negation in action', criterion: 'justification', side: 'negate',
-      note: 'Specific evidence that meets Affirm’s definition on its own terms.' },
-    { turn: 5, quote: 'You can lose a ladder after you’ve climbed it.', criterion: 'coherence', side: 'affirm',
-      note: 'A vivid image, but it grants that thought can outlast language.' },
-    { turn: 8, quote: 'Each time the evidence reaches the line, the line moves.', criterion: 'responsiveness', side: 'negate',
-      note: 'Answers the pattern in Affirm’s replies, not just the latest one.' },
-    { turn: 10, quote: 'that is thought by my opponent’s own definition', criterion: 'relevance', side: 'negate',
-      note: 'Turns Affirm’s own definition against the proposition.' },
-    { turn: 11, quote: 'something that could have been otherwise', criterion: 'logical_validity', side: 'affirm',
-      note: 'A third criterion for thought, introduced without argument.' },
   ],
 };
 
@@ -181,29 +149,19 @@ export const RAPID_JUDGMENT = {
     { text: 'Affirm’s first position was defensible: thought is content that can be true or false. But the test moved, from judgment to inference to negation to the capacity for doubt. Negate named the pattern twice. Affirm’s answer, that each was the same test spelled out, was asserted rather than shown.', turns: [7, 8, 17, 27, 28, 29] },
     { text: 'Negate’s evidence, from bees, infants and great apes, was specific and correctly applied, and the map argument met Affirm’s own criterion directly. Affirm’s clock ran out during the final turn. That has no bearing on this assessment, which considers only what was written.', turns: [10, 12, 24, 30, 32] },
   ],
-  affirm: { clarity: 3, relevance: 3, coherence: 2, responsiveness: 3, justification: 2, logical_validity: 2 },
-  negate: { clarity: 3, relevance: 3, coherence: 3, responsiveness: 3, justification: 3, logical_validity: 3 },
+  // The app's balance for a clear victory: 20 dots split 65 to 35, tipped 9 degrees.
+  balance: { dots: [7, 13], tilt: 9 },
+  affirm: { engagement: 2, reasoning: 2, justification: 2, burden_fulfillment: 1, weighing: 2, clarity: 4 },
+  negate: { engagement: 4, reasoning: 3, justification: 3, burden_fulfillment: 3, weighing: 3, clarity: 4 },
   // One finding per criterion, with the turns it rests on.
   findings: {
-    clarity: { text: 'Both sides stated their claims plainly, even with seconds left.', turns: [1, 2, 23, 24] },
-    relevance: { text: 'Every turn was about whether thought requires language.', turns: [9, 10] },
-    coherence: { text: 'Affirm’s ladder reply grants that thought can outlast language, which the proposition denies.', turns: [5, 6, 19] },
-    responsiveness: { text: 'Nearly every turn quoted the one before it and answered it.', turns: [8, 16, 22] },
+    engagement: { text: 'Negate met each new test as it appeared. Affirm answered the aphasia evidence only by repeating the ladder.', turns: [8, 16, 19, 22] },
+    reasoning: { text: 'Affirm’s ladder reply grants that thought can outlast language, which the proposition denies.', turns: [5, 6, 19] },
     justification: { text: 'Negate brought evidence from aphasia, infants, bees and apes. Affirm answered with distinctions, not evidence.', turns: [4, 12, 20, 30, 32] },
-    logical_validity: { text: 'Affirm’s test for thought changed four times, with no argument for any change.', turns: [7, 15, 17, 27, 29] },
+    burden_fulfillment: { text: '“Necessary” means no thought without language, ever. One surviving counterexample was enough, and several survived.', turns: [6, 18, 20] },
+    weighing: { text: 'Negate showed why its examples settled the question: they met Affirm’s own definition of thought.', turns: [10, 24, 28] },
+    clarity: { text: 'Both sides stated their claims plainly, even with seconds left.', turns: [1, 2, 23, 24] },
   },
-  notes: [
-    { turn: 4, quote: 'A false-belief test is negation in action', criterion: 'justification', side: 'negate',
-      note: 'Specific evidence that meets Affirm’s definition on its own terms.' },
-    { turn: 19, quote: 'Learned with words, kept after words.', criterion: 'coherence', side: 'affirm',
-      note: 'Restates the ladder without answering what it concedes.' },
-    { turn: 22, quote: 'every judgment is a mismatch signal until a sentence is attached', criterion: 'responsiveness', side: 'negate',
-      note: 'Shows that Affirm’s reply would rule out too much.' },
-    { turn: 24, quote: 'Your criterion, met.', criterion: 'relevance', side: 'negate',
-      note: 'Turns Affirm’s own definition against the proposition.' },
-    { turn: 27, quote: 'The capacity for doubt.', criterion: 'logical_validity', side: 'affirm',
-      note: 'A further test for thought, introduced without argument.' },
-  ],
 };
 
 // Round three homepage propositions, each with its own illustration (see figures.js).

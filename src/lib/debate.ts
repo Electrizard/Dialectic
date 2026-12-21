@@ -1,4 +1,5 @@
 import type { Tables } from '@/integrations/supabase/types';
+import type { PublicJudgment } from '../../supabase/functions/_shared/adjudicator/types';
 
 export type Debate = Tables<'debates'>;
 export type DebateMessage = Tables<'debate_messages'>;
@@ -49,6 +50,23 @@ export interface Judgment {
   };
   minimum_standards_met?: { player1?: boolean; player2?: boolean };
   scores?: { player1?: { total?: number }; player2?: { total?: number } };
+  /** The current format (schema 1.0, docs/adjudicator.md); absent on older rows. */
+  full?: PublicJudgment;
+  /** The moderation check is holding the words. */
+  held?: boolean;
+}
+
+/** The verdict without any sentence the judge wrote: the result, scores and cited turns remain. */
+function withoutWords(j: PublicJudgment): PublicJudgment {
+  const player = (p: NonNullable<PublicJudgment['players']>['A']) => ({
+    ...p, strengths: [], improvements: [],
+    criteria: Object.fromEntries(Object.entries(p.criteria).map(([k, c]) => [k, { ...c, assessment: '', not_applicable_reason: null }])) as typeof p.criteria,
+  });
+  return {
+    ...j, reasoning: HELD_REASONING, clashes: [],
+    result: { ...j.result, headline: '', explanation: HELD_REASONING },
+    players: j.players && { A: player(j.players.A), B: player(j.players.B) },
+  };
 }
 
 /** Shown instead of the judge's words while the moderation check holds them for review. */
@@ -59,6 +77,11 @@ export function parseJudgment(raw: string | null): Judgment | null {
   try {
     const value = JSON.parse(raw);
     if (!value || typeof value !== 'object' || typeof value.winner !== 'string') return null;
+    if (value.schema_version === '1.0' && value.result) {
+      const held = !!value.moderation_hold;
+      const full = held ? withoutWords(value) : (value as PublicJudgment);
+      return { winner: full.winner, reasoning: full.reasoning, full, held };
+    }
     // A verdict the moderation check flagged keeps its result and levels; its words wait.
     if (value.moderation_hold) {
       const { winner, criteria_assessments } = value as Judgment;
@@ -73,7 +96,8 @@ export function parseJudgment(raw: string | null): Judgment | null {
 /** Replace the judge's "Player 1"/"Player 2" labels with usernames. */
 export function withUsernames(text: string, player1?: string, player2?: string): string {
   if (!player1 || !player2) return text;
-  return text.replace(/Player 1/g, player1).replace(/Player 2/g, player2);
+  // One pass, so a username that itself reads "Player 2" isn't replaced again.
+  return text.replace(/Player ([12])(?!\d)/g, (_all, n) => (n === '1' ? player1 : player2));
 }
 
 /** Add a message to a list once, keeping turn order (realtime and refetches can both deliver it). */

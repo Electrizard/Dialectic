@@ -8,15 +8,17 @@ import { FIELD, useSingularity } from '@/components/ds/singularity';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { getOutcome, type Debate, type DebateMessage } from '@/lib/debate';
-import { judgmentView, type CriterionView } from '@/lib/judgment';
+import { judgmentView, type Coaching, type CriterionView, type FullView } from '@/lib/judgment';
 import { motionAllowed } from '@/visual/motion.js';
 import { DebateNotOpen } from './NotFound';
 import '@/styles/pages/judgment.css';
 
 /**
- * /judgment/:id — Judgment A, Re-reading: the whole debate on the left; on the right the judge's
- * six criteria with both players' levels, then the written verdict. Every word is the judge's own
- * (ai-judge's stored JSON, with names in place of "Player 1/2"); nothing is added to it.
+ * /judgment/:id — Judgment A, Re-reading: the whole debate on the left; on the right the verdict,
+ * the clashes that decided it, the six criteria with both players' scores, and what each player did
+ * well or could change. Choosing a cited turn lights it in the transcript. Every finding is the
+ * judge's own (ai-judge's stored JSON, with names in place of "Player 1/2"). Verdicts by the first
+ * judge (until December 2026) show the levels and text they were saved with.
  */
 export default function Judgment() {
   const { debateId } = useParams<{ debateId: string }>();
@@ -93,7 +95,7 @@ export default function Judgment() {
   }
   if (pending) {
     return frame(
-      <Cover loading title="The judge is still reading this debate" text="The judgment opens here as soon as it’s ready, usually within a few seconds.">
+      <Cover loading title="The judge is still reading this debate" text="The judgment opens here as soon as it’s ready, usually within a minute or two. You can leave and start another debate: the result will be in your history.">
         {arena}
       </Cover>,
     );
@@ -117,6 +119,8 @@ function JudgmentPage({ debate, messages, view, userId, names }: {
   const [reportOpen, setReportOpen] = useState(false);
   const oppId = debate.player1_id === userId ? debate.player2_id : debate.player1_id;
   const oppName = names[oppId] ?? 'your opponent';
+  const { cited, cite, clear, trRef, back, goBack } = useCitations();
+  const { full } = view;
   const { canvasRef } = useSingularity(
     { ...FIELD, base: '#01020A', glow: 0.6, spread: 0.2, speed: motionAllowed() ? 0.4 : 0, maxDpr: 2 },
     (h) => h.set({ x: 66, y: 66, radius: 24 }, true),
@@ -132,7 +136,8 @@ function JudgmentPage({ debate, messages, view, userId, names }: {
             <p className="meta">{view.meta}</p>
             <h1 className="j-prop">{debate.topic}</h1>
             <p className="headline">
-              {view.winner ? <><b className={view.winner.side}>{view.winner.name}</b> won, arguing {view.winner.side}.</> : 'No clear winner.'}
+              {view.winner ? <><b className={view.winner.side}>{view.winner.name}</b> won, arguing {view.winner.side}.</> : full ? 'A draw.' : 'No clear winner.'}
+              {full?.margin && <span className="margin">{full.margin}</span>}
             </p>
             <p className="sub">{view.sub}</p>
           </div>
@@ -140,14 +145,17 @@ function JudgmentPage({ debate, messages, view, userId, names }: {
 
         <div className="jd-body">
           <section className="tr-col" aria-labelledby="tr-title">
-            <h2 className="col-title" id="tr-title">The debate</h2>
-            <div className="tr-scroll" tabIndex={0} aria-label="Transcript">
+            <div className="tr-head">
+              <h2 className="col-title" id="tr-title">The debate</h2>
+              {cited.length > 0 && <button className="tr-clear" type="button" onClick={clear}>Show every turn</button>}
+            </div>
+            <div className={`tr-scroll${cited.length ? ' focusing' : ''}`} tabIndex={0} aria-label="Transcript" ref={trRef}>
               {messages.length === 0 ? <p className="tr-empty">No arguments were recorded.</p> : (
                 <ol className="transcript">
                   {messages.map((m) => {
                     const who = view.sideOf[m.user_id];
                     return (
-                      <li key={m.id} className={who?.side ?? 'for'} id={`t-${m.turn_number}`}>
+                      <li key={m.id} className={`${who?.side ?? 'for'}${cited.includes(m.turn_number) ? ' lit' : ''}`} id={`t-${m.turn_number}`} tabIndex={-1}>
                         <p className="by"><b>{who?.name ?? 'Unknown'}</b> &nbsp;Turn {m.turn_number}</p>
                         <p>{m.message}</p>
                       </li>
@@ -159,10 +167,11 @@ function JudgmentPage({ debate, messages, view, userId, names }: {
           </section>
 
           <section className="rr-col" aria-labelledby="rr-title">
+            {full && <Verdict view={view} full={full} cite={cite} />}
             {view.criteria ? (
               <>
                 <h2 className="col-title" id="rr-title">The judge re-reads it, one criterion at a time</h2>
-                <Criteria criteria={view.criteria} names={[nameOn(view, 'for'), nameOn(view, 'against')]} />
+                <Criteria criteria={view.criteria} names={[nameOn(view, 'for'), nameOn(view, 'against')]} held={!!full?.held} cite={cite} />
               </>
             ) : (
               <>
@@ -171,7 +180,9 @@ function JudgmentPage({ debate, messages, view, userId, names }: {
               </>
             )}
 
-            <section className="verdict" aria-labelledby="v-title">
+            {full && <CoachingNotes coaching={full.coaching} cite={cite} />}
+            {full && <Diagnostic full={full} names={[nameOn(view, 'for'), nameOn(view, 'against')]} />}
+            {!full && <section className="verdict" aria-labelledby="v-title">
               <h2 id="v-title">The verdict</h2>
               {view.reasoning && <p className="reasoning">{view.reasoning}</p>}
               {view.overall.length > 0 && <div className="overall">{view.overall.map((p, i) => <p key={i}>{p}</p>)}</div>}
@@ -187,7 +198,7 @@ function JudgmentPage({ debate, messages, view, userId, names }: {
                 </div>
               )}
               {view.standards && <p className="standards">{view.standards}</p>}
-            </section>
+            </section>}
             <div className="end-acts">
               <Link className="btn btn-primary" to="/dashboard">Back to the arena</Link>
               <Link className="btn btn-quiet" to="/history">See all your debates</Link>
@@ -197,7 +208,127 @@ function JudgmentPage({ debate, messages, view, userId, names }: {
           </section>
         </div>
       </main>
+      {back && <button className="btn btn-secondary back-up" type="button" onClick={goBack}>Back to the judgment</button>}
     </>
+  );
+}
+
+type Cite = (turns: number[], to: number) => void;
+
+/**
+ * Lights the turns a finding rests on and brings one into view: inside the transcript's own window
+ * beside the judgment, or down the page on narrow screens, with a way back.
+ */
+function useCitations() {
+  const [cited, setCited] = useState<number[]>([]);
+  const [back, setBack] = useState<number | null>(null);
+  const trRef = useRef<HTMLDivElement>(null);
+  const behavior = () => (motionAllowed() ? 'smooth' : 'auto') as ScrollBehavior;
+  const cite: Cite = useCallback((turns, to) => {
+    setCited(turns);
+    const box = trRef.current, li = document.getElementById(`t-${to}`);
+    if (!box || !li) return;
+    if (window.matchMedia('(max-width: 960px)').matches) {
+      setBack(window.scrollY);
+      box.scrollTo({ top: li.offsetTop - box.offsetTop - 8 });
+      box.scrollIntoView({ behavior: behavior(), block: 'start' });
+    } else box.scrollTo({ top: li.offsetTop - box.offsetTop - 8, behavior: behavior() });
+    li.focus({ preventScroll: true });
+  }, []);
+  const clear = useCallback(() => setCited([]), []);
+  const goBack = useCallback(() => {
+    if (back !== null) window.scrollTo({ top: back, behavior: behavior() });
+    setBack(null);
+  }, [back]);
+  return { cited, cite, clear, trRef, back: back !== null, goBack };
+}
+
+function Cites({ turns, cite, label = 'Rests on' }: { turns: number[]; cite: Cite; label?: string }) {
+  if (turns.length === 0) return null;
+  return (
+    <p className="cites">
+      {label}
+      {turns.map((n) => <button key={n} type="button" onClick={() => cite(turns, n)}>Turn {n}</button>)}
+    </p>
+  );
+}
+
+function Verdict({ view, full, cite }: { view: NonNullable<ReturnType<typeof judgmentView>>; full: FullView; cite: Cite }) {
+  return (
+    <section className="verdict first" aria-labelledby="v-title">
+      <h2 id="v-title">{full.headline || 'The verdict'}</h2>
+      {view.reasoning && <p className="reasoning">{view.reasoning}</p>}
+      <Cites turns={full.decisiveTurns} cite={cite} label="Decided in" />
+      {full.reviewed && <p className="standards">This one needed a closer look, so a third judge read the debate and settled it.</p>}
+      {full.clashes.length > 0 && (
+        <>
+          <h3 className="col-title clash-title">Where the debate was decided</h3>
+          <ol className="clashes">
+            {full.clashes.map((c, i) => (
+              <li key={i} className={c.winner?.side ?? ''}>
+                <h4>{c.question}</h4>
+                <p className="went">{c.winner ? <>Went to <b>{c.winner.name}</b></> : 'Neither side came out ahead'}</p>
+                <p>{c.finding}</p>
+                <Cites turns={c.turns} cite={cite} />
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </section>
+  );
+}
+
+function CoachingNotes({ coaching, cite }: { coaching: Coaching[]; cite: Cite }) {
+  if (coaching.length === 0) return null;
+  return (
+    <section className="verdict" aria-labelledby="c-title">
+      <h2 id="c-title">What to keep, what to change</h2>
+      <div className="coaching">
+        {coaching.map((p) => (
+          <div key={p.side} className={p.side}>
+            <h3><b>{p.name}</b> {p.side}</h3>
+            {p.strengths.length > 0 && (
+              <>
+                <h4 className="kind">Did well</h4>
+                {p.strengths.map((s, i) => (
+                  <div className="note" key={i}><h5>{s.title}</h5><p>{s.text}</p><Cites turns={s.turns} cite={cite} /></div>
+                ))}
+              </>
+            )}
+            {p.improvements.length > 0 && (
+              <>
+                <h4 className="kind">To work on, most important first</h4>
+                {p.improvements.map((x, i) => (
+                  <div className="note" key={i}>
+                    <h5>{x.title}</h5>
+                    <p>{x.problem} {x.impact}</p>
+                    <p><b>Next time:</b> {x.action}</p>
+                    {x.example && <blockquote><span>An example written by the judge, not something {p.name} said</span>{x.example}</blockquote>}
+                    <Cites turns={x.turns} cite={cite} label={`${x.criterion}, from`} />
+                  </div>
+                ))}
+              </>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Diagnostic({ full, names }: { full: FullView; names: [string, string] }) {
+  const [f, a] = full.diagnostic;
+  if (f === null && a === null) return null;
+  return (
+    <section className="diagnostic" aria-labelledby="d-title">
+      <h2 className="col-title" id="d-title">Performance score</h2>
+      <p className="figures">
+        <span className="for"><b>{names[0]}</b> <span className="num">{f ?? '–'}</span></span>
+        <span className="against"><b>{names[1]}</b> <span className="num">{a ?? '–'}</span></span>
+      </p>
+      <p className="standards">Out of 100, from the six criteria. It describes how each player debated and doesn’t decide the winner: a player can score higher and still lose the point the debate turned on.</p>
+    </section>
   );
 }
 
@@ -215,7 +346,7 @@ function groupFeedback(items: { side: 'for' | 'against'; title: string; text: st
   return out;
 }
 
-function Criteria({ criteria, names }: { criteria: CriterionView[]; names: [string, string] }) {
+function Criteria({ criteria, names, held, cite }: { criteria: CriterionView[]; names: [string, string]; held: boolean; cite: Cite }) {
   const [at, setAt] = useState(0);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const c = criteria[at];
@@ -242,13 +373,20 @@ function Criteria({ criteria, names }: { criteria: CriterionView[]; names: [stri
             <div key={side} className={side}>
               <span className="who"><b>{names[k]}</b> {side}</span>
               <span className="lvl">
-                <span className="dots" aria-hidden="true">{[0, 1, 2].map((i) => <i key={i} className={i < c.scores[k].level ? 'on' : ''} />)}</span>
-                <span>{c.scores[k].word ?? 'Not assessed'}</span>
+                <span className="dots" aria-hidden="true">{Array.from({ length: c.max }, (_, i) => <i key={i} className={i < c.scores[k].level ? 'on' : ''} />)}</span>
+                <span>{c.scores[k].word ?? 'Not assessed'}{c.max === 4 && c.scores[k].word && <span className="visually-hidden">, {c.scores[k].level} of 4</span>}</span>
               </span>
             </div>
           ))}
         </div>
-        <p className="finding">{c.comparison}</p>
+        {c.comparison && <p className="finding">{c.comparison}</p>}
+        {held && <p className="test">The judge’s comments are being reviewed.</p>}
+        {c.findings.map((f) => (
+          <div key={f.side} className={`found ${f.side}`}>
+            {(f.text || f.turns.length > 0) && <p><b>{f.name}</b> {f.text}</p>}
+            <Cites turns={f.turns} cite={cite} />
+          </div>
+        ))}
       </article>
       <div className="crit-nav">
         <button className="btn btn-secondary" type="button" disabled={at === 0} onClick={() => setAt(at - 1)}>Previous criterion</button>
