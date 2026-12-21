@@ -27,6 +27,17 @@ Background: the full repository audit of 2026-12-14 (sections 9–10 hold the or
 
 - [ ] **AI judge (adjudicator)** — `gpt-3.5-turbo` was shut down by OpenAI on 2026-10-23, so live judging currently ends as "no contest". *Waiting on the user: they haven't yet decided how the adjudicator should work (its design, not just which model), and want to settle that before anything changes. Model options and prices were discussed on 2026-12-14 (recommended `gpt-6.2-sol`, cheapest `gpt-6-luna`).*
 
+## In progress: make the app keep the legal documents' promises
+
+*(started 2026-12-20, branch `legal-compliance`; local only: no production migrations, deploys or live Stripe changes.)*
+Milestones, each verified before the next:
+
+- [ ] **M1 Documents** — refund and cancellation rules finalized (cancel keeps access to period end; discontinuation finishes or prorates; minors and unauthorized claims reviewed case by case; outages give an extension or prorated refund; deletion stops renewals; under-13 closure refunds the latest payment), OpenAI and profile wording matched to the code, in-app deletion and reporting described.
+- [ ] **M2 Database** — legal versions and acceptances, checkout consent records, account status (suspension, ban, deletion pending), reports, blocks, moderation flags, username rules, contact-detail filter, blocked pairs never matched, profiles readable only in public columns, account deletion that keeps opponents' debates (no cascade), admin functions for the service role only, age-check states off by default.
+- [ ] **M3 Edge Functions** — checkout records consent and checks origin, account and eligibility; webhook refunds charges after a deletion request and logs disputes; `delete-account`; `admin-account` (close with refund, extend Premium, export data); judge sends no usernames, sets `store: false`, moderates transcript and verdict; `auto-abort-check` requires a secret.
+- [ ] **M4 App** — `/privacy` and `/terms`, footer and form links, sign-up checkbox, acceptance gate for existing users, checkout consent on every path, account page (subscription, documents, blocked players, delete account), report and block in the room and judgment, security headers.
+- [ ] **M5 Tests and docs** — pgTAP, integration (fake Stripe and OpenAI), unit, build and lint; admin runbook; compliance matrix in `legal/internal/README.md`.
+
 ## Before public launch
 
 What still stands between the live site and a public launch (reviewed 2026-12-20). The first three are blockers.

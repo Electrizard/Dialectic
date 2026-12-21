@@ -6,8 +6,8 @@ create extension if not exists pgtap with schema extensions;
 select plan(24);
 
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data, aud, role) values
-  ('a0000000-0000-0000-0000-00000000000a', 'alice@test.local', now(), '{"username":"alice"}', 'authenticated', 'authenticated'),
-  ('b0000000-0000-0000-0000-00000000000b', 'bob@test.local',   null,  '{"username":"bob"}',   'authenticated', 'authenticated');
+  ('a0000000-0000-0000-0000-00000000000a', 'alice@test.local', now(), '{"username":"alice","terms_version":"draft-2026-12-20","privacy_version":"draft-2026-12-20"}', 'authenticated', 'authenticated'),
+  ('b0000000-0000-0000-0000-00000000000b', 'bob@test.local',   null,  '{"username":"bob","terms_version":"draft-2026-12-20","privacy_version":"draft-2026-12-20"}',   'authenticated', 'authenticated');
 
 -- ------------------------------------------------------------ API roles
 select set_config('request.jwt.claims', '{"role":"anon"}', true);

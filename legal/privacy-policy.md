@@ -9,7 +9,7 @@ Dialectic is an online game of one-on-one debates judged by AI. It is run by [LE
 
 - We collect what we need to run your account and your debates. We don't show ads, use tracking or analytics tools, or sell your personal information.
 - Your opponent sees your username and everything you write in your debate.
-- When a debate goes to judging, its full text and both usernames are sent to OpenAI, whose AI model acts as the judge.
+- When a debate goes to judging, its full text is sent to OpenAI, whose AI model acts as the judge. The players are labelled "Player 1" and "Player 2"; their usernames aren't sent.
 - Your private notes stay in your browser. We never receive them.
 - Dialectic is for people aged 13 or older in the United States. Players under 18 need a parent or guardian's permission.
 - We don't ask most players their age. Where a state's law requires it, we ask when you sign up. We never show anyone's age to other players.
@@ -26,11 +26,13 @@ Dialectic is an online game of one-on-one debates judged by AI. It is run by [LE
 
 **Game information.** Your rating, rating changes, wins, losses and draws, the number of ranked debates you've played today, matchmaking requests and invites.
 
+**Safety information.** Reports you make or that are made about you, players you've blocked, automatic flags on debates and verdicts, and any action we take on your account, such as a suspension.
+
 **Subscription information.** If you buy Premium, we store your Stripe customer and subscription IDs, your subscription's status and when the current period ends. We also keep a record of the renewal terms you agreed to and when. Stripe collects payment details on its own pages. We never receive full card numbers.
 
 **Technical information.** Our hosting and database providers record standard technical data when you connect, such as your IP address, browser type, and the time of requests and sign-ins.
 
-**Messages to us.** Your email address and whatever you include when you contact us, including reports and requests from parents.
+**Messages to us.** Your email address and whatever you include when you contact us, including reports, refund requests and requests from parents.
 
 ## What stays in your browser
 
@@ -52,18 +54,21 @@ We use it to:
 - match players, run debates, judge them, and keep ratings, history and the leaderboard;
 - provide and manage Premium;
 - answer your messages and investigate reports;
+- check usernames, propositions and arguments automatically, for example for contact details, and flag debates and verdicts that may break our rules for review;
 - prevent cheating, abuse and fraud, and fix problems;
 - meet legal obligations and enforce our [Terms of Service](/terms).
 
 ## Who can see it
 
-**Your opponent** can see your username and your arguments, and both of you can return to the debate and its verdict later. Players you've debated, or shared a private debate invite with, may also be able to see your rating, record, number of debates played today, when you joined and whether you have Premium.
+**Your opponent** can see your username and your arguments, and both of you can return to the debate and its verdict later. Players you've debated, or shared a private debate invite with, can also see your rating and record (wins, losses, draws and debates played). They can't see whether you have Premium, how many debates you've played today or when you joined.
 
 **Other signed-in players** can see your username, rating, rank and record if you appear on the leaderboard.
 
 **Anyone with your private debate link** can see your username, the proposition, your chosen side and the time limit while the invite is open.
 
 We can't control what another player does with what they see, such as taking a screenshot.
+
+**If you block or report a player,** they aren't told.
 
 **Nobody else on Dialectic can see your age or where you are,** and we don't send them to the AI judge.
 
@@ -73,10 +78,10 @@ We can't control what another player does with what they see, such as taking a s
 | --- | --- | --- |
 | Supabase | Database, sign-in and account emails | Account, debate, game and subscription information, age-check records, and technical data |
 | Vercel | Hosts the website | Technical data from your visit, including the approximate location of your connection |
-| OpenAI | Provides the AI judge | The proposition, the full debate text and both players' usernames |
+| OpenAI | Provides the AI judge and checks content for safety | The proposition and the full debate text, with the players labelled "Player 1" and "Player 2", and the judge's verdict |
 | Stripe | Payments and subscriptions | Your email address, our ID for your account, and the payment details given to Stripe by whoever pays |
 
-OpenAI says it doesn't use data sent through its API to train its models unless a customer chooses to share it, and that it keeps that data for up to 30 days to check for abuse, or longer where the law requires. We haven't chosen to share your data with OpenAI for training, and we've set our OpenAI account not to save debates for any other purpose.
+OpenAI says it doesn't use data sent through its API to train its models unless a customer chooses to share it. It keeps API data for up to 30 days to check for abuse, or longer where the law requires. We haven't chosen to share your data with OpenAI for training, and we ask OpenAI not to store debates for any other purpose.
 
 **We may also share information:**
 
@@ -104,19 +109,19 @@ Email [SUPPORT EMAIL] from the address on your account to:
 
 - get a copy of your personal information;
 - correct information that's wrong, or change your username;
-- have personal information removed from an argument you wrote;
-- close your account and delete your personal information.
+- have personal information removed from an argument you wrote.
 
 We may need to confirm that the account is yours. We aim to finish within 30 days, and will tell you if we need longer. You don't have to pay, and we won't treat you differently for asking.
 
-**When we close your account:**
+**Closing your account.** Choose **Delete account** on your account page and confirm with your password, or email us from the address on your account. Then:
 
-- We cancel any Premium subscription first, so you're not charged again. If a charge happens after you asked us to close your account, we'll refund it. Closing ends Premium straight away, and the rest of the month you've paid for isn't refunded. If you'd rather keep Premium until it runs out, cancel it first and ask us to close your account later.
-- If you're in a debate when you ask, we close your account once that debate has ended.
-- We delete your email address and sign-in details, and replace your username with a neutral label in our records, including saved verdicts.
-- Each debate also belongs to your opponent's history, so your past arguments stay there, without your username. If an argument contains personal information, tell us and we'll remove that text.
+- As soon as we receive your request, we cancel any Premium subscription so it won't renew. If a charge happens after your request, we'll refund it.
+- If you're in a debate, we finish closing your account once that debate has ended.
+- When the closure is complete, you can no longer sign in, and any Premium time left ends without a refund, unless the law or our [Terms of Service](/terms) say otherwise. If you'd rather use up the time you've paid for, cancel Premium first and close your account after it ends.
+- We delete your email address, sign-in details, age-check record and blocks, and replace your username with a neutral label in our records, including saved verdicts.
+- Each debate also belongs to your opponent's history, so your past arguments and the result stay there, without your username, and ratings aren't recalculated. If an argument contains personal information, tell us and we'll remove that text.
 
-We may keep limited information where the law requires it, to resolve a dispute such as a payment dispute, or to prevent abuse, for example to stop a banned player from returning. Copies held by our providers, such as backups and logs, expire on the providers' own schedules.
+We keep limited information where the law requires it, to resolve a dispute such as a payment dispute, or to prevent abuse: records of what you agreed to, payment records held with Stripe, and reports and actions concerning your account, linked to an internal ID instead of your email. Copies held by our providers, such as backups and logs, expire on the providers' own schedules.
 
 Depending on your state, you may have additional privacy rights. Contact us and we'll honor the rights that apply to you.
 

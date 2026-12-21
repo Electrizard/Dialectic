@@ -28,7 +28,7 @@ You must be at least 13 years old and live in the United States, and not be some
 
 ## 3. Debates and the AI judge
 
-Dialectic matches you with another person, and an AI model judges the debate. To do this, we send the debate's text and both usernames to our AI provider, currently OpenAI.
+Dialectic matches you with another person, and an AI model judges the debate. To do this, we send the proposition and the debate's text to our AI provider, currently OpenAI, with the players labelled "Player 1" and "Player 2" instead of their usernames.
 
 **The judge is automated and can be wrong.** It may misread an argument, miss a factual error, favor one style over another, or reach a different result on a similar debate. Its verdict is an opinion about how well each side argued. It doesn't decide which side is true, and it isn't a judgment of you as a person or of your intelligence, or our own view. Don't rely on a verdict, or on anything another player writes, as legal, medical, financial or other professional advice.
 
@@ -64,15 +64,15 @@ Argue as hard as you like against the idea, and treat the person with respect. A
 
 ## 5. Reports and enforcement
 
-Report a player, debate or username to [SUPPORT EMAIL]. Include the username, the proposition and what happened. If someone is in immediate danger, call 911 first. If you or someone else may be thinking about suicide or self-harm, you can call or text 988 at any time in the United States.
+Use **Report** on a debate or verdict, or email [SUPPORT EMAIL] with the username, the proposition and what happened. You can also **block** a player, so you won't be matched with them again and they can't join your private debates. If someone is in immediate danger, call 911 first. If you or someone else may be thinking about suicide or self-harm, you can call or text 988 at any time in the United States.
 
 **You don't have to finish a debate that feels wrong.** You can leave it and report it. If leaving cost you rating points, tell us and we'll review the result.
 
 We look first at reports involving a risk to someone's safety or to anyone under 18. Parents and guardians can report a concern the same way.
 
-We may review debates when we receive a report, investigate abuse or a fault, or need to meet a legal obligation. We don't review everything players write, and we aren't responsible for it.
+We may review debates when we receive a report, investigate abuse or a fault, or need to meet a legal obligation. Dialectic also checks usernames, propositions and arguments automatically, for example for contact details, and flags debates and verdicts that may break these rules so we can review them. We don't review everything players write, and we aren't responsible for it. Discussing a difficult subject in good faith is not against these rules; attacking or endangering a person is.
 
-If we reasonably believe someone has broken these terms, we may remove content, change a username, cancel results, adjust ratings, or suspend or close the account. Sexual exploitation, grooming or threats of violence can lead to a permanent ban without warning. When the law requires it, we report apparent child sexual exploitation to the National Center for Missing & Exploited Children, and we may contact the police about a serious threat to someone's safety.
+If we reasonably believe someone has broken these terms, we may remove content, change a username, cancel results, adjust ratings, or suspend or close the account. A suspended account can't start or join debates until the suspension ends. Sexual exploitation, grooming or threats of violence can lead to a permanent ban without warning. When the law requires it, we report apparent child sexual exploitation to the National Center for Missing & Exploited Children, and we may contact the police about a serious threat to someone's safety.
 
 We'll usually explain our decision, unless the law prevents it or doing so could put someone at risk. If you think we got it wrong, reply to our notice or email [SUPPORT EMAIL] within 30 days, and we'll look at the decision again.
 
@@ -104,31 +104,42 @@ If your content was removed by mistake, you may send a counter-notice to the sam
 
 **Who can buy it.** Anyone with an account can buy Premium. Use only a payment method you're allowed to use. If you're under 18, you need permission from a parent or legal guardian to buy Premium, including its monthly charges.
 
-**If your child uses your payment method,** you're responsible for the charges you allowed. You can cancel at any time by emailing [SUPPORT EMAIL]. You don't need your child's account to do this.
+**If your child uses your payment method,** you're responsible for the charges you allowed. You can cancel at any time by emailing [SUPPORT EMAIL]. You don't need your child's account to do this. If you didn't allow a charge, tell us, as explained under "Refunds" below.
 
 **Automatic renewal.** Premium costs **$15 a month**, plus any tax that applies. The payment method is charged when you subscribe and **again every month until the subscription is canceled**. Before you pay, we show you these terms and ask you to agree to them, and afterwards we email you a confirmation with how to cancel.
 
-**How to cancel.** Open the account menu, choose **Manage subscription** and cancel on the Stripe page, or email [SUPPORT EMAIL]. Cancel before your next renewal date to avoid the next charge. After you cancel, you keep Premium until the end of the month you've paid for.
+**How to cancel.** Open your account page or the account menu, choose **Manage subscription** and cancel on the Stripe page, or email [SUPPORT EMAIL]. Cancel before your next renewal date to avoid the next charge. You pay for each month in advance, so after you cancel, you keep every Premium benefit until the end of the month you've paid for, and then it stops renewing.
 
-**Canceling isn't closing your account.** Canceling stops future payments and keeps your account. Closing your account also ends Premium straight away, as section 11 explains.
+**Canceling isn't closing your account.** Canceling stops future payments and keeps your account and your Premium until the paid month ends. Closing your account ends your access, including Premium, once the closure is complete, as section 11 explains.
 
 **Refunds.** We'll refund:
 
 - a duplicate charge, or a charge we made by mistake;
-- a charge made without the permission of the person whose payment method was used, if they contact us. We may close the account involved;
-- the latest Premium payment, if a player under 18, or their parent or guardian, asks us to cancel and refund it;
-- a month's payment, if ranked debates or the AI judge don't work for three or more days in a row during that month because of a problem on our side, and you contact us within 30 days;
-- any other payment the law requires us to refund.
+- a charge we confirm was made without the permission of the person whose payment method was used. Email [SUPPORT EMAIL] with the date and amount of the charge and the account's username or email. We may ask a few questions to confirm what happened, and we'll cancel the subscription and may close the account involved;
+- a charge made after you asked us to close your account;
+- the latest Premium payment, when we close the account of a player under 13;
+- any payment the law requires us to refund, including where someone under 18 has a legal right to cancel an agreement and get their money back.
 
-Apart from that, payments aren't refundable. In particular, we don't refund unused time after you cancel, months when few opponents were online, or individual debates that ended as a "no contest". We send approved refunds to the original payment method within 10 business days. Your bank may take longer to show them.
+If you're under 18, or a parent or guardian of a player under 18, and want to cancel and ask for a refund, email us. We look at each request individually and always honor the rights the law gives you.
 
-If something has gone wrong, please contact us before disputing a charge with your bank. We can usually fix it faster.
+**If something on our side disrupts Premium.** If a problem we caused seriously disrupts Premium, for example if ranked debates or the AI judge stop working for a significant time, contact us within 30 days. We'll usually extend your Premium by the time affected. Where that isn't practical, or if you ask, we'll refund the share of that month's payment that matches the time affected.
+
+**What we don't refund.** Apart from the cases above, and anything the law requires, payments aren't refundable. In particular, we don't refund:
+
+- unused time after you cancel, or a change of mind;
+- a verdict you disagree with, or a debate that ended as a "no contest";
+- a month when few opponents were online, while Dialectic was working as described;
+- the current month, if we close your account because you seriously or repeatedly broke these terms.
+
+We send approved refunds to the original payment method within 10 business days. Your bank may take longer to show them. If something has gone wrong, please contact us before disputing a charge with your bank. We can usually fix it faster.
 
 **Price changes.** If we change the price, we'll email you at least 7 and no more than 30 days before the new price applies, and explain how to cancel.
 
-**Failed payments.** If a payment fails, Premium may stop until it's resolved.
+**Failed payments.** If a payment fails, Premium stops until it's resolved. Stripe retries the payment for a short time, and the subscription is canceled if it still fails.
 
-**If we end your subscription.** If we close your account because you seriously or repeatedly broke these terms, we won't refund the current month unless the law requires it. If we end Premium for any other reason, we'll refund the latest payment.
+**If your account is suspended.** A suspension doesn't cancel your subscription or pause its charges, and we don't refund the time you were suspended. You can cancel at any time.
+
+**If we stop offering Premium.** We'll stop future renewals and let you keep Premium until the end of the month you've paid for. If we have to end it sooner, we'll refund the unused part of that month.
 
 Stripe processes payments under its own terms.
 
@@ -142,9 +153,16 @@ We may change, pause or end any part of Dialectic. We'll give reasonable notice 
 
 ## 11. Closing your account
 
-You can stop using Dialectic at any time. To close your account, email [SUPPORT EMAIL] from the address on it. A parent or guardian can ask us to close the account of a player under 18.
+You can stop using Dialectic at any time. To close your account, choose **Delete account** on your account page and confirm with your password, or email [SUPPORT EMAIL] from the address on it. A parent or guardian can ask us to close the account of a player under 18.
 
-When we close an account, we first cancel any Premium subscription. Premium ends straight away and the rest of the month isn't refunded, so cancel first if you'd rather use up the time you've paid for. If we charge you after you've asked us to close your account, we'll refund it. If you're in a debate, we close the account once it has ended. Our Privacy Policy explains what we delete and what we keep.
+**What happens when you close your account:**
+
+- As soon as we receive your request, we cancel your Premium subscription so it won't renew, and you can't start new debates.
+- If you're in a debate, we finish closing the account once that debate has ended.
+- When the closure is complete, you can no longer sign in, and your access, including any Premium time left, ends. That remaining time isn't refunded, unless the law or the "Refunds" part of section 8 says otherwise. **If you'd like to use up the time you've paid for, cancel Premium first and close your account after it ends.**
+- If we charge you after you've asked us to close your account, we'll refund that charge.
+
+Our Privacy Policy explains what we delete and what we keep.
 
 Sections that by their nature should continue after your account closes will do so, including sections 6, 9, and 12 to 15.
 

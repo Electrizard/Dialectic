@@ -12,10 +12,10 @@ create function pg_temp.act_as(uid uuid) returns void language sql as $$
 $$;
 
 insert into auth.users (id, email, raw_user_meta_data, aud, role) values
-  ('a0000000-0000-0000-0000-00000000000a', 'alice@test.local', '{"username":"alice"}', 'authenticated', 'authenticated'),
-  ('b0000000-0000-0000-0000-00000000000b', 'bob@test.local',   '{"username":"bob"}',   'authenticated', 'authenticated'),
-  ('c0000000-0000-0000-0000-00000000000c', 'carol@test.local', '{"username":"carol"}', 'authenticated', 'authenticated'),
-  ('e0000000-0000-0000-0000-00000000000e', 'erin@test.local',  '{"username":"erin"}',  'authenticated', 'authenticated');
+  ('a0000000-0000-0000-0000-00000000000a', 'alice@test.local', '{"username":"alice","terms_version":"draft-2026-12-20","privacy_version":"draft-2026-12-20"}', 'authenticated', 'authenticated'),
+  ('b0000000-0000-0000-0000-00000000000b', 'bob@test.local',   '{"username":"bob","terms_version":"draft-2026-12-20","privacy_version":"draft-2026-12-20"}',   'authenticated', 'authenticated'),
+  ('c0000000-0000-0000-0000-00000000000c', 'carol@test.local', '{"username":"carol","terms_version":"draft-2026-12-20","privacy_version":"draft-2026-12-20"}', 'authenticated', 'authenticated'),
+  ('e0000000-0000-0000-0000-00000000000e', 'erin@test.local',  '{"username":"erin","terms_version":"draft-2026-12-20","privacy_version":"draft-2026-12-20"}',  'authenticated', 'authenticated');
 
 -- Start from an empty queue, so leftovers in a dev database cannot be matched
 -- with the test players (rolled back with everything else).
