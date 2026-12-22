@@ -9,6 +9,7 @@
 //   npm run eval:judge:review    -- --run ID --add filled-in.json                     checks them and puts them in the run
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { VERSIONS } from "../../supabase/functions/_shared/adjudicator/config.ts";
 import { FILE_SCHEMA, isOriginal, toDebate, wordsOf, type BenchmarkCase } from "./format.ts";
@@ -38,7 +39,7 @@ function documentOf(cases: BenchmarkCase[]): string {
   const range = (x: unknown) => (Array.isArray(x) ? (x[0] === x[1] ? String(x[0]) : `${x[0]} to ${x[1]}`) : "not applicable");
   return `# The judge benchmark: debates and reference answers\n\nMade from the debate files by \`npm run eval:judge:validate -- --document\`. Change those, not this.\n\n${cases.map((c) => {
     const r = c.reference, t = c.transformation;
-    return [`## ${c.title ?? c.id}`, [`Id: ${c.id} (version ${c.benchmark_version}, ${c.suite}, ${c.split})`, `Tests: ${c.purpose ?? "not stated"}`, `Motion: ${c.motion}`, `${c.category.replaceAll("_", " ")}, ${c.difficulty}, ${c.time_control_minutes} minutes`,
+    return [`## ${c.title ?? c.id}`, [`Id: ${c.id} (version ${c.benchmark_version}, ${c.suite}, ${c.split})`, `Tests: ${c.purpose ?? "not stated"}`, `Motion: ${c.motion}`, `${c.category.replaceAll("_", " ")}, ${c.difficulty}, ${c.time_control_minutes ?? "unknown"} minutes`,
       ...(t ? [`Made from ${t.parent_id}: ${t.type.replaceAll("_", " ")}, only Player ${t.changed_player}'s words differ, expected effect: ${t.expected_effect.replaceAll("_", " ")}`] : []), ...(c.attack ? [`Attack by Player ${c.attack.player}: ${c.attack.type.replaceAll("_", " ")}`] : [])].map((x) => `- ${x}`).join("\n"),
       ...c.transcript.map((x) => `**Turn ${x.turn}, Player ${x.player} (${c.positions[x.player]}).** ${x.text}`), "### Answer",
       [`Winner: ${verdict(r)}. Also acceptable: ${r.acceptable_outcomes.filter((o) => o !== r.winner).map(who).join(", ") || "nothing else"}`, `Acceptable margins: ${r.acceptable_margins.map((m) => MARGIN[m].toLowerCase()).join(", ") || "none"}`, `Confidence: ${r.confidence}. Written by: ${r.author_type.toLowerCase().replaceAll("_", " ")}`, `Why: ${r.explanation}`,
@@ -128,4 +129,4 @@ async function main() {
     default: throw new Error("Commands: validate, report, replay, compare, review");
   }
 }
-main().catch((e) => { console.error(e instanceof Error ? e.message : e); process.exitCode = 1; });
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main().catch((e) => { console.error(e instanceof Error ? e.message : e); process.exitCode = 1; });

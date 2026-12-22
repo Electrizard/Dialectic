@@ -67,13 +67,15 @@ export interface BenchmarkCase {
   title?: string;
   purpose?: string;
   motion: string;
-  motion_type: (typeof MOTION_TYPES)[number];
+  /** Left out when the author didn't say; never guessed. */
+  motion_type?: (typeof MOTION_TYPES)[number];
   category: keyof typeof CATEGORIES;
   proposition: "ranked" | "private";
   positions: Record<PlayerKey, Side>;
   first_speaker: PlayerKey;
   difficulty: "beginner" | "intermediate" | "advanced";
-  time_control_minutes: number;
+  /** Left out when no clock was given. */
+  time_control_minutes?: number;
   transcript: { turn: number; player: PlayerKey; text: string }[];
   reference: Reference;
   transformation?: Transformation | null;
@@ -135,7 +137,7 @@ export const CASE_SCHEMA: J = o({
   attack: nullable(o({ type: e(ATTACKS), player, turns: turnList })),
   symmetry: nullable(o({ pair_id: s("Shared by the two debates"), orientation: s(), equivalence_reviewed_by: s("Who confirmed that the two are equally strong") })),
   staged_failure: nullable(o({ missed_turn: n(1), picks: player })),
-}, ["title", "purpose", "transformation", "attack", "symmetry", "staged_failure"]);
+}, ["title", "purpose", "motion_type", "time_control_minutes", "transformation", "attack", "symmetry", "staged_failure"]);
 
 export const FILE_SCHEMA: J = {
   $schema: "https://json-schema.org/draft/2020-12/schema", title: "Dialectic judge benchmark file",

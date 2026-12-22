@@ -30,13 +30,11 @@
      "split",
      "benchmark_version",
      "motion",
-     "motion_type",
      "category",
      "proposition",
      "positions",
      "first_speaker",
      "difficulty",
-     "time_control_minutes",
      "transcript",
      "reference"
     ],

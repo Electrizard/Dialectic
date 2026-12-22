@@ -26,12 +26,32 @@ An ID can be any part of a run folder's name. Each run is a folder in `runs/` (g
 | Reliability | The same debate again, or with names or listing order swapped | No |
 | Software | Code tests and the staged failure | Never |
 
-There is no competitive benchmark yet. Until there is, reports use the functional suite and say so.
+The competitive suite is the independent benchmark v1 (below). Runs without it use the functional suite and say so.
 Versions of one debate form a family, and intervals are based on families, not on the number of judgments. Under 20
 families, a figure is shown as insufficient evidence whatever it says.
 
 **Nothing semantic is ever guessed.** Whether the reasons are right, whether something was invented and whether advice is
 good can only come from a review. Without one, the report says NOT REVIEWED and calculates no quality index.
+
+## The independent benchmark (v1)
+
+Sixty debates and answers written by the owner's side, delivered 2026-12-21. They live only on this computer, in
+`fixtures/held-out/` (git-ignored), with the delivered files unchanged in `source/`.
+
+```sh
+npm run eval:judge:pack -- import FOLDER                              # check the checksums, map to the format; changes no words
+npm run eval:judge -- --held-out --suite competitive --stages core    # dry run; add --real only with approval
+npm run eval:judge:pack -- score --run ID                             # score a run straight from the author's answers
+```
+
+- The answers are one author's judgment, not a human consensus.
+- The author gave no clock, kind of motion or supporting turns: those fields are left out, not guessed. The rules for the few
+  derived fields are above `toCase` in `pack.ts`. Subjects are mapped provisionally; the scores use the author's own.
+- Players' seats are balanced across sides, opening side and right answers, before any judging.
+- Known before any run: the score ranges of `bcdc3557e5` look swapped between the sides. And the author's margins aren't
+  quite defined as `marginOf` defines them: 5 debates accept only "decisive" although the loser's burden is rated 2 to 3
+  (a credible loser caps ours at clear), and 4 accept only "overwhelming" with it at 1 to 2 (ours needs nothing left).
+  Some margin misses there may be a difference of definition. Neither the answers nor the rules were changed.
 
 ## Adding independent debates
 
@@ -131,5 +151,5 @@ new fixes and what the difference costs. Two runs with the same prompts differ b
 
 ## Files
 
-`format.ts` the debate format; `load.ts` reading, freezing, contamination; `run.ts` runs; `stand-in.ts` dry-run answers;
+`format.ts` the debate format; `pack.ts` the independent benchmark's import and scores; `load.ts` reading, freezing, contamination; `run.ts` runs; `stand-in.ts` dry-run answers;
 `regressions.ts` debates for a later run; `replay.ts` recalculated margins; `metrics/` the figures (pure functions); `reporting/` the reports; `reviewers/` reviews; `budget.ts` the spending guard.

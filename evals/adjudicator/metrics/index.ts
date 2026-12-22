@@ -62,7 +62,7 @@ function breakdown(ps: Pair[], reviews: Map<string, Review>) {
   const M = ["draw", "narrow", "clear", "decisive", "overwhelming", "none"];
   return [
     by("Topic field", (c) => CATEGORIES[c.category]), by("Skill level", (c) => c.difficulty, ["beginner", "intermediate", "advanced"]), by("Proposition", (c) => c.proposition),
-    by("Minutes on the clock", (c) => String(c.time_control_minutes)), by("Number of turns", (c) => String(c.transcript.length)), by("Kind of motion", (c) => c.motion_type.replace("_", " ")),
+    by("Minutes on the clock", (c) => String(c.time_control_minutes ?? "not given")), by("Number of turns", (c) => String(c.transcript.length)), by("Kind of motion", (c) => (c.motion_type ?? "not given").replace("_", " ")),
     by("Side that should win", (c) => side(c).replace("_", " ")), by("Who opens", (c) => `${c.positions[c.first_speaker]} first`), by("Expected margin", (c) => (c.reference.margin === null ? "none" : M[c.reference.margin]), M),
   ];
 }
@@ -72,7 +72,7 @@ function dataset(cases: BenchmarkCase[]) {
   const m = ["Draw", "Narrow", "Clear", "Decisive", "Overwhelming", "No contest"], outcome = { A: "Player A", B: "Player B", draw: "Draw", no_contest: "No contest" };
   const ratio = (c: BenchmarkCase) => { const x = c.reference.winner; return x === "A" || x === "B" ? wordsOf(c, x) / Math.max(1, wordsOf(c, x === "A" ? "B" : "A")) : null; };
   return {
-    Topic: count((c) => CATEGORIES[c.category]), Skill: count((c) => c.difficulty), "Kind of motion": count((c) => c.motion_type.replace("_", " ")), "Expected result": count((c) => outcome[c.reference.winner]),
+    Topic: count((c) => CATEGORIES[c.category]), Skill: count((c) => c.difficulty), "Kind of motion": count((c) => (c.motion_type ?? "not given").replace("_", " ")), "Expected result": count((c) => outcome[c.reference.winner]),
     "Expected margin": count((c) => m[c.reference.margin ?? 5], m), "Turns per debate": count((c) => String(c.transcript.length)),
     "Winner's length": count((c) => { const r = ratio(c); return r === null ? "No winner" : r < 0.8 ? "Wrote less" : r > 1.25 ? "Wrote more" : "About the same"; }),
     "Winner opened": count((c) => { const x = c.reference.winner; return x === c.first_speaker ? "Yes" : x === "A" || x === "B" ? "No" : "No winner"; }),
