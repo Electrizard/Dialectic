@@ -27,8 +27,8 @@ without conflicts (checked 2026-12-22).
 
 Blocking:
 
-1. **Owner: the documents.** Fill in legal name, support email, mailing address, phone, copyright contact, county and effective
-   date in `legal/*.md`. Players would otherwise be asked to accept a page marked "isn't in effect yet". The lawyer's review
+1. **Owner: the documents.** Fill in the support email, county, age-check states and effective date in `legal/*.md`. The operator is
+   named only as "Dialectic" for now (owner's choice, 2026-12-22). Players would otherwise be asked to accept a page marked "isn't in effect yet". The lawyer's review
    should come before publication; the questions are in the internal notes. Decide the age-check states: the feature ships
    switched off, so the documents must not say it is on unless it is switched on (see the runbook).
 2. **Assistant: the final versions**, once 1 is done. Replace `draft-2026-12-20` in both documents and `LEGAL_VERSIONS`; add a
@@ -44,7 +44,8 @@ Blocking:
 6. **Assistant: every check on the exact commit** to be released: unit, database, integration in both judge modes, type checks,
    lint, build, `eval:judge:validate`. The panel's integration tests haven't run since the last judge changes.
 
-Not blocking this release, but blocking a public launch: Stripe live mode, our own email sender, CyberTipline registration.
+Not blocking this release, but blocking a public launch: Stripe live mode, our own email sender, CyberTipline registration, and naming the
+legal operator (a company or a person) with an address, phone number and copyright contact in the documents.
 
 ## On the day
 

@@ -3,7 +3,7 @@
 **Effective date:** [EFFECTIVE DATE]
 **Version:** draft-2026-12-20
 
-These terms are an agreement between you and [LEGAL NAME] ("Dialectic", "we", "us") about your use of Dialectic, including its website, debates and Premium subscription. By creating an account or agreeing to these terms when asked, you accept them. If you don't agree, don't use Dialectic.
+These terms are an agreement between you and Dialectic ("we", "us") about your use of Dialectic, including its website, debates and Premium subscription. By creating an account or agreeing to these terms when asked, you accept them. If you don't agree, don't use Dialectic.
 
 **If you're under 18,** read these terms with a parent or legal guardian before you sign up, and ask them about anything you don't understand.
 
@@ -94,7 +94,7 @@ If you believe something on Dialectic infringes your copyright, send our copyrig
 - a statement, under penalty of perjury, that your notice is accurate and that you are the owner or are authorized to act for the owner;
 - your physical or electronic signature.
 
-**Copyright contact:** [DMCA AGENT NAME], [BUSINESS MAILING ADDRESS], [BUSINESS PHONE], [SUPPORT EMAIL]
+**Copyright contact:** [SUPPORT EMAIL]
 
 If your content was removed by mistake, you may send a counter-notice to the same contact. We close the accounts of repeat infringers where appropriate.
 
@@ -196,9 +196,7 @@ These terms and the documents they link to are our whole agreement about Dialect
 
 ## 18. Contact
 
-[LEGAL NAME]
-[BUSINESS MAILING ADDRESS]
-[BUSINESS PHONE]
+Dialectic
 [SUPPORT EMAIL]
 
 **California users:** you may also contact the Complaint Assistance Unit of the Division of Consumer Services, California Department of Consumer Affairs, at 1625 North Market Blvd., Suite N 112, Sacramento, CA 95834, or (800) 952-5210.

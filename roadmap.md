@@ -67,7 +67,8 @@ What still stands between the live site and a public launch (reviewed 2026-12-20
 4. **Privacy policy and terms of service** — drafted 2026-12-20 in `legal/`, not published. Revised 2026-12-20 for 13+ with no general age question: one sign-up checkbox, the same checkout for everyone, and an age question only in Mississippi and Tennessee. Left: fill in the placeholders, lawyer review, the `/privacy` and `/terms` pages with links, the sign-up and checkout consent records, and the rest of the checklist (account deletion above all). The checklist and lawyer questions are internal: `legal/internal/README.md`, git-ignored and on this computer only. Why it matters: the app stores accounts and emails, sends debate text to OpenAI and takes payments (Stripe live mode also expects them). *(added 2026-12-20)*
 5. **Custom domain** — the site is on `dialectic-delta.vercel.app`. The email sender needs a domain anyway; moving means updating Vercel, the Supabase Site URL and Redirect URLs, the Open Graph tags in `index.html` and the README. *(added 2026-12-20)*
 6. **Description line** — item 5 of "Next, in order", before the link preview image is shared widely.
-7. *(recommended)* Add the site's URL with `/**` to Supabase's Redirect URLs.
+7. **Name the operator in the legal documents** — for now they say only "Dialectic" and a support email (owner's choice, 2026-12-22). Before real payments: a company or legal name, mailing address, phone and copyright contact, checked by the lawyer. *(added 2026-12-22)*
+8. *(recommended)* Add the site's URL with `/**` to Supabase's Redirect URLs.
 
 ## Next, in order
 

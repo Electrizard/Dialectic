@@ -3,7 +3,7 @@
 **Effective date:** [EFFECTIVE DATE]
 **Version:** draft-2026-12-20
 
-Dialectic is an online game of one-on-one debates judged by AI. It is run by [LEGAL NAME] ("Dialectic", "we", "us"). This policy explains what we collect, why, who receives it, and what you can ask us to do with it.
+Dialectic is an online game of one-on-one debates judged by AI. In this policy, "we" and "us" mean Dialectic. This policy explains what we collect, why, who receives it, and what you can ask us to do with it.
 
 ## The short version
 
@@ -164,6 +164,5 @@ If we change this policy, we'll post the new version here with a new effective d
 
 ## Contact
 
-[LEGAL NAME]
-[BUSINESS MAILING ADDRESS]
+Dialectic
 [SUPPORT EMAIL]
