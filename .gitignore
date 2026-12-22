@@ -41,3 +41,12 @@ supabase/.branches/
 
 # Internal legal notes (strategy, lawyer questions): never push
 legal/internal/
+
+# Judge evaluations: answers and spending records stay on this computer
+evals/adjudicator/ledgers/
+evals/adjudicator/results/
+evals/adjudicator/runs/
+# Held-out debates: never public
+evals/adjudicator/fixtures/held-out/
+# Written by eval:judge:validate -- --document
+evals/adjudicator/BENCHMARK.md

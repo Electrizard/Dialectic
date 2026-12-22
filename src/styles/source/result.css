@@ -25,7 +25,8 @@
 .ring-sub { max-width: 9em; font-family: var(--serif); font-weight: 500; font-size: var(--t-lg); line-height: 1.25; color: var(--ivory); text-wrap: balance; }
 .res:not(.judging) .ring, .resolving .ring { opacity: 0; pointer-events: none; }
 
-.scale { position: relative; width: 100%; }
+/* The margin (set by Result.tsx) keeps the text clear of the lower pan when the beam tips far. */
+.scale { position: relative; width: 100%; transition: margin-bottom 700ms var(--ease); }
 .scale svg { width: 100%; height: auto; overflow: visible; }
 .fulcrum { position: absolute; left: 50%; top: calc(70 / 230 * 100%); width: 7.5%; aspect-ratio: 1; transform: translate(-50%, -50%); }
 .beam { stroke: var(--ivory); stroke-width: 1.25; }
@@ -40,7 +41,7 @@
 
 /* Below: the wait, then the verdict */
 .after { display: grid; justify-items: center; gap: var(--s-4); max-width: 38rem; min-height: 15.5rem; align-content: start; }
-.wait { display: inline-flex; align-items: center; gap: var(--s-3); font-size: var(--t-sm); color: var(--ivory-2); transition: opacity 280ms var(--ease); }
+.wait { display: grid; justify-items: center; gap: var(--s-3); max-width: 30em; line-height: 1.5; text-wrap: balance; font-size: var(--t-sm); color: var(--ivory-2); transition: opacity 280ms var(--ease); }
 .wait:empty, .res:not(.judging) .wait { display: none; }
 .verdict { font-family: var(--serif); font-weight: 500; font-size: clamp(2rem, 3.6vw, 3rem); line-height: 1.04; letter-spacing: -0.01em; text-wrap: balance; }
 .verdict:empty { display: none; }
@@ -54,8 +55,8 @@
 .acts { text-shadow: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); margin-top: var(--s-2); }
 
 /* The verdict waits for the beam to rest. */
-.resolving .verdict, .resolving .rating, .resolving .judge-line, .resolving .acts { opacity: 0; transform: translateY(6px); }
-.settled .verdict, .settled .rating, .settled .judge-line, .settled .acts { opacity: 1; transform: none; transition: opacity 700ms var(--ease), transform 700ms var(--ease); }
+.resolving .verdict, .resolving .margin, .resolving .rating, .resolving .judge-line, .resolving .acts { opacity: 0; transform: translateY(6px); }
+.settled .verdict, .settled .margin, .settled .rating, .settled .judge-line, .settled .acts { opacity: 1; transform: none; transition: opacity 700ms var(--ease), transform 700ms var(--ease); }
 .settled .rating { transition-delay: 140ms; }
 .settled .judge-line { transition-delay: 280ms; }
 .settled .acts { transition-delay: 420ms; }
@@ -64,6 +65,9 @@
   .fulcrum { width: 10%; }
   .pan-name { font-size: 26px; }
 }
+
+/* How far the winner came out ahead, in the judge's five steps. */
+.margin { margin-top: calc(var(--s-3) * -1); font-size: var(--t-md); color: var(--ivory-2); }
 
 /* App additions: what the wait says when judging is slow or the judge can't be reached. */
 .wait-note { max-width: 30em; font-size: var(--t-sm); line-height: 1.5; color: var(--ash); text-wrap: pretty; }

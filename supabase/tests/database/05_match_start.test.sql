@@ -12,8 +12,8 @@ create function pg_temp.act_as(uid uuid) returns void language sql as $$
 $$;
 
 insert into auth.users (id, email, raw_user_meta_data, aud, role) values
-  ('a5000000-0000-0000-0000-00000000000a', 'gina@test.local', '{"username":"gina"}', 'authenticated', 'authenticated'),
-  ('b5000000-0000-0000-0000-00000000000b', 'hugo@test.local', '{"username":"hugo"}', 'authenticated', 'authenticated');
+  ('a5000000-0000-0000-0000-00000000000a', 'gina@test.local', '{"username":"gina","terms_version":"2026-12-22","privacy_version":"2026-12-22"}', 'authenticated', 'authenticated'),
+  ('b5000000-0000-0000-0000-00000000000b', 'hugo@test.local', '{"username":"hugo","terms_version":"2026-12-22","privacy_version":"2026-12-22"}', 'authenticated', 'authenticated');
 delete from public.matchmaking_queue;
 create temp table t (k text primary key, v text);
 grant all on t to authenticated, service_role;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clocksAt, formatClock, getOutcome, mergeMessages, parseJudgment, withUsernames, type DebateMessage } from './debate';
+import { clocksAt, formatClock, getOutcome, HELD_REASONING, mergeMessages, parseJudgment, withUsernames, type DebateMessage } from './debate';
 
 const me = 'me';
 const them = 'them';
@@ -35,6 +35,17 @@ describe('getOutcome', () => {
 });
 
 describe('parseJudgment', () => {
+  it('keeps a held verdict\'s result and levels but not its words', () => {
+    const held = parseJudgment(JSON.stringify({
+      winner: 'Player 2', reasoning: 'flagged words', moderation_hold: true,
+      criteria_assessments: { player1: { clarity: 'High' } }, detailed_analysis: { overall_assessment: 'flagged too' },
+    }));
+    expect(held?.winner).toBe('Player 2');
+    expect(held?.reasoning).toBe(HELD_REASONING);
+    expect(held?.criteria_assessments?.player1?.clarity).toBe('High');
+    expect(held?.detailed_analysis).toBeUndefined();
+  });
+
   it('accepts stored judgments and rejects anything else', () => {
     expect(parseJudgment('{"winner":"Player 1","reasoning":"r"}')?.winner).toBe('Player 1');
     expect(parseJudgment(null)).toBeNull();
@@ -52,7 +63,7 @@ describe('withUsernames', () => {
 
 describe('mergeMessages', () => {
   const msg = (id: string, turn: number): DebateMessage =>
-    ({ id, turn_number: turn, debate_id: 'd', user_id: me, message: id, created_at: '' });
+    ({ id, turn_number: turn, debate_id: 'd', user_id: me, message: id, created_at: '', redacted_at: null });
 
   it('drops duplicates and keeps turn order', () => {
     const merged = mergeMessages([msg('b', 2), msg('a', 1)], [msg('b', 2), msg('c', 3)]);

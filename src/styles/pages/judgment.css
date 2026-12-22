@@ -2,9 +2,8 @@
 /* Judgment A: Re-reading (from Homepage G).
    The whole debate on the left. On the right the judge goes through it criterion by criterion:
    each player's level and how the two compare. The written verdict follows. A small, still void
-   marks the header. Ported from design-lab/judge-a/style.css. The app's judge records a level per
-   criterion but no per-criterion finding or cited turns, so the prototype's findings, citations
-   and lit transcript turns are left out. */
+   marks the header. Ported from design-lab/judge-a/style.css, with its lit transcript turns; the
+   verdict, clashes, coaching and score are in "App additions". */
 
 :where(html.judgment-page) .jd { width: min(100%, 84rem); margin: 0 auto; padding: var(--s-6) var(--gutter) calc(var(--s-9) + var(--lab-h, 0px)); }
 :where(html.judgment-page) .jd-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-6); align-items: center; max-width: 60rem; }
@@ -74,3 +73,60 @@
 :where(html.judgment-page) .tr-empty { color: var(--ash); font-size: var(--t-sm); }
 :where(html.judgment-page) .reasoning, :where(html.judgment-page) .overall p, :where(html.judgment-page) .feedback p { white-space: pre-wrap; overflow-wrap: anywhere; }
 :where(html.judgment-page) .no-crit { color: var(--ash); font-size: var(--t-sm); }
+
+/* Cited turns light up in the transcript. */
+:where(html.judgment-page) .tr-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-4); }
+:where(html.judgment-page) .tr-clear { font-size: var(--t-sm); color: var(--ivory-2); text-decoration: underline; text-underline-offset: 3px; }
+:where(html.judgment-page) .tr-clear:hover { color: var(--ivory); }
+:where(html.judgment-page) .tr-scroll .transcript li { transition: opacity 300ms var(--ease); }
+:where(html.judgment-page) .tr-scroll .transcript li:focus { outline: none; }
+:where(html.judgment-page) .tr-scroll.focusing .transcript li { opacity: 0.45; }
+:where(html.judgment-page) .tr-scroll.focusing .transcript li.lit { opacity: 1; }
+:where(html.judgment-page) .tr-scroll .transcript li.lit .by::after { content: "Cited by the judge"; margin-left: var(--s-3); color: var(--ivory-2); }
+:where(html.judgment-page) .cites { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); font-size: var(--t-sm); color: var(--ash); }
+:where(html.judgment-page) .cites button { padding: 0.35rem 0.6rem; border: 1px solid var(--line-strong); border-radius: var(--radius); font-size: var(--t-xs); color: var(--ivory-2); }
+:where(html.judgment-page) .cites button:hover { color: var(--ivory); border-color: var(--ivory-2); }
+:where(html.judgment-page) .back-up { position: fixed; right: var(--gutter); bottom: var(--s-5); z-index: 20; background: var(--panel-solid); }
+@media (max-width: 760px) { :where(html.judgment-page) .back-up { bottom: calc(4.5rem + var(--s-3)); } } /* above the navigation bar */
+@media (min-width: 961px) { :where(html.judgment-page) .back-up { display: none; } }
+
+/* The verdict, first on the page: the reason, then the clashes that decided it. */
+:where(html.judgment-page) .headline .margin { margin-left: var(--s-3); color: var(--ivory-2); font-size: var(--t-md); }
+:where(html.judgment-page) .verdict.first { margin: 0 0 var(--s-8); padding-top: 0; border-top: 0; }
+:where(html.judgment-page) .verdict.first h2 { font-size: clamp(1.75rem, 3vw, 2.5rem); line-height: 1.1; text-wrap: balance; }
+:where(html.judgment-page) .verdict .clash-title { margin: var(--s-4) 0 0; }
+:where(html.judgment-page) .clashes { display: grid; }
+:where(html.judgment-page) .clashes li { display: grid; gap: var(--s-2); padding: var(--s-4) 0; border-top: 1px solid var(--line); }
+:where(html.judgment-page) .clashes h4 { font-family: var(--serif); font-weight: 500; font-size: var(--t-lg); line-height: 1.25; }
+:where(html.judgment-page) .clashes p { overflow-wrap: anywhere; }
+:where(html.judgment-page) .clashes .went { font-size: var(--t-sm); color: var(--ash); }
+:where(html.judgment-page) .clashes .went b { font-weight: 500; color: var(--ivory); }
+:where(html.judgment-page) .clashes .against .went b { color: var(--accent); }
+
+/* What the judge found for each player under a criterion */
+:where(html.judgment-page) .found { display: grid; gap: var(--s-2); }
+:where(html.judgment-page) .found p { overflow-wrap: anywhere; }
+:where(html.judgment-page) .found b { font-weight: 500; }
+:where(html.judgment-page) .found.against b { color: var(--accent); }
+
+/* Coaching: one player after the other, the for side first */
+:where(html.judgment-page) .coaching { display: grid; gap: var(--s-7); }
+:where(html.judgment-page) .coaching > div { display: grid; gap: var(--s-4); }
+:where(html.judgment-page) .coaching h3 { font-size: var(--t-md); font-weight: 400; color: var(--ivory-2); }
+:where(html.judgment-page) .coaching h3 b { font-weight: 500; color: var(--ivory); }
+:where(html.judgment-page) .coaching .against h3 b { color: var(--accent); }
+:where(html.judgment-page) .coaching .kind { font-size: var(--t-sm); font-weight: 500; color: var(--ash); }
+:where(html.judgment-page) .coaching .note { display: grid; gap: var(--s-2); }
+:where(html.judgment-page) .coaching .kind { margin: 0; }
+:where(html.judgment-page) .coaching h5 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: var(--t-lg); line-height: 1.25; }
+:where(html.judgment-page) .coaching p { overflow-wrap: anywhere; }
+:where(html.judgment-page) .coaching .note p b { font-weight: 500; }
+:where(html.judgment-page) .coaching blockquote { margin: 0; padding: var(--s-3) var(--s-4); border: 1px dashed var(--line-strong); border-radius: var(--radius); font-family: var(--serif); font-size: var(--t-md); line-height: 1.45; color: var(--ivory-2); }
+:where(html.judgment-page) .coaching blockquote span { display: block; margin-bottom: var(--s-1); font-family: var(--sans); font-size: var(--t-xs); color: var(--ash); }
+
+/* The performance score: secondary, and said to be */
+:where(html.judgment-page) .diagnostic { margin-top: var(--s-8); padding-top: var(--s-6); border-top: 1px solid var(--line); }
+:where(html.judgment-page) .diagnostic .figures { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-7); margin-bottom: var(--s-3); }
+:where(html.judgment-page) .diagnostic .figures b { font-weight: 500; }
+:where(html.judgment-page) .diagnostic .against b { color: var(--accent); }
+:where(html.judgment-page) .diagnostic .standards { max-width: 38em; }

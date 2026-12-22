@@ -5,8 +5,26 @@
 //      if nobody has the page open.
 //   3. Ask ai-judge to judge finished debates that are still unjudged (new
 //      timeouts, and retries of failed judging).
+//   4. Finish account deletions whose subscription couldn't be canceled because
+//      Stripe was unreachable, in the background so debates never wait for it.
 // Every step is idempotent, so extra invocations are harmless.
+//
+// Callers: the cron job only. It must send either the header
+// `x-cron-secret: <CRON_SECRET>` or the service role key as its bearer token;
+// anything else is refused, and so is every call when neither is configured.
+// (The production cron job's headers are set in the Supabase dashboard: see
+// docs/admin-runbook.md, "Scheduled jobs".)
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { MAX_JUDGING_ATTEMPTS } from "../_shared/adjudicator/config.ts";
+import { isServiceRole, safeEqual } from "../_shared/billing.ts";
+import { retryPendingClosures } from "../_shared/closure.ts";
+
+function authorized(req: Request): boolean {
+  const secret = Deno.env.get("CRON_SECRET") ?? "";
+  const given = req.headers.get("x-cron-secret") ?? "";
+  if (secret !== "" && given !== "" && safeEqual(given, secret)) return true;
+  return isServiceRole(req);
+}
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -14,7 +32,6 @@ const corsHeaders = {
 };
 
 const FIRST_MOVE_LIMIT_MS = 120_000;
-const MAX_JUDGING_ATTEMPTS = 3;
 
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -25,11 +42,17 @@ function json(body: Record<string, unknown>, status = 200) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (!authorized(req)) return json({ error: "Unauthorized" }, 401);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
   const summary = { aborted: 0, timed_out: 0, judging_requested: 0, errors: 0 };
+  const runtime = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
+
+  const closures = retryPendingClosures(admin)
+    .catch((e) => console.error("Retrying account deletions failed", e instanceof Error ? e.message : e));
+  if (runtime?.waitUntil) runtime.waitUntil(closures);
 
   try {
     // 1. First-move inactivity.
@@ -98,6 +121,7 @@ Deno.serve(async (req) => {
       .lte("judging_attempts", MAX_JUDGING_ATTEMPTS)
       .gte("ended_at", since)
       .or(`judging_started_at.is.null,judging_started_at.lt.${staleClaim}`)
+      .order("ended_at") // the longest wait first, so a backlog can't pass anyone over
       .limit(10);
     if (pendingError) throw pendingError;
 
@@ -111,7 +135,6 @@ Deno.serve(async (req) => {
     );
     summary.judging_requested = requests.length;
     // Keep the function alive until the requests are sent.
-    const runtime = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
     if (runtime?.waitUntil) runtime.waitUntil(Promise.all(requests));
     else await Promise.all(requests);
 

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAccount } from '@/components/ds/account';
 import { TickLoader } from '@/components/ds/TickLoader';
 import { TopBar } from '@/components/ds/TopBar';
+import { SiteFooter } from '@/components/ds/SiteFooter';
 import { usePageClass } from '@/components/ds/page';
 import { FIELD, useSingularity } from '@/components/ds/singularity';
 import { supabase } from '@/integrations/supabase/client';
@@ -138,6 +139,7 @@ export default function History() {
         </div>
         <div aria-live="polite" aria-busy={loading}>{body}</div>
       </main>
+      <SiteFooter signedIn />
     </>
   );
 }

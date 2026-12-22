@@ -8,9 +8,9 @@ select plan(25);
 
 -- Fixtures: two players with a ranked debate between them.
 insert into auth.users (id, email, raw_user_meta_data, aud, role) values
-  ('a0000000-0000-0000-0000-00000000000a', 'alice@test.local', '{"username":"alice"}', 'authenticated', 'authenticated'),
-  ('b0000000-0000-0000-0000-00000000000b', 'bob@test.local',   '{"username":"bob"}',   'authenticated', 'authenticated'),
-  ('c0000000-0000-0000-0000-00000000000c', 'carol@test.local', '{"username":"carol"}', 'authenticated', 'authenticated');
+  ('a0000000-0000-0000-0000-00000000000a', 'alice@test.local', '{"username":"alice","terms_version":"2026-12-22","privacy_version":"2026-12-22"}', 'authenticated', 'authenticated'),
+  ('b0000000-0000-0000-0000-00000000000b', 'bob@test.local',   '{"username":"bob","terms_version":"2026-12-22","privacy_version":"2026-12-22"}',   'authenticated', 'authenticated'),
+  ('c0000000-0000-0000-0000-00000000000c', 'carol@test.local', '{"username":"carol","terms_version":"2026-12-22","privacy_version":"2026-12-22"}', 'authenticated', 'authenticated');
 
 insert into public.debates (id, topic, player1_id, player2_id, player1_side, player2_side,
                             current_turn, status, source, started_at, turn_started_at)

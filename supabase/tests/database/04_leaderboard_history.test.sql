@@ -11,9 +11,9 @@ create function pg_temp.act_as(uid uuid) returns void language sql as $$
 $$;
 
 insert into auth.users (id, email, raw_user_meta_data, aud, role) values
-  ('a0000000-0000-0000-0000-00000000000a', 'alice@test.local', '{"username":"alice"}', 'authenticated', 'authenticated'),
-  ('b0000000-0000-0000-0000-00000000000b', 'bob@test.local',   '{"username":"bob"}',   'authenticated', 'authenticated'),
-  ('c0000000-0000-0000-0000-00000000000c', 'carol@test.local', '{"username":"carol"}', 'authenticated', 'authenticated');
+  ('a0000000-0000-0000-0000-00000000000a', 'alice@test.local', '{"username":"alice","terms_version":"2026-12-22","privacy_version":"2026-12-22"}', 'authenticated', 'authenticated'),
+  ('b0000000-0000-0000-0000-00000000000b', 'bob@test.local',   '{"username":"bob","terms_version":"2026-12-22","privacy_version":"2026-12-22"}',   'authenticated', 'authenticated'),
+  ('c0000000-0000-0000-0000-00000000000c', 'carol@test.local', '{"username":"carol","terms_version":"2026-12-22","privacy_version":"2026-12-22"}', 'authenticated', 'authenticated');
 
 -- Only these test players count for the leaderboard (others in a dev database
 -- are hidden for the duration of the test; rolled back).

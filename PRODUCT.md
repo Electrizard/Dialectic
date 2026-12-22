@@ -4,7 +4,7 @@ This page describes what Dialectic is and how it feels to use, with no technical
 pitches, landing-page copy, briefing a designer or writer, or giving another AI the context.
 For the code, see `README.md`. For what's done and what's next, see `roadmap.md`.
 
-Last updated: 2026-12-19.
+Last updated: 2026-12-21.
 
 ## In one line
 
@@ -16,9 +16,8 @@ Live one-on-one debates on a clock, judged by AI, with an Elo rating.
 
 Dialectic matches you with a real opponent on a hard question. One of you argues for it, the
 other against. You take turns writing arguments against a chess-style clock. When the debate ends,
-an AI judge reads every word and assesses both sides on six criteria: clarity, relevance,
-coherence, responsiveness, justification and logical validity. It then decides who won and
-explains why. Ranked debates move your rating, so you climb by reasoning well. Being louder,
+an AI judge reads every word and assesses both sides on six criteria: engagement, reasoning,
+justification, burden, weighing and clarity. It then decides who won and explains why. Ranked debates move your rating, so you climb by reasoning well. Being louder,
 longer or more popular doesn't help.
 
 ## What it is, and what it isn't
@@ -51,10 +50,14 @@ audience, not a validated one.
    notes are private: they stay on your device and the judge never sees them.
 5. **The debate ends** when a clock runs out, both players agree to end, or someone concedes.
    A player can also cancel before sending their first argument, and then nobody wins or loses.
-6. **The verdict.** The judge weighs both sides and the result appears as a scale tipping towards
-   the winner, with the judge's reasoning and your rating change.
-7. **The full judgment** shows the transcript next to the judge's assessment of each criterion,
-   each side's strengths, and what the loser could improve.
+6. **The verdict.** Judging usually takes under a minute. The screen says
+   what is happening (reading, preparing the verdict), and you can leave and
+   start another debate meanwhile: the result will be in your history.
+   The result appears as a scale tipping towards the winner, further for a bigger win (narrow, clear,
+   decisive or overwhelming), with the judge's main reason and your rating change.
+7. **The full judgment** shows the transcript next to the reason for the verdict, the clashes that
+   decided it, a score for each criterion, what each side did well, and what the loser could change,
+   with an example. Choosing a cited turn lights it up in the transcript.
 
 ## Ways to play
 
@@ -79,7 +82,27 @@ audience, not a validated one.
 ## Free and Premium
 
 - **Free:** five ranked debates a day. Private debates are always unlimited.
-- **Premium:** unlimited ranked debates for **$15 a month**. You can cancel any time.
+- **Premium:** unlimited ranked debates for **$15 a month**. Before paying, players see the price,
+  the monthly renewal and how to cancel, and tick a box to agree. Cancelling keeps Premium to the
+  end of the month already paid for.
+
+## Accounts and safety
+
+- Players must be 13 or older and live in the US; 13 to 17 year olds need a parent's permission.
+  The Terms say so, and sign-up has one checkbox to accept them and the Privacy Policy. No birthday is asked, except
+  where a state's law requires an age question (none switched on yet).
+- The Terms of Service and Privacy Policy are at `/terms` and `/privacy`, linked from sign-up,
+  checkout and the footer. When they change, players accept the new version
+  before playing again.
+- The account page (from the account menu) shows the plan and how to cancel, blocked players, and
+  **Delete account** (password needed). Deleting removes the email and sign-in; past debates stay
+  with a neutral name in place of the username.
+- Players can **report or block** an opponent from the debate room's menu, the result and the
+  judgment. Neither is shown to the other player. Blocked players are never matched again.
+- Usernames are 3 to 24 letters, numbers or underscores. Email addresses and phone numbers can't be
+  posted in arguments or propositions; links can.
+- The judge sees the players only under neutral labels, never their usernames or ratings. Arguments and verdicts also go
+  through an automatic safety check that flags things for review without changing results.
 
 ## The judge
 
@@ -87,14 +110,28 @@ The judge is an AI that reads the whole transcript and assesses each side on six
 
 | Criterion | The question it asks |
 | --- | --- |
-| Clarity | Is the argument unambiguous, with key terms used intelligibly? |
-| Relevance | Does it address the proposition rather than a tangent? |
-| Coherence | Is it free of contradiction, with premises that support the conclusion? |
-| Responsiveness | Does it engage the opponent's strongest claims? |
-| Justification | Are claims supported with reasons or evidence? |
-| Logical validity | Does the conclusion follow, free of fallacies? |
+| Engagement | Do they answer the opponent's strongest arguments and defend their own? |
+| Reasoning | Do the conclusions follow, without gaps or contradictions? |
+| Justification | Are the important claims supported with reasons or evidence? |
+| Burden | Do they establish what their side of the proposition needs? |
+| Weighing | Do they explain why their surviving points should decide it? |
+| Clarity | Can their position and reasons be followed? Grammar and style don't count. |
 
-It decides a winner or a draw and explains the decision in plain words. Everything shown on the
+One AI judge reads the whole debate and decides it. Before anything is shown, the app checks that its quotes
+are real and that its verdict follows from its own findings. Nobody is marked down for not answering a point they
+had no turn left to answer, though a strong last argument still counts. Free and Premium players get exactly the same judging.
+
+The winner is whoever's case holds up on the question that decides the debate. The scores describe
+how each player argued and don't decide the winner, so a player can score higher and still lose. If
+nothing separates the two, it's a draw. The size of a win says how convincingly one side prevailed in
+that debate, not how learned it sounded: it is narrow when both cases still stand, at least clear when
+only one does, and decisive or overwhelming when the other side's case has fallen. It never changes
+the rating. "No contest" is kept for debates with too little to judge, or
+a technical failure, and never changes a rating.
+
+It explains the decision in plain words, and tells the losing player the one or two things most likely
+to have changed the result, with an example of what they could have said for their own side. Examples
+are finished arguments that never make up a study, a figure or an experience. Everything shown on the
 judgment page comes from the judge; the app adds no generic commentary of its own.
 
 ## Look and feel
@@ -116,7 +153,9 @@ judgment page comes from the judge; the app adds no generic commentary of its ow
 
 - Live at https://dialectic-delta.vercel.app.
 - **The AI judge is currently down.** Its model was retired by OpenAI in October 2026, so finished
-  debates end as "no contest" until a new judge is designed.
+  debates end as "no contest". The new judge described above is built. A first try on the real AI models
+  picked the expected winner in 18 of 19 test debates, but took about 30 seconds and made wins look too
+  small. It has been improved since; those changes haven't been tried on the real models or switched on yet.
 - **Payments are in test mode.** Stripe is set up and working in its sandbox but doesn't take real
   money yet.
 - **No ads.** Nothing in the product shows ads, and nothing should promise an ad-free plan.

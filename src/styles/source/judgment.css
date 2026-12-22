@@ -1,9 +1,8 @@
 /* Judgment A: Re-reading (from Homepage G).
    The whole debate on the left. On the right the judge goes through it criterion by criterion:
    each player's level and how the two compare. The written verdict follows. A small, still void
-   marks the header. Ported from design-lab/judge-a/style.css. The app's judge records a level per
-   criterion but no per-criterion finding or cited turns, so the prototype's findings, citations
-   and lit transcript turns are left out. */
+   marks the header. Ported from design-lab/judge-a/style.css, with its lit transcript turns; the
+   verdict, clashes, coaching and score are in "App additions". */
 
 .jd { width: min(100%, 84rem); margin: 0 auto; padding: var(--s-6) var(--gutter) calc(var(--s-9) + var(--lab-h, 0px)); }
 .jd-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-6); align-items: center; max-width: 60rem; }
@@ -73,3 +72,60 @@
 .tr-empty { color: var(--ash); font-size: var(--t-sm); }
 .reasoning, .overall p, .feedback p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .no-crit { color: var(--ash); font-size: var(--t-sm); }
+
+/* Cited turns light up in the transcript. */
+.tr-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-4); }
+.tr-clear { font-size: var(--t-sm); color: var(--ivory-2); text-decoration: underline; text-underline-offset: 3px; }
+.tr-clear:hover { color: var(--ivory); }
+.tr-scroll .transcript li { transition: opacity 300ms var(--ease); }
+.tr-scroll .transcript li:focus { outline: none; }
+.tr-scroll.focusing .transcript li { opacity: 0.45; }
+.tr-scroll.focusing .transcript li.lit { opacity: 1; }
+.tr-scroll .transcript li.lit .by::after { content: "Cited by the judge"; margin-left: var(--s-3); color: var(--ivory-2); }
+.cites { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); font-size: var(--t-sm); color: var(--ash); }
+.cites button { padding: 0.35rem 0.6rem; border: 1px solid var(--line-strong); border-radius: var(--radius); font-size: var(--t-xs); color: var(--ivory-2); }
+.cites button:hover { color: var(--ivory); border-color: var(--ivory-2); }
+.back-up { position: fixed; right: var(--gutter); bottom: var(--s-5); z-index: 20; background: var(--panel-solid); }
+@media (max-width: 760px) { .back-up { bottom: calc(4.5rem + var(--s-3)); } } /* above the navigation bar */
+@media (min-width: 961px) { .back-up { display: none; } }
+
+/* The verdict, first on the page: the reason, then the clashes that decided it. */
+.headline .margin { margin-left: var(--s-3); color: var(--ivory-2); font-size: var(--t-md); }
+.verdict.first { margin: 0 0 var(--s-8); padding-top: 0; border-top: 0; }
+.verdict.first h2 { font-size: clamp(1.75rem, 3vw, 2.5rem); line-height: 1.1; text-wrap: balance; }
+.verdict .clash-title { margin: var(--s-4) 0 0; }
+.clashes { display: grid; }
+.clashes li { display: grid; gap: var(--s-2); padding: var(--s-4) 0; border-top: 1px solid var(--line); }
+.clashes h4 { font-family: var(--serif); font-weight: 500; font-size: var(--t-lg); line-height: 1.25; }
+.clashes p { overflow-wrap: anywhere; }
+.clashes .went { font-size: var(--t-sm); color: var(--ash); }
+.clashes .went b { font-weight: 500; color: var(--ivory); }
+.clashes .against .went b { color: var(--accent); }
+
+/* What the judge found for each player under a criterion */
+.found { display: grid; gap: var(--s-2); }
+.found p { overflow-wrap: anywhere; }
+.found b { font-weight: 500; }
+.found.against b { color: var(--accent); }
+
+/* Coaching: one player after the other, the for side first */
+.coaching { display: grid; gap: var(--s-7); }
+.coaching > div { display: grid; gap: var(--s-4); }
+.coaching h3 { font-size: var(--t-md); font-weight: 400; color: var(--ivory-2); }
+.coaching h3 b { font-weight: 500; color: var(--ivory); }
+.coaching .against h3 b { color: var(--accent); }
+.coaching .kind { font-size: var(--t-sm); font-weight: 500; color: var(--ash); }
+.coaching .note { display: grid; gap: var(--s-2); }
+.coaching .kind { margin: 0; }
+.coaching h5 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: var(--t-lg); line-height: 1.25; }
+.coaching p { overflow-wrap: anywhere; }
+.coaching .note p b { font-weight: 500; }
+.coaching blockquote { margin: 0; padding: var(--s-3) var(--s-4); border: 1px dashed var(--line-strong); border-radius: var(--radius); font-family: var(--serif); font-size: var(--t-md); line-height: 1.45; color: var(--ivory-2); }
+.coaching blockquote span { display: block; margin-bottom: var(--s-1); font-family: var(--sans); font-size: var(--t-xs); color: var(--ash); }
+
+/* The performance score: secondary, and said to be */
+.diagnostic { margin-top: var(--s-8); padding-top: var(--s-6); border-top: 1px solid var(--line); }
+.diagnostic .figures { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-7); margin-bottom: var(--s-3); }
+.diagnostic .figures b { font-weight: 500; }
+.diagnostic .against b { color: var(--accent); }
+.diagnostic .standards { max-width: 38em; }

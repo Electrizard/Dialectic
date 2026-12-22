@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Dialog } from '@/components/ds/Dialog';
+import { ReportDialog } from '@/components/ds/ReportDialog';
 import { TickLoader } from '@/components/ds/TickLoader';
 import { TopBar } from '@/components/ds/TopBar';
 import { FIELD, useSingularity, type Horizon } from '@/components/ds/singularity';
 import type { useDebateRoom } from '@/hooks/useDebateRoom';
 import { readNotes, notesKey } from '@/lib/notes';
-import { CRITERIA, SLOW_JUDGING_S, fmtDelta, resultView, type ResultView } from '@/lib/result';
-import { beamSVG } from '@/visual/beam.js';
+import { CRITERIA, SLOW_JUDGING_S, fmtDelta, judgingIdle, resultView, waitingWords, type ResultView } from '@/lib/result';
+import { beamDrop, beamSVG } from '@/visual/beam.js';
 import { motionAllowed } from '@/visual/motion.js';
 
 type Room = ReturnType<typeof useDebateRoom>;
@@ -19,8 +20,8 @@ const FULCRUM = { glow: 0.7, halftone: 0.6, dust: 0.6, disperse: 0 };
 const GREY = { glow: 0.36, halftone: 0.25, dust: 0.15, disperse: 0.06 };
 type Look = typeof RING;
 
-/* The timeline, in seconds: the void settles into the fulcrum, the beam is drawn out of it, then a
-   dot drops for every level awarded, criterion by criterion. The verdict is read when it rests. */
+/* The timeline, in seconds: the void settles into the fulcrum, the beam is drawn out of it, then dots
+   drop into the pans as it tips. The verdict is read when it rests. */
 const T = { move: [0.15, 1.0], draw: [0.85, 1.4], weigh: 1.35, step: 0.22, drop: 0.3 };
 const WEIGH_END = T.weigh + (CRITERIA.length - 1) * T.step + T.drop;
 
@@ -34,7 +35,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 /**
  * Result C: Read, Then Weighed. The ring holds while the judge reads (driven only by the debate
  * row: polling and Realtime in useDebateRoom); when the result lands the void becomes the fulcrum
- * of a balance weighed with the judge's real levels, then the verdict and the rating are read.
+ * of a balance that tips by the judge's margin (older verdicts: by its levels), then the verdict and the rating are read.
  * A click on the balance, Space, Enter or Escape skips the weighing.
  */
 export function Result({ room, userId, debateId }: { room: Room; userId: string; debateId: string }) {
@@ -116,7 +117,7 @@ export function Result({ room, userId, debateId }: { room: Room; userId: string;
     a.at = 'fulcrum';
     const [A, N] = v.levels ?? [null, null];
     const tips = v.lean !== null && v.lean !== 0;
-    const settleAt = A ? WEIGH_END - 0.15 : tips ? T.draw[1] + 0.75 : T.draw[1];
+    const settleAt = A || v.balance ? WEIGH_END - 0.15 : tips ? T.draw[1] + 0.75 : T.draw[1];
     let raf = 0;
     let done = false;
     const settle = () => { if (!done) { done = true; setStage('resolving settled'); } };
@@ -131,6 +132,10 @@ export function Result({ room, userId, debateId }: { room: Room; userId: string;
           sa += A[i] * w; sn += N[i] * w;
         });
         drawBeam(sa, sn, null, reveal);
+      } else if (v.balance) {
+        // The dots fall into both pans together; the beam follows them down to the margin.
+        const w = clamp((t - T.weigh) / (WEIGH_END - T.weigh));
+        drawBeam(v.balance.dots[0] * w, v.balance.dots[1] * w, v.balance.tilt * ease(w), reveal);
       } else if (tips) {
         const k = clamp((t - T.draw[1] + 0.1) / 0.9);
         const e = k === 0 ? 0 : 1 - Math.pow(1 - k, 3) * Math.cos(k * 6);
@@ -142,7 +147,7 @@ export function Result({ room, userId, debateId }: { room: Room; userId: string;
     };
     setStage('resolving');
     const start = fromJudging ? 0 : T.draw[0]; // opened directly: the void is already in place
-    const end = Math.max(settleAt, A ? WEIGH_END : T.draw[1] + 1) + 0.05;
+    const end = Math.max(settleAt, A || v.balance ? WEIGH_END : T.draw[1] + 1) + 0.05;
     if (!motionAllowed()) { frame(99); settle(); return; }
     const t0 = performance.now();
     const step = (ts: number) => {
@@ -170,7 +175,7 @@ export function Result({ room, userId, debateId }: { room: Room; userId: string;
   const settled = stage === 'resolving settled';
   const rating = view?.rating;
   const change = rating && 'delta' in rating ? (rating as { from: number; to: number; delta: number }) : null;
-  const fixed = rating && !('delta' in rating) ? (rating as { elo: number | null; note: string }) : null;
+  const fixed = rating && !('delta' in rating) ? (rating as { elo: number | null; note: string; now?: true }) : null;
   const from = change ? change.from : null;
   const to = change ? change.to : null;
   const [shown, setShown] = useState<number | null>(null);
@@ -195,19 +200,23 @@ export function Result({ room, userId, debateId }: { room: Room; userId: string;
   const notes = useMemo(() => readNotes(window.localStorage, notesKey(userId, debateId)), [userId, debateId]);
   const hasNotes = notes.pins.length > 0 || notes.scratch.trim() !== '';
   const [notesOpen, setNotesOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
 
   // What the wait says, from the row alone.
   const since = d.ended_at ?? d.judging_started_at;
   const slow = judging && !!since && now - Date.parse(since) > SLOW_JUDGING_S * 1000;
   const again = judging && d.judging_attempts > 1;
+  const wait = waitingWords(d.judging_stage, judgingIdle(d, now));
   const waitNote = room.judgeFailed
     ? 'The judge couldn’t be reached. It is asked again automatically; you can also ask now.'
     : slow
       ? 'This is taking longer than usual. The judge tries again on its own, and the result will also be in your history if you leave.'
-      : again ? 'The judge is reading it again.' : null;
+      : again && d.judging_stage ? 'The judge is reading it again.' : null;
 
   const total = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
-  const beamLabel = !view ? '' : view.levels
+  const beamLabel = !view ? '' : view.balance
+    ? !view.lean ? 'The balance is level' : `The balance tips toward ${view.lean > 0 ? view.names[0] : view.names[1]}: ${view.margin?.toLowerCase()}`
+    : view.levels
     ? `The balance: ${total(view.levels[0])} levels for ${view.names[0]}, ${total(view.levels[1])} for ${view.names[1]}`
     : view.lean ? `The balance tips toward ${view.lean > 0 ? view.names[0] : view.names[1]}` : 'The balance, empty';
 
@@ -221,14 +230,15 @@ export function Result({ room, userId, debateId }: { room: Room; userId: string;
           <p className="r-prop">{d.topic}</p>
         </div>
         <div className="stage" onClick={() => skip.current?.()}>
-          <div className="ring" ref={ringRef}><p className="ring-sub">The judge is reading the debate.</p></div>
-          <div className={`scale${view?.void ? ' void' : ''}`}>
+          <div className="ring" ref={ringRef}><p className="ring-sub" aria-live="polite">{wait.title}</p></div>
+          <div className={`scale${view?.void ? ' void' : ''}`} onTransitionEnd={() => placeVoid(true)}
+            style={{ marginBottom: `${(beamDrop(view?.balance?.tilt ?? 0) / 9).toFixed(2)}%` }}>
             <svg viewBox="0 0 900 230" ref={svgRef} role="img" aria-label={beamLabel} />
             <div className="fulcrum" ref={fulcrumRef} aria-hidden="true" />
           </div>
         </div>
         <div className="after">
-          {judging && <p className="wait"><TickLoader label="Judging" /> This usually takes a few seconds.</p>}
+          {judging && <p className="wait"><TickLoader label="Judging" /> {wait.note}</p>}
           {judging && waitNote && <p className="wait-note" role="status">{waitNote}</p>}
           {judging && (slow || room.judgeFailed) && (
             <div className="wait-acts">
@@ -238,6 +248,7 @@ export function Result({ room, userId, debateId }: { room: Room; userId: string;
             </div>
           )}
           <h1 className="verdict" aria-live="polite">{view?.sentence ?? ''}</h1>
+          {view?.margin && view.lean !== 0 && <p className="margin">{view.margin}</p>}
           {view && (
             <p className="rating">
               {change ? (
@@ -247,7 +258,7 @@ export function Result({ room, userId, debateId }: { room: Room; userId: string;
                 </>
               ) : fixed && (fixed.elo !== null || fixed.note) ? (
                 <>
-                  {fixed.elo !== null && <><span className="label">Rating</span> <span className="elo">{fixed.elo}</span>{' '}</>}
+                  {fixed.elo !== null && <><span className="label">{fixed.now ? 'Rating now' : 'Rating'}</span> <span className="elo">{fixed.elo}</span>{' '}</>}
                   {fixed.note && <span className="delta unrated">{fixed.note}</span>}
                 </>
               ) : null}
@@ -258,10 +269,12 @@ export function Result({ room, userId, debateId }: { room: Room; userId: string;
             {view?.judged && <Link className="btn btn-primary" to={`/judgment/${d.id}`}>Read the judgment</Link>}
             <Link className={`btn ${!view ? 'btn-quiet' : view.judged ? 'btn-secondary' : 'btn-primary'}`} to="/dashboard">Back to the arena</Link>
             {view && hasNotes && <button className="btn btn-quiet" type="button" onClick={() => setNotesOpen(true)}>Your notes</button>}
+            {view && <button className="btn btn-quiet" type="button" onClick={() => setReportOpen(true)}>Report or block</button>}
           </div>
         </div>
       </main>
 
+      <ReportDialog open={reportOpen} onClose={() => setReportOpen(false)} debateId={d.id} opponentId={oppId} opponentName={names.opp} />
       <Dialog open={notesOpen} onClose={() => setNotesOpen(false)} labelledBy="notes-title" className="notes-dlg">
         <h2 id="notes-title">Your notes</h2>
         <p className="n-lead">Only on this device. Never sent to {names.opp} or the judge, and cleared a week after the debate.</p>

@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useState, useRef } f
 import type { AuthError, User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { RESET_PASSWORD_PATH } from '@/lib/authRedirect';
+import { LEGAL_VERSIONS } from '@/lib/legal';
+import { clearLocalPlayerData } from '@/lib/notes';
 
 interface AuthContextType {
   user: User | null;
@@ -177,9 +179,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       password,
       options: {
         emailRedirectTo: redirectUrl,
-        data: {
-          username: username
-        }
+        // Ticking the sign-up box accepts these versions; the database records
+        // the acceptance with its own timestamp (handle_new_user).
+        data: { username, ...LEGAL_VERSIONS },
       }
     });
     return { error };
@@ -187,6 +189,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const signOut = async () => {
     await supabase.auth.signOut();
+    try { clearLocalPlayerData(window.localStorage, window.sessionStorage); } catch { /* storage blocked */ }
   };
 
   const requestPasswordReset = async (email: string) => {

@@ -12,10 +12,10 @@ create function pg_temp.act_as(uid uuid) returns void language sql as $$
 $$;
 
 insert into auth.users (id, email, raw_user_meta_data, aud, role) values
-  ('a0000000-0000-0000-0000-00000000000a', 'alice@test.local', '{"username":"alice"}', 'authenticated', 'authenticated'),
-  ('b0000000-0000-0000-0000-00000000000b', 'bob@test.local',   '{"username":"bob"}',   'authenticated', 'authenticated'),
-  ('c0000000-0000-0000-0000-00000000000c', 'carol@test.local', '{"username":"carol"}', 'authenticated', 'authenticated'),
-  ('e0000000-0000-0000-0000-00000000000e', 'erin@test.local',  '{"username":"erin"}',  'authenticated', 'authenticated');
+  ('a0000000-0000-0000-0000-00000000000a', 'alice@test.local', '{"username":"alice","terms_version":"2026-12-22","privacy_version":"2026-12-22"}', 'authenticated', 'authenticated'),
+  ('b0000000-0000-0000-0000-00000000000b', 'bob@test.local',   '{"username":"bob","terms_version":"2026-12-22","privacy_version":"2026-12-22"}',   'authenticated', 'authenticated'),
+  ('c0000000-0000-0000-0000-00000000000c', 'carol@test.local', '{"username":"carol","terms_version":"2026-12-22","privacy_version":"2026-12-22"}', 'authenticated', 'authenticated'),
+  ('e0000000-0000-0000-0000-00000000000e', 'erin@test.local',  '{"username":"erin","terms_version":"2026-12-22","privacy_version":"2026-12-22"}',  'authenticated', 'authenticated');
 
 -- Start from an empty queue, so leftovers in a dev database cannot be matched
 -- with the test players (rolled back with everything else).
@@ -278,7 +278,8 @@ insert into public.debates (id, topic, player1_id, player2_id, player1_side, pla
    'e0000000-0000-0000-0000-00000000000e', 'affirm', 'negate', 'c0000000-0000-0000-0000-00000000000c',
    'active', 'ranked', now() - interval '10 minutes', now() - interval '10 minutes');
 set local role service_role;
-select results_eq($$ select * from public.expire_timed_out_debates() $$,
+-- Only this test's debate: a used local database may hold other abandoned ones.
+select results_eq($$ select x from public.expire_timed_out_debates() x where x::text like 'd5000000%' $$,
   $$ values ('d5000000-0000-0000-0000-000000000005'::uuid) $$, 'sweeper finishes the timed-out debate');
 reset role;
 

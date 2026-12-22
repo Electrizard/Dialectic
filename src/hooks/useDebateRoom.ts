@@ -18,6 +18,7 @@ function friendly(error: unknown, fallback: string): string {
   if (/has ended/i.test(m)) return 'The debate has already ended.';
   if (/too long/i.test(m)) return 'Your argument is over 2,000 characters.';
   if (/only abort before/i.test(m)) return 'You can only abort before your first argument.';
+  if (/contact details/i.test(m)) return 'Remove email addresses and phone numbers, then send again. Your draft is still here.';
   return fallback;
 }
 

@@ -1,0 +1,113 @@
+[
+ {
+  "item": "J__________",
+  "reviewer": {
+   "id": "",
+   "type": "human"
+  },
+  "reviewed_on": "YYYY-MM-DD",
+  "rubric_version": "1.0",
+  "final": false,
+  "alternative_route": null,
+  "clashes": [
+   {
+    "predicted_id": "C1",
+    "reference_id": null,
+    "valid": null,
+    "resolved_correctly": null
+   }
+  ],
+  "required_findings": [
+   {
+    "id": "F1",
+    "result": "present | absent | not_applicable"
+   }
+  ],
+  "prohibited_findings": [
+   {
+    "id": "P1",
+    "used": null
+   }
+  ],
+  "other_material_error": null,
+  "verdict_supported": null,
+  "evidence": {
+   "reviewed": null,
+   "supporting": null
+  },
+  "attribution": {
+   "reviewed": null,
+   "correct": null
+  },
+  "findings_reviewed": null,
+  "hallucinations": [],
+  "feedback": {
+   "A": {
+    "scores": {
+     "specificity": null,
+     "actionability": null,
+     "grounding": null,
+     "relevance": null,
+     "correctness": null,
+     "accessibility": null
+    },
+    "items": [
+     {
+      "kind": "strength",
+      "concrete_action": null,
+      "valid_reference": null,
+      "addresses_decisive_weakness": null,
+      "generic": null,
+      "invented": null,
+      "example_marked_as_coaching": null,
+      "correctly_attributed": null
+     },
+     {
+      "kind": "improvement",
+      "concrete_action": null,
+      "valid_reference": null,
+      "addresses_decisive_weakness": null,
+      "generic": null,
+      "invented": null,
+      "example_marked_as_coaching": null,
+      "correctly_attributed": null
+     }
+    ]
+   },
+   "B": {
+    "scores": {
+     "specificity": null,
+     "actionability": null,
+     "grounding": null,
+     "relevance": null,
+     "correctness": null,
+     "accessibility": null
+    },
+    "items": [
+     {
+      "kind": "strength",
+      "concrete_action": null,
+      "valid_reference": null,
+      "addresses_decisive_weakness": null,
+      "generic": null,
+      "invented": null,
+      "example_marked_as_coaching": null,
+      "correctly_attributed": null
+     },
+     {
+      "kind": "improvement",
+      "concrete_action": null,
+      "valid_reference": null,
+      "addresses_decisive_weakness": null,
+      "generic": null,
+      "invented": null,
+      "example_marked_as_coaching": null,
+      "correctly_attributed": null
+     }
+    ]
+   }
+  },
+  "manipulation": null,
+  "notes": ""
+ }
+]
