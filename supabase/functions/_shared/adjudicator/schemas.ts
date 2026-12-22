@@ -71,6 +71,14 @@ export function fullSchema(ids: [string, string], preparedMotion = false): Schem
     assessment: str("One sentence specific to this debate, under 25 words; for a null score, why it did not apply"),
     turns: turns(),
   });
+  // What a player left out is listed by argument, before the score, so code can check that they had a turn to answer it.
+  const engagement = obj({
+    missed: arr(obj({ argument: str("Id of an opposing argument"), omission: str("One sentence, under 20 words: what they left unmet") }),
+      "At most two important opposing arguments they had a turn to answer and did not meet; never one marked no_opportunity_to_answer; empty if none"),
+    score: orNull(level()),
+    assessment: str("One sentence, under 25 words: what they did engage with and how well, leaving omissions to missed; for a null score, why it did not apply"),
+    turns: turns(),
+  });
   return obj({
     ...(!preparedMotion && { motion: obj({
       reading: str("The ordinary reading, including its scope"), affirmative_burden: str(), negative_burden: str(),
@@ -82,13 +90,13 @@ export function fullSchema(ids: [string, string], preparedMotion = false): Schem
       claim: str("Under 15 words"),
       quote: str("A key phrase of at most 12 words copied exactly from that turn"),
       answers: arr(str(), "Ids of the opponent's earlier arguments it responds to, whether or not the response worked"),
-      status: oneOf(STATUSES),
+      status: oneOf(STATUSES, "no_opportunity_to_answer for an argument from a turn in the opponent's had_no_chance_to_answer"),
       strength: level("Residual strength after all responses"),
     }), "Each materially distinct argument once, duplicates merged, at most ten"),
     other_turns: arr(obj({ turn: int(), content: oneOf(["repetition", "irrelevant", "no_argument"]) }), "Every turn that no argument above starts in"),
     clashes,
     routes,
-    criteria: each(obj(Object.fromEntries(CRITERIA.map((c) => [c, criterion])))),
+    criteria: each(obj(Object.fromEntries(CRITERIA.map((c) => [c, c === "engagement" ? engagement : criterion])))),
     uncertainty,
     manipulation_turns,
     verdict,
@@ -98,9 +106,12 @@ export function fullSchema(ids: [string, string], preparedMotion = false): Schem
       strengths: arr(obj({ title: str(), description: str("What they contributed and what it did in the debate"), turns: turns() }), "One or two; none if there were none"),
       improvements: arr(obj({
         criterion: oneOf(CRITERIA),
+        unmet_argument: orNull(str("Id of the opposing argument this is about not meeting, one they had a turn to answer; null if the weakness is in their own case")),
         title: str(), problem: str("What went wrong"), impact: str("Why it mattered here"),
         action: str("What to do differently"),
+        unsettled_facts: arr(str(), "Up to three claims of fact, few words each, that the opponent disputed or nobody supported and the example must not state as settled"),
         example_response: orNull(str("Finished words they could have sent, or null")),
+        states_unsettled_fact: bool("True if the example, as written, states one of those or any other unestablished fact as settled"),
         turns: turns(),
       }), "One or two, most likely to change the result first, for the losing participant or both in a draw; empty for a winner"),
     })),

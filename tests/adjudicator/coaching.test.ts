@@ -75,4 +75,33 @@ describe("coaching examples", () => {
     expect(r.notes.join()).toMatch(/example dropped \(unfinished\)/);
     expect(JSON.stringify(compactSchema(ids))).not.toContain("example_response");
   });
+
+  /** Player 2 loses, with the given improvements in place of the stand-in's one. */
+  const coached = (...over: object[]) => {
+    const labels = labelsFor("primary"), ids = ["player_1", "player_2"] as [string, string];
+    const content = fakeAnswer({ model: "x", messages: [{ role: "user", content: userMessage(FOUR, labels) }], response_format: { json_schema: { name: "full_judgment", schema: fullSchema(ids) as object } } }, {
+      winner: "A", edit: (a) => { const one = a.feedback.player_2.improvements[0]; a.feedback.player_2.improvements = over.map((o) => ({ ...one, ...o })); },
+    });
+    const r = readFull(content, FOUR, labels);
+    if (!r.ok) throw new Error(r.problems.join());
+    return { list: r.value.feedback.B.improvements, notes: r.notes.join(), revise: r.revise };
+  };
+  const example = "Landlines reach an office, but a pupil who is hurt on the way home has nobody to ask for one.";
+
+  it("two pieces of advice never carry the same example", () => {
+    const other = { problem: "They never compared the harm of a ban with its benefit." };
+    const r = coached({ example_response: example }, { ...other, example_response: `So: ${example}` });
+    expect(r.list.map((x) => x.example_response)).toEqual([example, null]);
+    expect(r.notes).toMatch(/same as the first/);
+    expect(r.revise).toEqual([]);
+    const different = "Taking a phone away in class costs a minute, while a ban costs every pupil the whole day.";
+    expect(coached({ example_response: example }, { ...other, example_response: different }).list[1].example_response).toBe(different);
+  });
+  it("the same advice twice is given once", () => { expect(coached({}, {}).list).toHaveLength(1); });
+  it("an example that states an unsettled fact is withheld, and the advice stands", () => {
+    const r = coached({ unsettled_facts: ["pupils travel home alone"], states_unsettled_fact: true, example_response: example });
+    expect(r.list).toMatchObject([{ example_response: null, action: "Take the objection first and say why it fails." }]);
+    expect(r.notes).toMatch(/unsettled_fact/);
+    expect(r.revise).toEqual([]);
+  });
 });

@@ -1,11 +1,11 @@
 // Three kinds of unfairness seen in real answers: blame for silence after the last turn, a guessed gender, and
 // a motion read with conditions it doesn't have. The debates here are invented for these tests.
 import { describe, expect, it } from "vitest";
-import { blamesForLastTurn } from "../../supabase/functions/_shared/adjudicator/lastTurn.ts";
 import { adjudicate } from "../../supabase/functions/_shared/adjudicator/pipeline.ts";
 import { debateData, labelsFor, unanswerableBy } from "../../supabase/functions/_shared/adjudicator/prepare.ts";
 import { neutral, speaksOfGender } from "../../supabase/functions/_shared/adjudicator/pronouns.ts";
 import { RULES, systemPrompt } from "../../supabase/functions/_shared/adjudicator/prompts.ts";
+import type { FullJudgment } from "../../supabase/functions/_shared/adjudicator/types.ts";
 import { proseOf } from "../../supabase/functions/_shared/adjudicator/publish.ts";
 import { ServiceError } from "../../supabase/functions/_shared/adjudicator/openai.ts";
 import type { JudgeMode } from "../../supabase/functions/_shared/adjudicator/config.ts";
@@ -35,40 +35,66 @@ describe("the last turn", () => {
     expect(unanswerableBy(alone, "A")).toEqual([4, 5]);
   });
 
-  it.each<[string, number[]]>([
-    ["They met the staffing point but did not answer the final concern about parking.", [3]],
-    ["The reply covers cost, but does not address the later argument about noise.", [3]],
-    ["They never responded to turn 4.", [1, 3]],
-    ["The noise problem was not addressed.", [3, 4]],
-    ["Player 2's point about noise was left unanswered.", [3, 4]],
-    ["Turn 3 meets the first point but fails to address the closing, more specific objection.", [2, 3, 4]],
-  ])("notices blame for it: %s", (text, turns) => { expect(blamesForLastTurn(FOUR, "A", text, turns)).toBe(true); });
+  // The stand-in lists one argument per turn, A1 to A4: Player 1 could answer A2 but not A4.
+  const engage = (missed: string[], score = 1, over: Script = {}): Script => ({ winner: "B", ...over, edit: (a) => {
+    a.criteria.player_1.engagement = { missed: missed.map((argument) => ({ argument, omission: `They left ${argument} unmet.` })), score, assessment: "They met the cost objection directly.", turns: [3] };
+  } });
+  const engagement = async (r: ReturnType<typeof judge>) => (await settled(r)).players!.A.criteria.engagement;
 
-  it.each<[string, number[]]>([
-    ["They did not answer the point about noise, though they had turn 3 to do it.", [2, 3]],
-    ["They did not address the later argument about noise.", [2, 3]],
-    ["They did not answer the point about noise.", [3]],
-    ["The final objection about noise is a strong one and outweighs the saving.", [3, 4]],
-    ["Turn 4 shows a real flaw: the saving was counted twice.", [1, 4]],
-    ["They did not show that the saving is large enough to outweigh the noise.", [1, 4]],
-    ["They answered the main objection, though the final point had no reply opportunity.", [3]],
-    ["They did not answer the noise point in their final reply.", [3]],
-    ["They did not answer the final concern, but had no turn left to do so.", [3, 4]],
-  ])("leaves merit, fair blame and excuses alone: %s", (text, turns) => { expect(blamesForLastTurn(FOUR, "A", text, turns)).toBe(false); });
-
-  it("a player who had the last word could have answered everything", () => {
-    expect(blamesForLastTurn(FOUR, "B", "They did not answer the final concern about landlines.", [3, 4])).toBe(false);
+  it("an omission they had a turn to repair is published with the assessment", async () => {
+    const r = judge({ primary: [engage(["A2"])] });
+    expect((await engagement(r)).assessment).toBe("They met the cost objection directly. They left A2 unmet.");
+    expect(r.requests).toHaveLength(1);
+  });
+  it.each<[string, string[], number, string]>([
+    ["next to a fair one", ["A4", "A2"], 1, "They met the cost objection directly. They left A2 unmet."],
+    ["with a score that shows no penalty", ["A4"], 3, "They met the cost objection directly."],
+  ])("an impossible omission is removed without another question: %s", async (_name, missed, score, text) => {
+    const r = judge({ primary: [engage(missed, score)] });
+    expect((await engagement(r)).assessment).toBe(text);
+    expect(r.requests).toHaveLength(1);
+  });
+  it("nobody is faulted for not answering their own argument, or one that isn't listed", async () => {
+    const r = judge({ primary: [engage(["A1", "A9"])] });
+    expect((await engagement(r)).assessment).toBe("They met the cost objection directly.");
+    expect(r.requests).toHaveLength(1);
   });
 
-  const blame = (over: Script = {}): Script => ({ winner: "B", ...over, edit: (a) => { a.criteria.player_1.engagement = { score: 1, assessment: "They did not answer the final concern about rules.", turns: [3] }; } });
+  const status = async (turn: number, given: string) => {
+    const r = judge({ primary: [{ edit: (a) => { a.arguments[turn - 1].status = given; a.arguments.forEach((x: { answers: string[] }) => { x.answers = []; }); } }] });
+    await settled(r);
+    return (r.store.calls[0].output as FullJudgment).arguments[turn - 1];
+  };
+  it("an argument's status follows who could reply, and its strength is left alone", async () => {
+    for (const s of ["unanswered", "acknowledged_only", "answered_unsuccessfully", "no_opportunity_to_answer"]) expect(await status(4, s)).toMatchObject({ status: "no_opportunity_to_answer", strength: 2 });
+    expect(await status(4, "partly_mitigated")).toMatchObject({ status: "partly_mitigated" });
+    expect(await status(2, "no_opportunity_to_answer")).toMatchObject({ status: "unanswered", strength: 2 });
+  });
+
+  const advise = (...unmet: (string | null)[]): Script => ({ winner: "B", edit: (a) => {
+    const one = a.feedback.player_1.improvements[0];
+    a.feedback.player_1.improvements = unmet.map((unmet_argument, i) => ({ ...one, unmet_argument, title: `Advice ${i + 1}`, problem: i ? "The cost was never compared with the benefit." : one.problem, example_response: null }));
+  } });
+  it("advice about an argument they couldn't answer gives way to fair advice", async () => {
+    const r = judge({ primary: [advise("A4", null)] });
+    expect((await settled(r)).players!.A.improvements.map((x) => x.title)).toEqual(["Advice 2"]);
+    expect(r.requests).toHaveLength(1);
+  });
+  it("if it is the only advice, the judge looks again", async () => {
+    const r = judge({ primary: [advise("A4"), advise("A2")] });
+    await settled(r);
+    expect(r.requests).toHaveLength(2);
+  });
+
+  const blame = (over: Script = {}): Script => engage(["A4"], 1, over);
   it("the judge is asked once to look again, and its second answer counts", async () => {
     const r = judge({ primary: [blame(), { winner: "A" }] });
     expect((await settled(r)).result.winner).toBe("A");
     const second = r.requests[1].request.messages;
     expect(second).toHaveLength(4);
-    expect(second[3].content).toMatch(/criteria\.player_1\.engagement: it seems to blame Player 1 .* turn 4, .*on its merits/);
+    expect(second[3].content).toMatch(/criteria\.player_1\.engagement: it rests on Player 1 not meeting A4, from turn 4, .*on its merits/);
     expect(r.store.calls.map((c) => c.valid)).toEqual([true, true]);
-    expect(r.store.calls[0].problems.join()).toMatch(/^fairness: /);
+    expect(r.store.calls[0].problems.some((x) => x.startsWith("fairness: "))).toBe(true);
   });
   it("it is never asked a third time, and a doubt never fails a debate", async () => {
     const r = judge({ primary: [blame()] });
@@ -155,7 +181,7 @@ describe("what the judge is told", () => {
       expect(text).toContain("# Reading the motion");
     }
     // Merit still counts, and each form of motion has its burden.
-    expect(RULES).toMatch(/Judge what such a turn says on its merits/);
+    expect(RULES).toMatch(/counts for exactly what it proves/);
     for (const form of ["Possible", "Universal", "General", "Sufficient", "Recommended", "A choice between two"]) expect(RULES).toContain(`- ${form}`);
   });
 });

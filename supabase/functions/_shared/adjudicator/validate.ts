@@ -3,12 +3,11 @@
 // Three outcomes for anything wrong: harmless slips are repaired by code (a quote
 // with a curly apostrophe, a bad extra turn number); real faults become problems,
 // sent back once for correction; what is still wrong after that can't be used.
-// A fourth, `revise`, is for likely unfairness that wording alone can't prove: worth one
-// more look by the judge, but the answer stays usable if that look never comes.
+// A fourth, `revise`, is for unfairness that removing words can't put right, such as a low score
+// that rests on it: worth one more look, but the answer stays usable if that look never comes.
 import { check, compactSchema, fullSchema } from "./schemas.ts";
-import { EXAMPLE_MAX, exampleFault } from "./coaching.ts";
+import { EXAMPLE_MAX, exampleFault, sameExample } from "./coaching.ts";
 import { motionFor } from "./motions.ts";
-import { blamesForLastTurn } from "./lastTurn.ts";
 import { couldEngage, idsOf, type Labels, replyPossible, unanswerableBy } from "./prepare.ts";
 import { neutral, speaksOfGender } from "./pronouns.ts";
 import {
@@ -105,11 +104,50 @@ class Checker {
     return fair.text;
   }
   private askAgain(why: string) { if (!this.revise.includes(why)) this.revise.push(why); }
-  /** Blame for silence where no reply was possible. */
-  private lastTurn(p: PlayerKey, text: string, turns: number[], where: string) {
-    if (!blamesForLastTurn(this.d, p, text, turns)) return;
-    const late = unanswerableBy(this.d, p).join(", ");
-    this.askAgain(`${where}: it seems to blame ${this.labels.name[p]} for not answering something first said in turn ${late}, which they had no turn left to answer. Judge what turn ${late} says on its merits, but not the silence after it, and reconsider anything that rested on that silence. If the point was made earlier, cite the earlier turn`);
+  /** Whether `p` can fairly be said to have left an argument unmet: it is the opponent's, and `p` had a turn after it. */
+  private missable(p: PlayerKey, id: string, args: ArgumentRecord[]): "yes" | "too_late" | "no" {
+    const a = args.find((x) => x.id === id);
+    if (!a || a.player === p) return "no";
+    return unanswerableBy(this.d, p).includes(a.turn) ? "too_late" : "yes";
+  }
+  private blamedForSilence(p: PlayerKey, id: string, args: ArgumentRecord[], where: string) {
+    this.askAgain(`${where}: it rests on ${this.labels.name[p]} not meeting ${id}, from turn ${args.find((x) => x.id === id)!.turn}, which they had no turn left to answer. Weigh what ${id} says on its merits, but judge them on the turns they had`);
+  }
+
+  /** What a player left unmet, keeping only what they had a chance to meet. */
+  private missed(raw: Raw, p: PlayerKey, args: ArgumentRecord[], where: string): string {
+    const seen = raw.missed.map((m: Raw) => ({ id: m.argument as string, omission: this.prose(m.omission, undefined, p), can: this.missable(p, m.argument, args) }));
+    const late = seen.filter((m: Raw) => m.can === "too_late"), fair = seen.filter((m: Raw) => m.can === "yes");
+    for (const m of late) this.notes.push(`${where}: omission removed, ${m.id} could not be answered`);
+    // The words are gone, but the score was written after them. Ask again only if nothing else explains a low one.
+    if (late.length && !fair.length && raw.score !== null && raw.score <= 2) this.blamedForSilence(p, late[0].id, args, where);
+    return raw.score === null ? "" : fair.slice(0, 2).map((m: Raw) => m.omission).filter(Boolean).join(" ");
+  }
+
+  /** Advice that is fair to give, each piece with an example of its own. */
+  private improvements(raw: Raw[], p: PlayerKey, args: ArgumentRecord[]): FullJudgment["feedback"][PlayerKey]["improvements"] {
+    const who = this.labels.name[p], where = (i: number) => `feedback improvements[${i}] for ${who}`;
+    const late = raw.map((x) => x.unmet_argument !== null && this.missable(p, x.unmet_argument, args) === "too_late");
+    // One about an argument they couldn't answer gives way to one that is fair. If it is the only one, the judge looks again.
+    const some = late.includes(false);
+    if (!some && raw.length) this.blamedForSilence(p, raw[0].unmet_argument, args, where(0));
+    const list = raw.map((x, i) => ({ x, i })).filter(({ i }) => {
+      if (late[i] && some) this.notes.push(`${where(i)}: removed, ${raw[i].unmet_argument} could not be answered`);
+      return !late[i] || !some;
+    }).slice(0, 2).map(({ x, i }) => {
+      const about = (s: string, max?: number) => this.prose(s, max, p);
+      return {
+        criterion: x.criterion, title: about(x.title, 120), problem: about(x.problem), impact: about(x.impact), action: about(x.action),
+        example_response: this.example(x, p, where(i)), turns: this.turns(x.turns, "", false),
+      };
+    });
+    const [first, second] = list;
+    if (second && sameExample(second.problem, first.problem)) { this.notes.push(`${where(1)}: removed, it repeats the first`); return [first]; }
+    if (first?.example_response && second?.example_response && sameExample(second.example_response, first.example_response)) {
+      this.notes.push(`${where(1)}: example dropped (same as the first)`);
+      second.example_response = null;
+    }
+    return list;
   }
   turns(list: number[], where: string, required: boolean): number[] {
     const good = [...new Set(list)].filter((n) => this.turnOf.has(n)).sort((a, b) => a - b);
@@ -219,8 +257,14 @@ class Checker {
       if (a.status === "unanswered" && answered.has(a.id)) {
         a.status = "answered_unsuccessfully"; // the judge recorded the reply, so there was one
         this.notes.push(`arguments ${a.id}: marked unanswered, but a reply to it is recorded`);
-      } else if (a.status === "unanswered" && !replyPossible(this.d, a.turn)) a.status = "no_opportunity_to_answer";
-      else if (a.status === "defeated" && a.strength >= 2) {
+      } else if (!replyPossible(this.d, a.turn)) {
+        // Nobody wrote after it, so no reply met or missed it. An earlier argument may still weaken it.
+        if (["unanswered", "acknowledged_only", "answered_unsuccessfully"].includes(a.status)) a.status = "no_opportunity_to_answer";
+      } else if (a.status === "no_opportunity_to_answer") {
+        a.status = answered.has(a.id) ? "answered_unsuccessfully" : "unanswered";
+        this.notes.push(`arguments ${a.id}: marked as impossible to answer, but there was a turn to do it`);
+      }
+      if (a.status === "defeated" && a.strength >= 2) {
         a.status = "partly_mitigated";
         this.notes.push(`arguments ${a.id}: marked defeated at strength ${a.strength}`);
       }
@@ -229,10 +273,11 @@ class Checker {
   }
 
   /** The example if it is a finished, honest argument for the player's own side; otherwise null. */
-  private example(text: string | null, p: PlayerKey, where: string): string | null {
+  private example(raw: Raw, p: PlayerKey, where: string): string | null {
+    const text: string | null = raw.example_response;
     if (!text?.trim()) return null;
     const mine = this.d.turns.filter((t) => t.player === p).map((t) => t.text).join("\n"), said = cleanProse(text, this.d, EXAMPLE_MAX + 1);
-    const fault = exampleFault(said, this.d.sides[p], mine, [this.d.topic, ...this.d.turns.map((t) => t.text)].join("\n"));
+    const fault = raw.states_unsettled_fact ? "unsettled_fact" : exampleFault(said, this.d.sides[p], mine, [this.d.topic, ...this.d.turns.map((t) => t.text)].join("\n"));
     if (fault) this.notes.push(`${where}: example dropped (${fault})`);
     return fault ? null : said;
   }
@@ -255,8 +300,7 @@ class Checker {
       const mine = raw.criteria[this.labels.id[p]];
       return [p, Object.fromEntries(CRITERIA.map((c) => {
         const x = mine[c], where = `criteria.${this.labels.id[p]}.${c}`;
-        const words = this.prose(x.assessment, undefined, p);
-        if (x.score !== null) this.lastTurn(p, words, x.turns, where);
+        const words = [this.prose(x.assessment, undefined, p), c === "engagement" ? this.missed(x, p, args, where) : ""].filter(Boolean).join(" ");
         if (x.score === null) {
           if (!words) this.problems.push(`${where}: a null score needs its reason in assessment`);
           if (c === "engagement" && couldEngage(this.d, p)) this.problems.push(`${where}: they had a turn after the opponent, so give a score`);
@@ -287,12 +331,7 @@ class Checker {
         strengths: f.strengths.slice(0, 2).map((s: Raw, i: number) => ({
           title: this.prose(s.title, 120, p), description: this.prose(s.description, undefined, p), turns: this.turns(s.turns, `feedback strengths[${i}] for ${who}`, true),
         })),
-        improvements: (needsAdvice ? f.improvements : []).slice(0, 2).map((x: Raw, i: number) => {
-          const about = (s: string, max?: number) => this.prose(s, max, p), where = `feedback improvements[${i}] for ${who}`;
-          const advice = { title: about(x.title, 120), problem: about(x.problem), impact: about(x.impact), action: about(x.action) };
-          this.lastTurn(p, `${advice.problem} ${advice.impact}`, x.turns, where);
-          return { criterion: x.criterion, ...advice, example_response: this.example(x.example_response, p, where), turns: this.turns(x.turns, "", false) };
-        }),
+        improvements: needsAdvice ? this.improvements(f.improvements, p, args) : [],
       }];
     })) as FullJudgment["feedback"];
 

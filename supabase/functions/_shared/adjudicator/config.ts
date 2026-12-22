@@ -14,13 +14,13 @@ export const loadMode = (env: (name: string) => string | undefined): JudgeMode =
 /** Bump when any of these change behaviour, and rerun the evaluations. docs/adjudicator.md lists what each version changed. */
 export const VERSIONS = {
   /** prompts.ts. Also decides whether a saved answer may be reused, so bump it with `schema` too. */
-  prompt: "2026-12-21.4",
+  prompt: "2026-12-22.1",
   /** What the scores and strengths mean. */
   rubric: "1.1",
   /** Margins, who judges, agreement and escalation (score.ts, pipeline.ts, route.ts). */
   policy: "1.2",
   /** What the judges return (schemas.ts). Not the format the app reads. */
-  schema: "2.0",
+  schema: "2.1",
   motions: "1.0",
 } as const;
 

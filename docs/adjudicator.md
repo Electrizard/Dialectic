@@ -75,13 +75,15 @@ Saved answers can be used in either mode, so changing the setting mid-debate nev
 | Found | What happens |
 |---|---|
 | An argument "unanswered" although a reply to it is recorded | Repaired to "answered unsuccessfully": a failed reply is still a reply |
-| "Unanswered" when nobody could reply any more | Marked as no opportunity |
+| "Unanswered" or badly answered when nobody could reply any more; "no opportunity" when somebody could | Put right from the turn order. The argument's strength is left alone |
 | A sole credible route claimed while the loser's case is plausible; an indispensable burden "defeated" while a separate route is open | The reason is relabelled; the margin never relied on it |
 | The same, but the loser's case is rated strong, or a credible route is left | Sent back once |
 | The explanation names another winner or calls a win a draw | Sent back once |
 | Strong weighing credit for a priority the judge itself calls merely asserted | Noted for audits. Code never changes a score |
 | A coaching example that is unfinished, is advice instead of an argument, invents evidence, gives up the player's side, states an amount nobody mentioned, or only repeats what the player had already sent (`coaching.ts`) | The example is dropped, the advice stays, and it is noted |
-| A player blamed for not answering a point from a turn after their own last one (`lastTurn.ts`) | The judge is asked once to look again. Its first answer stays usable if the second is broken, late or never comes |
+| An omission or a piece of advice about an argument the player had no turn left to answer | Removed by code. The judge is asked once to look again only if nothing fair is left: a low engagement score with no other omission, or no other advice. Its first answer stays usable |
+| The same advice or the same example twice | The second is dropped |
+| An example the judge itself says states an unsettled fact as settled | The example is dropped, the advice stays |
 | A player called "he" or "she" (`pronouns.ts`) | Made neutral by code; asked once more only if swapping words can't fix it. People inside the debate keep the pronouns the players used |
 
 Repairs and notes are saved with the call (`problems` on a valid call). The example checks go by wording: they catch
@@ -90,9 +92,9 @@ the plain failures, and only a person can say whether an example is any good.
 ## Fairness rules
 
 - **The last turn.** What it says counts on its merits and can decide the debate; that nobody replied to it counts for nothing.
-  The check goes by wording and cited turns, so it misses some cases and is sometimes wrong. That is why it can only ask for a
-  second look (about 27 s and $0.002 more), never fail an answer. On the 180 benchmark answers saved under prompt .3 it would have
-  asked 17 times (9%); it catches 7 of the 12 cases found by reading 60 of them.
+  The judge lists each argument with its turn, marks the ones nobody could reply to, and names by ID the arguments a player left
+  unmet, before scoring them. Code compares those IDs with the turn order, so it needs no word matching. It can't see blame that is
+  written into a sentence without an ID: the prompt forbids that, and only reading the judgments shows how well it is followed.
 - **Reading a motion.** The reading comes from the motion's own words, before any turn. The form of the claim (possible, universal,
   general, sufficient, recommended, a choice between two) sets the burden, a narrower meaning must be argued for by whoever relies on
   it, and in a choice between two neither is the default. This is instructions only: code can't tell whether a reading is right.
@@ -155,6 +157,7 @@ cost by route (`cost_usd_by_route`), and works out disagreement and escalation f
 | prompt 2026-12-21.3, rubric 1.1, policy 1.1, schema 2.0 | After Phase 1: margins and how two become one; strength and weighing anchors; neutrality between values; limits of an inference; complete, honest coaching; shorter answers. What the independent benchmark ran |
 | policy 1.2 | One judge by default. Prompts, rubric, schema, margins, model and effort unchanged |
 | prompt 2026-12-21.4 | Fairness on the last turn, reading motions by their form, coaching that repairs the named weakness, neutral references to players. Rubric, margins, schema, model and effort unchanged. First real run: the regression comparison of 2026-12-21 (`roadmap.md`) |
+| prompt 2026-12-22.1, schema 2.1 | Omissions and advice name the argument they are about, so code can check that it could be answered; "no opportunity to answer" is a status the judge gives; coaching names unsettled facts before the example. Rubric, margins, model and effort unchanged |
 
 - Changing a model: add its price to `pricing.ts` from OpenAI's pricing page and run the evaluation.
 

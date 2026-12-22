@@ -114,7 +114,7 @@ describe("checks on an answer", () => {
     ["a winner who lost the decisive clash", { edit: (a) => { a.clashes[0].winner = "player_2"; } }, /won every decisive clash/],
     ["a loser without advice", { edit: (a) => { a.feedback.player_2.improvements = []; } }, /at least one specific improvement/],
     ["a null score without a reason", { edit: (a) => { a.criteria.player_1.weighing = { score: null, assessment: " ", turns: [] }; } }, /needs its reason/],
-    ["null engagement after a chance to reply", { edit: (a) => { a.criteria.player_2.engagement = { score: null, assessment: "Poor", turns: [] }; } }, /so give a score/],
+    ["null engagement after a chance to reply", { edit: (a) => { a.criteria.player_2.engagement = { missed: [], score: null, assessment: "Poor", turns: [] }; } }, /so give a score/],
     ["words that name another winner", { explanation: "Player 2 wins because of the last point." }, /names a different winner/],
     ["a score out of range", { edit: (a) => { a.criteria.player_1.clarity.score = 5; } }, /out of range/],
     ["a missing part", { edit: (a) => { delete a.verdict; } }, /missing/],

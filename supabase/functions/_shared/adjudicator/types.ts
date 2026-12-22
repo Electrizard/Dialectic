@@ -81,10 +81,11 @@ export interface CompactJudgment {
 
 /**
  * What became of an argument. A reply that failed is still a reply: "unanswered" means nobody responded.
- * "no_opportunity_to_answer" is set by code, which knows who could still reply.
+ * "no_opportunity_to_answer" marks an argument from a turn its opponent had no turn after. The judge says it while
+ * listing the argument, so what follows builds on it, and code puts it right either way: it knows who could reply.
  */
 export const STATUSES = [
-  "unanswered", "acknowledged_only", "answered_unsuccessfully", "partly_mitigated", "defeated", "restored", "conceded",
+  "unanswered", "acknowledged_only", "answered_unsuccessfully", "partly_mitigated", "defeated", "restored", "conceded", "no_opportunity_to_answer",
 ] as const;
 
 export interface ArgumentRecord {
@@ -95,7 +96,7 @@ export interface ArgumentRecord {
   quote: string;
   /** Ids of the opponent's earlier arguments that this one responds to. */
   answers: string[];
-  status: (typeof STATUSES)[number] | "no_opportunity_to_answer";
+  status: (typeof STATUSES)[number];
   strength: Strength;
 }
 

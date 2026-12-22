@@ -85,9 +85,9 @@ export function fakeAnswer(r: SeenRequest, s: Script = {}): string {
     : { score: null, assessment: "They never had a turn.", turns: [] };
   const couldEngage = (id: string) => turnsOf(id).some((t) => all.some((o) => o < t && !turnsOf(id).includes(o)));
   const improvement = (id: string) => ({
-    criterion: "engagement", title: "Answer the central objection", problem: "The main objection was left standing.",
+    criterion: "engagement", unmet_argument: null, title: "Answer the central objection", problem: "The main objection was left standing.",
     impact: "It decided the debate.", action: "Take the objection first and say why it fails.",
-    example_response: "That would be true only if every case were alike.", turns: [firstTurn(id)],
+    unsettled_facts: [], states_unsettled_fact: false, example_response: "That would be true only if every case were alike.", turns: [firstTurn(id)],
   });
   const { clashes, routes, uncertainty, manipulation_turns, verdict } = compact;
   const prepared = !("motion" in (r.response_format?.json_schema?.schema?.properties ?? {}));
@@ -102,7 +102,7 @@ export function fakeAnswer(r: SeenRequest, s: Script = {}): string {
     criteria: each((id) => {
       const n = Math.max(1, strength(id));
       return {
-        engagement: couldEngage(id) ? score(id, n) : { score: null, assessment: "They had no turn after the opponent.", turns: [] },
+        engagement: { missed: [], ...(couldEngage(id) ? score(id, n) : { score: null, assessment: "They had no turn after the opponent.", turns: [] }) },
         reasoning: score(id, n), justification: score(id, 2), burden_fulfillment: score(id, n), weighing: score(id, 1), clarity: score(id, 3),
       };
     }),

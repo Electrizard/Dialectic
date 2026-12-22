@@ -4,7 +4,7 @@
 // the advice stands without it: that costs the player less than waiting for another answer.
 import type { Side } from "./types.ts";
 
-export type ExampleFault = "unfinished" | "advice_not_argument" | "invented_evidence" | "abandons_position" | "already_said";
+export type ExampleFault = "unfinished" | "advice_not_argument" | "invented_evidence" | "abandons_position" | "already_said" | "unsettled_fact";
 
 /** Longer than this can't be typed or read under a clock (a turn holds 2,000 characters). */
 export const EXAMPLE_MAX = 900;
@@ -61,6 +61,12 @@ const runs = (s: string, n = 4) => { const w = plain(s).match(/[\p{L}\p{N}']+/gu
 function alreadySaid(text: string, theirs: string): boolean {
   const mine = runs(text), said = new Set(runs(theirs));
   return mine.length >= 5 && mine.filter((r) => said.has(r)).length / mine.length > 0.6;
+}
+
+/** True if two examples are mostly the same words: the second would teach nothing new. */
+export function sameExample(a: string, b: string): boolean {
+  const x = runs(a), y = new Set(runs(b));
+  return plain(a).trim() === plain(b).trim() || (x.length >= 5 && x.filter((r) => y.has(r)).length / x.length > 0.6);
 }
 
 const figures = (s: string) => (s.match(/\d[\d,.]*/g) ?? []).map((n) => n.replace(/[,.]+$/, ""));
