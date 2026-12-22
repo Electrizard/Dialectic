@@ -68,7 +68,7 @@ function SignedInBar({ active, onSignOut }: { active: Tab | null; onSignOut: () 
             buttonLabel={`Account menu${profile ? ` for ${profile.username}` : ''}`}
             heading={profile?.username}
             items={[
-              { label: 'Account', note: 'Plan, blocked players, close account', action: () => navigate('/account') },
+              { label: 'Account', note: 'Plan, blocked players, delete account', action: () => navigate('/account') },
               { label: 'Change password', action: () => navigate('/reset-password') },
               premium
                 ? { label: 'Manage subscription', note: 'Change or cancel, on Stripe', action: openPortal }

@@ -82,7 +82,7 @@ We'll usually explain our decision, unless the law prevents it or doing so could
 
 **You keep ownership of what you write.** You give us a non-exclusive, worldwide, royalty-free license to store, copy, display, process and adapt it only as needed to run, protect and improve Dialectic. That includes showing it to your opponent and sending it to service providers such as the AI judge. We won't publish your debates or use them in marketing without your permission. If you're under 18, we use what you write only to run and protect Dialectic and to meet legal obligations, and you can ask us to remove it, as our Privacy Policy explains.
 
-The license ends when the content is deleted from our systems. It continues for debates that remain in your opponent's history after you close your account, as our Privacy Policy explains.
+The license ends when the content is deleted from our systems. It continues for debates that remain in your opponent's history after you delete your account, as our Privacy Policy explains.
 
 You confirm that you have the right to post what you write, and that it doesn't break the law or these terms. If you send us ideas about Dialectic, we may use them without owing you anything.
 
@@ -110,13 +110,13 @@ If your content was removed by mistake, you may send a counter-notice in the sam
 
 **How to cancel.** Open your account page or the account menu, choose **Manage subscription** and cancel on the Stripe page. Cancel before your next renewal date to avoid the next charge. You pay for each month in advance, so after you cancel, you keep every Premium benefit until the end of the month you've paid for, and then it stops renewing.
 
-**Canceling isn't closing your account.** Canceling stops future payments and keeps your account and your Premium until the paid month ends. Closing your account ends your access, including Premium, once the closure is complete, as section 11 explains.
+**Canceling isn't deleting your account.** Canceling stops future payments and keeps your account and your Premium until the paid month ends. Deleting your account ends your access, including Premium, once the deletion is complete, as section 11 explains.
 
 **Refunds.** We'll refund:
 
 - a duplicate charge, or a charge we made by mistake;
 - a charge we confirm was made without the permission of the person whose payment method was used. Tell us the date and amount of the charge. We may ask a few questions to confirm what happened, and we'll cancel the subscription and may close the account involved;
-- a charge made after you asked us to close your account;
+- a charge made after you asked us to delete your account;
 - the latest Premium payment, when we close the account of a player under 13;
 - any payment the law requires us to refund, including where someone under 18 has a legal right to cancel an agreement and get their money back.
 
@@ -151,20 +151,20 @@ We, or those who license to us, own Dialectic's software, design, name and logo.
 
 We may change, pause or end any part of Dialectic. We'll give reasonable notice of major changes when we can. We don't promise that Dialectic will always be available, that an opponent will be found, or that your history will be kept forever.
 
-## 11. Closing your account
+## 11. Deleting your account
 
-You can stop using Dialectic at any time. To close your account, choose **Delete account** on your account page and confirm with your password. A parent or guardian can ask us to close the account of a player under 18.
+You can stop using Dialectic at any time. To delete your account, choose **Delete account** on your account page and confirm with your password. A parent or guardian can ask us to delete the account of a player under 18.
 
-**What happens when you close your account:**
+**What happens when you delete your account:**
 
 - As soon as we receive your request, we cancel your Premium subscription so it won't renew, and you can't start new debates.
-- If you're in a debate, we finish closing the account once that debate has ended.
-- When the closure is complete, you can no longer sign in, and your access, including any Premium time left, ends. That remaining time isn't refunded, unless the law or the "Refunds" part of section 8 says otherwise. **If you'd like to use up the time you've paid for, cancel Premium first and close your account after it ends.**
-- If we charge you after you've asked us to close your account, we'll refund that charge.
+- If you're in a debate, we finish deleting the account once that debate has ended.
+- When the deletion is complete, you can no longer sign in, and your access, including any Premium time left, ends. That remaining time isn't refunded, unless the law or the "Refunds" part of section 8 says otherwise. **If you'd like to use up the time you've paid for, cancel Premium first and delete your account after it ends.**
+- If we charge you after you've asked us to delete your account, we'll refund that charge.
 
 Our Privacy Policy explains what we delete and what we keep.
 
-Sections that by their nature should continue after your account closes will do so, including sections 6, 9, and 12 to 15.
+Sections that by their nature should continue after your account is deleted will do so, including sections 6, 9, and 12 to 15.
 
 ## 12. Disclaimers
 

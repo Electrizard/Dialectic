@@ -95,7 +95,7 @@ OpenAI says it doesn't use data sent through its API to train its models unless 
 ## How long we keep it
 
 - **Account, debate and game information:** while your account is open.
-- **After you close your account:** as described in the next section.
+- **After you delete your account:** as described in the next section.
 - **Records of what you agreed to,** including renewal terms: for at least three years, or one year after your subscription ends if that's later, because the law requires it.
 - **Payment and tax records:** as long as tax, accounting and other laws require.
 - **Reports and records of rule-breaking:** as long as we reasonably need them to keep players safe and enforce our terms. Material we report to NCMEC is kept for the period the law requires.
@@ -103,7 +103,7 @@ OpenAI says it doesn't use data sent through its API to train its models unless 
 
 ## Your choices
 
-**Canceling Premium** stops future payments. It doesn't close your account or delete anything. You can cancel at any time, as our [Terms of Service](/terms) explain.
+**Canceling Premium** stops future payments. It doesn't delete your account or anything in it. You can cancel at any time, as our [Terms of Service](/terms) explain.
 
 Contact us, as explained under "Contact" below, to:
 
@@ -113,11 +113,11 @@ Contact us, as explained under "Contact" below, to:
 
 We may need to confirm that the account is yours. We aim to finish within 30 days, and will tell you if we need longer. You don't have to pay, and we won't treat you differently for asking.
 
-**Closing your account.** Choose **Delete account** on your account page and confirm with your password. Then:
+**Deleting your account.** Choose **Delete account** on your account page and confirm with your password. Then:
 
 - As soon as we receive your request, we cancel any Premium subscription so it won't renew. If a charge happens after your request, we'll refund it.
-- If you're in a debate, we finish closing your account once that debate has ended.
-- When the closure is complete, you can no longer sign in, and any Premium time left ends without a refund, unless the law or our [Terms of Service](/terms) say otherwise. If you'd rather use up the time you've paid for, cancel Premium first and close your account after it ends.
+- If you're in a debate, we finish deleting your account once that debate has ended.
+- When the deletion is complete, you can no longer sign in, and any Premium time left ends without a refund, unless the law or our [Terms of Service](/terms) say otherwise. If you'd rather use up the time you've paid for, cancel Premium first and delete your account after it ends.
 - We delete your email address, sign-in details, age-check record and blocks, and replace your username with a neutral label in our records, including saved verdicts.
 - The AI judge's working notes on a debate, which players don't see, are deleted after 90 days.
 - Each debate also belongs to your opponent's history, so your past arguments and the result stay there, without your username, and ratings aren't recalculated. If an argument contains personal information, tell us and we'll remove that text.
@@ -135,7 +135,7 @@ If you're 13 to 17, you need a parent or legal guardian's permission to use Dial
 **Parents and guardians.** Contact us from your child's account if you want to:
 
 - ask what personal information we have about your child, see their debates, or have their information corrected or deleted;
-- have your child's account closed;
+- have your child's account deleted;
 - withdraw your permission;
 - cancel a Premium subscription paid with your payment method;
 - report something that worries you.

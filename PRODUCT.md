@@ -95,7 +95,7 @@ audience, not a validated one.
   checkout, the footer and the account page. When they change, players accept the new version
   before playing again.
 - The account page (from the account menu) shows the plan and how to cancel, blocked players, and
-  **Close my account** (password needed). Closing removes the email and sign-in; past debates stay
+  **Delete account** (password needed). Deleting removes the email and sign-in; past debates stay
   with a neutral name in place of the username.
 - Players can **report or block** an opponent from the debate room's menu, the result and the
   judgment. Neither is shown to the other player. Blocked players are never matched again.

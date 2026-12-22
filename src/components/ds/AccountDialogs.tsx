@@ -70,7 +70,7 @@ export function LegalGateDialog({ state, onAccepted }: { state: AccountState; on
     <Dialog open onClose={() => { /* must choose */ }} labelledBy="gate-title" className="consent">
       <h2 id="gate-title">Our terms have changed</h2>
       <p>To keep playing, please read and accept <DocLinks />. They explain the rules of play, how Premium and refunds work, and what we do with your information.</p>
-      <p className="consent-more">If you don’t agree, you can sign out and stop using Dialectic. You can still close your account from the account page.</p>
+      <p className="consent-more">If you don’t agree, you can sign out and stop using Dialectic. You can still delete your account from the account page.</p>
       <div className="acts">
         <button className="btn btn-primary" type="button" aria-busy={busy} disabled={busy} onClick={accept}>I accept</button>
         <button className="btn btn-quiet" type="button" onClick={() => navigate('/account')}>Account page</button>

@@ -69,6 +69,6 @@ describe('accountRestriction', () => {
     expect(accountRestriction({ ...base, suspended_until: '2999-01-01T00:00:00Z' })).toMatch(/suspended until/);
     expect(accountRestriction({ ...base, banned: true })).toMatch(/banned/);
     expect(accountRestriction({ ...base, ineligible: true })).toMatch(/age requirements/);
-    expect(accountRestriction({ ...base, banned: true, deletion_requested_at: '2026-12-20T00:00:00Z' })).toMatch(/being closed/);
+    expect(accountRestriction({ ...base, banned: true, deletion_requested_at: '2026-12-20T00:00:00Z' })).toMatch(/being deleted/);
   });
 });

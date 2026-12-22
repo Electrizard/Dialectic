@@ -14,7 +14,7 @@ interface Blocked { user_id: string; username: string; blocked_at: string }
 
 /**
  * /account: the plan and how to cancel it, the documents, blocked players and
- * closing the account (Terms sections 8 and 11, Privacy Policy). Reachable
+ * deleting the account (Terms sections 8 and 11, Privacy Policy). Reachable
  * even while the acceptance gate is up, so a player who won't accept new terms
  * can still leave.
  */
@@ -53,20 +53,19 @@ export default function Account() {
         </section>
 
         <section className="acct-sec" aria-labelledby="docs-h">
-          <h2 id="docs-h">Your agreement</h2>
+          <h2 id="docs-h">Terms and privacy</h2>
           <p>
             <Link className="linkish" to="/terms">Terms of Service</Link> and <Link className="linkish" to="/privacy">Privacy Policy</Link>
-            {accountState?.terms_version && !accountState.needs_acceptance && <> (you accepted version {accountState.terms_version})</>}.
           </p>
-          <p className="acct-sub">To get a copy of your information, correct it, or ask about anything else in the Privacy Policy, email us at the address it gives. Your password can be changed <Link className="linkish" to="/reset-password">here</Link>.</p>
+          <p className="acct-sub">To get a copy of your information, correct it, or ask about anything else, see “Contact” in the Privacy Policy. Your password can be changed <Link className="linkish" to="/reset-password">here</Link>.</p>
         </section>
 
         <BlockedPlayers />
 
         <section className="acct-sec" aria-labelledby="close-h">
-          <h2 id="close-h">Close your account</h2>
+          <h2 id="close-h">Delete account</h2>
           {closing ? (
-            <p>Your account is being closed. It finishes when your last debate ends; you’ll be signed out then.</p>
+            <p>Your account is being deleted. It finishes when your last debate ends; you’ll be signed out then.</p>
           ) : (
             <CloseAccount premium={premium} />
           )}
@@ -145,29 +144,29 @@ function CloseAccount({ premium }: { premium: boolean }) {
     if (data?.status === 'completed') {
       await signOut();
       navigate('/', { replace: true });
-      toast({ title: 'Your account is closed', description: 'Thanks for debating.' });
+      toast({ title: 'Your account is deleted', description: 'Thanks for debating.' });
       return;
     }
     await Promise.all([refreshAccountState(), refreshProfile()]);
     toast({
-      title: data?.status === 'waiting_for_debate' ? 'Your account will close after your debate' : 'Your request is recorded',
-      description: data?.message ?? 'You can’t start new debates now. We finish closing it when your current debate ends.',
+      title: data?.status === 'waiting_for_debate' ? 'Your account will be deleted after your debate' : 'Your request is recorded',
+      description: data?.message ?? 'You can’t start new debates now. We finish deleting it when your current debate ends.',
     });
   };
 
   return (
     <>
-      <p>Closing your account deletes your email, sign-in and blocks. Your username in past debates becomes a neutral name; the debates stay, because they belong to your opponents too. Ratings aren’t recalculated.</p>
-      {premium && <p className="acct-sub">Your subscription is canceled at once and the rest of the month isn’t refunded. To use the time you’ve paid for, cancel your subscription first and close your account when it ends.</p>}
-      <div className="acts"><button className="btn btn-danger" type="button" onClick={() => { setError(null); setOpen(true); }}>Close my account</button></div>
+      <p>Deleting your account removes your email, sign-in and blocks. Your username in past debates becomes a neutral name; the debates stay, because they belong to your opponents too. Ratings aren’t recalculated.</p>
+      {premium && <p className="acct-sub">Your subscription is canceled at once and the rest of the month isn’t refunded. To use the time you’ve paid for, cancel your subscription first and delete your account when it ends.</p>}
+      <div className="acts"><button className="btn btn-danger" type="button" onClick={() => { setError(null); setOpen(true); }}>Delete account</button></div>
       <Dialog open={open} onClose={() => !busy && setOpen(false)} labelledBy="close-title">
-        <h2 id="close-title">Close your account?</h2>
-        <p>This can’t be undone. {premium ? 'Premium ends now and nothing more is charged. ' : ''}If you’re in a debate, we finish closing the account when it ends.</p>
+        <h2 id="close-title">Delete your account?</h2>
+        <p>This can’t be undone. {premium ? 'Premium ends now and nothing more is charged. ' : ''}If you’re in a debate, we finish deleting the account when it ends.</p>
         <form className="a-form" noValidate onSubmit={submit}>
           {error && <p className="form-err" role="alert">{error}</p>}
           <PasswordField id="close-password" label="Your password" autoComplete="current-password" value={password} onChange={setPassword} readOnly={busy} autoFocus />
           <div className="acts">
-            <button className="btn btn-danger" type="submit" aria-busy={busy} disabled={busy}>{busy ? 'Closing your account' : 'Close my account'}</button>
+            <button className="btn btn-danger" type="submit" aria-busy={busy} disabled={busy}>{busy ? 'Deleting your account' : 'Delete account'}</button>
             <button className="btn btn-quiet" type="button" disabled={busy} onClick={() => setOpen(false)}>Keep it</button>
           </div>
         </form>
