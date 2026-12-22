@@ -38,8 +38,9 @@ Blocking:
 4. **Owner: OpenAI.** Confirm that the project behind the live `OPENAI_API_KEY` can use `gpt-6-luna`, has credit and a monthly limit.
    That key dates from July 2025 and may not be the one used for the evaluations. Data controls: no logging for all projects, no
    sharing for training.
-5. **Assistant: rehearse.** Take a fresh backup, restore it to the local database, and apply the migrations to that copy.
-   So far they have only run on test data. This replaces the local database, so ask first; the copy holds private data and stays on this computer.
+5. ~~**Rehearse**~~ Done 2026-12-22 on a private copy of the live database: the live structure matches the repository, the six
+   migrations took about 2 seconds, every account, rating, debate, argument and billing record came through identical, all
+   accounts could accept the documents and queue, and the database tests passed on the copy. Rehearse again if a migration changes.
 6. **Assistant: every check on the exact commit** to be released: unit, database, integration in both judge modes, type checks,
    lint, build, `eval:judge:validate`. The panel's integration tests haven't run since the last judge changes.
 
@@ -52,7 +53,7 @@ Stop at the first check that fails.
 
 | # | Step | Check before going on |
 |---|---|---|
-| 1 | Back up roles, schema and data to `Desktop\Dialectic\backups\<date>-before-release\` (`npx supabase db dump --remote`, three times: `--role-only`, plain, `--data-only`) | Three files, none empty |
+| 1 | Back up roles, schema and data to `Desktop\Dialectic\backups\<date>-before-release\` (`npx supabase db dump --remote`, three times, **one after the other**, since they share a temporary login: `--role-only`, plain, `--data-only --use-copy`) | Three files, none empty |
 | 2a | **[OK]** Set the secrets: `CRON_SECRET` (long and random, never in chat or git) and `ALLOWED_ORIGINS=https://dialectic-delta.vercel.app` | `npx supabase secrets list` shows both names |
 | 2b | **[OK]** Add the `x-cron-secret` header to the live job (SQL in the runbook), same name and schedule | One job of that name; its latest calls still return 200 |
 | 3 | No debate is active, being judged or waiting in the queue. `npx supabase db push --remote --dry-run` lists exactly the expected migrations. **[OK]** Then push without `--dry-run` | `migration list` matches; `cron.job` holds the two old jobs plus `finalize-account-deletions` and `forget-old-adjudication-text`; profile and debate counts unchanged |
@@ -88,4 +89,4 @@ Then for the first day, look at `adjudications.last_error`, no contests, `billin
 | The site is broken | Vercel can restore the previous build at once, but that build can't ask for acceptance: only players who already accepted could start debates. Prefer a quick fix |
 | Data is damaged | Restoring the backup is the last resort, and the owner's decision: everything since is lost |
 
-There is no automatic way back for the database, which is why the rehearsal and backup come first.
+There is no automatic way back for the database, which is why the rehearsal and the backup matter.
