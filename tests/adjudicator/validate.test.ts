@@ -15,7 +15,7 @@ function request(role: Role, d: DebateInput): SeenRequest {
   const ids = [labels.id[labels.order[0]], labels.id[labels.order[1]]] as [string, string];
   return {
     model: "x", messages: [{ role: "user", content: userMessage(d, labels) }],
-    response_format: { json_schema: { name: role === "independent" ? "compact_judgment" : "full_judgment", schema: (role === "independent" ? compactSchema(ids) : fullSchema(ids, role === "chief")) as object } },
+    response_format: { json_schema: { name: { primary: "full_judgment", independent: "compact_judgment", chief: "chief_judgment" }[role], schema: (role === "independent" ? compactSchema(ids) : fullSchema(ids, !!MOTIONS[d.topic])) as object } },
   };
 }
 const full = (s: Script = {}, d = FOUR) => readFull(fakeAnswer(request("primary", d), s), d, labelsFor("primary"));
@@ -71,6 +71,7 @@ describe("output formats", () => {
       Object.values(s.properties).forEach(walk);
     };
     walk(fullSchema(["player_1", "player_2"], true));
+    walk(fullSchema(["player_1", "player_2"]));
     walk(compactSchema(["speaker_x", "speaker_y"]));
   });
   it("put the analysis and scores before the verdict", () => {
@@ -106,14 +107,14 @@ describe("checks on an answer", () => {
     ["an invented quote", { edit: (a) => { a.arguments[0].quote = "phones are the devil"; } }, /not in turn 1/],
     ["a decisive turn that doesn’t exist", { edit: (a) => { a.verdict.decisive_turns = [99]; } }, /at least one turn that exists/],
     ["an argument given to the wrong player", { edit: (a) => { a.arguments[0].participant = "player_2"; } }, /not written by Player 2/],
-    ["a turn nobody read", { edit: (a) => { a.turn_notes.pop(); } }, /no entry for turn 4/],
+    ["a turn nobody read", { edit: (a) => { a.arguments.splice(2, 1); a.arguments[2].answers = []; } }, /nothing about turn 3/],
     ["a winner without a credible route", { strengths: [1, 3] }, /only Player 2 has a credible route/],
     ["a draw with one credible route", { winner: "draw", strengths: [3, 1] }, /not a draw/],
     ["a winner whose own burden was defeated", { edit: (a) => { a.verdict.defeated_burden_of = "player_1"; } }, /yet they are the winner/],
     ["a winner who lost the decisive clash", { edit: (a) => { a.clashes[0].winner = "player_2"; } }, /won every decisive clash/],
     ["a loser without advice", { edit: (a) => { a.feedback.player_2.improvements = []; } }, /at least one specific improvement/],
-    ["a null score without a reason", { edit: (a) => { a.criteria.player_1.weighing.score = null; } }, /needs not_applicable_reason/],
-    ["null engagement after a chance to reply", { edit: (a) => { a.criteria.player_2.engagement = { score: null, assessment: "", turns: [], not_applicable_reason: "Poor" }; } }, /so give a score/],
+    ["a null score without a reason", { edit: (a) => { a.criteria.player_1.weighing = { score: null, assessment: " ", turns: [] }; } }, /needs its reason/],
+    ["null engagement after a chance to reply", { edit: (a) => { a.criteria.player_2.engagement = { score: null, assessment: "Poor", turns: [] }; } }, /so give a score/],
     ["words that name another winner", { explanation: "Player 2 wins because of the last point." }, /names a different winner/],
     ["a score out of range", { edit: (a) => { a.criteria.player_1.clarity.score = 5; } }, /out of range/],
     ["a missing part", { edit: (a) => { delete a.verdict; } }, /missing/],
@@ -129,5 +130,53 @@ describe("checks on an answer", () => {
   });
   it("text that isn’t JSON is a problem, not a crash", () => {
     expect(readFull("sorry", FOUR, labelsFor("primary"))).toEqual({ ok: false, problems: ["The answer was not valid JSON"] });
+  });
+});
+
+describe("one judge, one story", () => {
+  const fixed = (s: Script, d = FOUR) => { const r = full(s, d); if (!r.ok) throw new Error(r.problems.join()); return r; };
+  it("a reply that failed is still a reply", () => {
+    const r = fixed({ edit: (a) => { for (const x of a.arguments) x.status = "unanswered"; } });
+    // Turns 1 to 3 have a recorded reply; nobody could reply to turn 4.
+    expect(r.value.arguments.map((a) => a.status)).toEqual(["answered_unsuccessfully", "answered_unsuccessfully", "answered_unsuccessfully", "no_opportunity_to_answer"]);
+    expect(r.notes).toHaveLength(3);
+  });
+  it("an argument nobody replied to stays unanswered", () => {
+    const r = fixed({ edit: (a) => { for (const x of a.arguments) { x.status = "unanswered"; x.answers = []; } } });
+    expect(r.value.arguments.map((a) => a.status)).toEqual(["unanswered", "unanswered", "unanswered", "no_opportunity_to_answer"]);
+  });
+  it("only an opponent’s earlier argument can have been answered", () => {
+    const r = fixed({ edit: (a) => { a.arguments[0].answers = ["A2", "A3", "A1", "A9"]; a.arguments[2].answers = ["A1", "A2", "A2"]; } });
+    expect(r.value.arguments[0].answers).toEqual([]);
+    expect(r.value.arguments[2].answers).toEqual(["A2"]);
+  });
+  it.each<[string, Script, RegExp]>([
+    ["a sole credible route against a strong case", { strengths: [4, 3], decidedBy: "sole_credible_route" }, /sole credible route, yet Player 2's case is rated strong/],
+    ["a defeated burden beside a surviving credible route", { strengths: [3, 2], defeated: true, decidedBy: "indispensable_burden" }, /yet a credible route is left/],
+    ["an explanation that calls a win a draw", { explanation: "Both made their case. The debate is a draw." }, /calls the debate a draw/],
+  ])("sends back %s", (_name, script, expected) => { expect(problems(script).join("\n")).toMatch(expected); });
+  it("repairs a mislabelled ground without asking again", () => {
+    const weighed = fixed({ strengths: [3, 2], decidedBy: "sole_credible_route" });
+    expect(weighed.value.verdict.decided_by).toBe("comparative_weighing");
+    const open = fixed({ strengths: [2, 1], defeated: true, decidedBy: "indispensable_burden", edit: (a) => { a.routes.player_2.independent_route_survives = true; } });
+    expect(open.value.verdict).toMatchObject({ defeated_burden_of: null, decided_by: "sole_credible_route" });
+    expect(open.notes).toHaveLength(1);
+  });
+  it("notes strong weighing credit for a bare priority, and leaves the score to the judge", () => {
+    const say = (assessment: string) => fixed({ edit: (a) => { a.criteria.player_1.weighing = { score: 3, assessment, turns: [1] }; } });
+    const bare = say("They only asserted that safety matters more.");
+    expect(bare.notes.join()).toMatch(/weighing: scored 3/);
+    expect(bare.value.criteria.A.weighing.score).toBe(3);
+    expect(say("They explained why the harm to many outweighs a small cost.").notes).toEqual([]);
+  });
+  it("uses a prepared reading as given and doesn’t ask the judge for one", () => {
+    const topic = Object.keys(MOTIONS)[0], d = { ...FOUR, topic };
+    expect(JSON.stringify(request("primary", d).response_format)).not.toContain("affirmative_burden");
+    expect(fixed({}, d).value.motion.reading).toBe(MOTIONS[topic].reading);
+    expect(fixed({}).value.motion.reading).toBe("The ordinary reading.");
+  });
+  it("two judges’ worth of prose is not asked for", () => {
+    const text = JSON.stringify(fullSchema(["player_1", "player_2"]));
+    for (const gone of ["grounds", "inference", "impact on", "claim_type", "depends_on", "relations", "turn_notes", "resolutions", "not_applicable_reason"]) expect(text).not.toContain(`"${gone}"`);
   });
 });

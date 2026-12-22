@@ -26,7 +26,7 @@ interface Written {
 const other = (p: PlayerKey): PlayerKey => (p === "A" ? "B" : "A");
 const transcript = (turns: string[], first: PlayerKey) => turns.map((text, i) => ({ turn: i + 1, player: i % 2 ? other(first) : first, text }));
 
-function original(w: Written): BenchmarkCase {
+export function original(w: Written): BenchmarkCase {
   const first = w.first ?? "A";
   return {
     id: w.id, family_id: w.id, suite: "functional", split: "development", benchmark_version: VERSION, title: w.title, purpose: w.purpose,

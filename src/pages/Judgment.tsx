@@ -9,6 +9,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { getOutcome, type Debate, type DebateMessage } from '@/lib/debate';
 import { judgmentView, type Coaching, type CriterionView, type FullView } from '@/lib/judgment';
+import { judgingIdle, waitingWords } from '@/lib/result';
 import { motionAllowed } from '@/visual/motion.js';
 import { DebateNotOpen } from './NotFound';
 import '@/styles/pages/judgment.css';
@@ -94,8 +95,9 @@ export default function Judgment() {
     );
   }
   if (pending) {
+    const wait = waitingWords(debate.judging_stage, judgingIdle(debate, Date.now()));
     return frame(
-      <Cover loading title="The judge is still reading this debate" text="The judgment opens here as soon as it’s ready, usually within a minute or two. You can leave and start another debate: the result will be in your history.">
+      <Cover loading title={wait.title} text={`The judgment opens here as soon as it’s ready. ${wait.note}`}>
         {arena}
       </Cover>,
     );

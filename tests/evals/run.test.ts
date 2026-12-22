@@ -74,7 +74,7 @@ describe("what the judges are sent", () => {
     const bodies: string[] = [], seen = new Set<string>();
     const answer = (i: { config: string; variant: "original" | "labels" | "order"; repeat: number }): AskModel => { const say = standIn({ c: { ...c, id: "narrow-win" }, ...i }); return async (q) => { bodies.push(requestBody(q)); seen.add(`${q.config.model} ${q.schemaName}`); return say(q); }; };
     await evaluate({ mode: "simulated", stages: ["core", "labels", "order", "compare-sol"], cases: [c], root, log: quiet, answer });
-    expect(seen).toEqual(new Set(["gpt-6-luna full_judgment", "gpt-6-luna compact_judgment", "gpt-6.2-sol full_judgment"])); // the chief was reached
+    expect(seen).toEqual(new Set(["gpt-6-luna full_judgment", "gpt-6-luna compact_judgment", "gpt-6.2-sol chief_judgment", "gpt-6.2-sol full_judgment"])); // the chief was reached
     for (const b of bodies) { expect(b).not.toContain("SENTINEL"); expect(b).not.toMatch(/acceptable_outcomes|required_findings|DEVELOPER_AUTHORED|independent_adjudicators/); expect(b).toContain(JSON.stringify(c.transcript[0].text).slice(1, 40)); }
   });
   it("swapping names or order keeps the words, sides and turns", () => {

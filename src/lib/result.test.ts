@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { excerpt, fmtDelta, levelOf, levelsFor, resultView, storedReasoning } from './result';
+import { excerpt, fmtDelta, judgingIdle, levelOf, levelsFor, resultView, storedReasoning, waitingWords } from './result';
 import { scored } from './scored.fixture';
 
 const judgment = {
@@ -143,5 +143,24 @@ describe('a late verdict', () => {
   });
   it('never guesses a change that isn’t recorded yet', () => {
     expect(resultView({ ...late, player1_elo_change: null }, 'loss', 'me', names, 1220, 1200).rating).toEqual({ elo: 1220, note: '' });
+  });
+});
+
+describe('the wait', () => {
+  const at = (judging_stage: string | null, started: string | null = '2026-12-21T10:00:00Z') => ({ judging_stage, judging_started_at: started });
+  const now = Date.parse('2026-12-21T10:01:00Z');
+  it('names the stage the server recorded, and says when nothing is running', () => {
+    expect(waitingWords('reviewing').title).toMatch(/is reading/);
+    expect(waitingWords('resolving').title).toMatch(/third is deciding/);
+    expect(waitingWords('preparing').title).toMatch(/being prepared/);
+    expect(waitingWords(null).title).toBe(waitingWords('reviewing').title);
+    expect(waitingWords(null, judgingIdle(at(null), now)).title).toMatch(/read it again/);
+    expect([judgingIdle(at('reviewing'), now), judgingIdle(at(null, null), now), judgingIdle(at(null), now - 55_000)]).toEqual([false, false, false]);
+  });
+  it('never gives a percentage or hints at who is ahead', () => {
+    for (const s of ['reviewing', 'resolving', 'preparing', null]) for (const idle of [true, false]) {
+      const w = waitingWords(s, idle);
+      expect(`${w.title} ${w.note}`).not.toMatch(/%|\d|win|ahead|lead|player/i);
+    }
   });
 });

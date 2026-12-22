@@ -12,6 +12,7 @@ import { parseArgs } from "node:util";
 import { loadConfig, VERSIONS, type JudgeConfig, type RoleConfig } from "../../supabase/functions/_shared/adjudicator/config.ts";
 import { openaiClient, requestBody, ServiceError, type AskModel, type Request } from "../../supabase/functions/_shared/adjudicator/openai.ts";
 import { adjudicate, type CallRecord, type CallStore } from "../../supabase/functions/_shared/adjudicator/pipeline.ts";
+import { motionFor } from "../../supabase/functions/_shared/adjudicator/motions.ts";
 import { idsOf, userMessage } from "../../supabase/functions/_shared/adjudicator/prepare.ts";
 import { costOf, PRICES_CHECKED } from "../../supabase/functions/_shared/adjudicator/pricing.ts";
 import { correction, systemPrompt } from "../../supabase/functions/_shared/adjudicator/prompts.ts";
@@ -24,6 +25,7 @@ import { BudgetError, BudgetGuard, guarded, REAL_LIMIT_USD, type Mode } from "./
 import { isDerived, isOriginal, isStaged, type BenchmarkCase, type Outcome } from "./format.ts";
 import { checkCases, contamination, frozenProblems, HERE, inputHash, loadCases, readFrozen } from "./load.ts";
 import { SEED } from "./metrics/stats.ts";
+import { REGRESSIONS } from "./regressions.ts";
 import { PRODUCTION, SOL, TERRA, type CallRow, type Manifest, type Opinion, type Row, type Status, type Variant } from "./rows.ts";
 import { saveRun } from "./reporting/files.ts";
 import { SlowError, staged, standIn, type Timed } from "./stand-in.ts";
@@ -39,7 +41,7 @@ const MODELS: Record<string, string> = { [SOL]: "gpt-6.2-sol", [TERRA]: "gpt-6.1
 export interface Item { case: BenchmarkCase; config: string; variant: Variant; repeat: number }
 /** Changes with anything that could change the answer, so an old answer is never mistaken for a new one. */
 export const keyOf = (i: Item, config: JudgeConfig) => [
-  i.case.id, inputHash(i.case), i.config, i.variant, i.repeat, VERSIONS.prompt,
+  i.case.id, inputHash(i.case), i.config, i.variant, i.repeat, VERSIONS.prompt, `policy ${VERSIONS.policy}`,
   i.config === PRODUCTION ? Object.values(config).map((c) => `${c.model}:${c.effort}`).join("+") : `${MODELS[i.config]}:${config.chief.effort}`,
 ].join("|");
 const opinion = (o: { winner: string; margin: number | null } | null): Opinion | null =>
@@ -107,12 +109,12 @@ async function alone(d: DebateInput, config: RoleConfig, ask: AskModel, store: C
   for (let n = 0; n < 2; n++) {
     const base = { role: "primary" as const, effort: config.effort, prompt_version: VERSIONS.prompt, latency_ms: 0 };
     let reply;
-    try { reply = await ask({ config, messages, schemaName: "full_judgment", schema: fullSchema(idsOf(labels), false), timeoutMs: config.timeoutMs }); } catch (error) {
+    try { reply = await ask({ config, messages, schemaName: "full_judgment", schema: fullSchema(idsOf(labels), !!motionFor(d.topic)), timeoutMs: config.timeoutMs }); } catch (error) {
       await store.save({ ...base, model: config.model, valid: false, output: null, problems: [], usage: null, cost_usd: null, error: error instanceof Error ? error.message : "The request failed" });
       throw error;
     }
     const checked = reply.content === null ? { ok: false as const, problems: [`No usable answer (${reply.problem})`] } : readFull(reply.content, d, labels);
-    await store.save({ ...base, model: reply.model, valid: checked.ok, output: checked.ok ? checked.value : null, problems: checked.ok ? [] : checked.problems, usage: reply.usage, cost_usd: costOf(config.model, reply.usage), error: null });
+    await store.save({ ...base, model: reply.model, valid: checked.ok, output: checked.ok ? checked.value : null, problems: checked.ok ? checked.notes : checked.problems, usage: reply.usage, cost_usd: costOf(config.model, reply.usage), error: null });
     if (checked.ok) return checked.value;
     if (reply.content !== null) messages = [...messages, { role: "assistant", content: reply.content }, { role: "user", content: correction(checked.problems) }];
   }
@@ -239,12 +241,12 @@ export function apiKey(): string {
 async function main() {
   const { values: v } = parseArgs({ options: {
     real: { type: "boolean", default: false }, stages: { type: "string" }, suite: { type: "string" }, only: { type: "string" }, limit: { type: "string" }, concurrency: { type: "string", default: "3" },
-    "held-out": { type: "boolean", default: false }, "repeat-cases": { type: "string", default: "8" }, repeats: { type: "string", default: "2" }, "swap-cases": { type: "string" },
+    "held-out": { type: "boolean", default: false }, regressions: { type: "boolean", default: false }, "repeat-cases": { type: "string", default: "8" }, repeats: { type: "string", default: "2" }, "swap-cases": { type: "string" },
   } });
   const stages = v.stages?.split(",").map((s) => s.trim()) as Stage[] | undefined;
   if (stages?.some((s) => !STAGES.includes(s))) throw new Error(`Stages are ${STAGES.join(", ")}`);
   const whole = (name: string, x: string) => { const n = Number(x); if (!Number.isInteger(n) || n < 1) throw new Error(`--${name} must be a whole number above 0`); return n; };
-  const all = loadCases(v["held-out"]), only = v.only?.split(",").map((s) => s.trim());
+  const all = v.regressions ? REGRESSIONS : loadCases(v["held-out"]), only = v.only?.split(",").map((s) => s.trim());
   const missing = only?.filter((id) => !all.some((c) => c.id === id));
   if (missing?.length) throw new Error(`No such debate: ${missing.join(", ")}`);
   const suiteOf = new Map(all.map((c) => [c.id, c.suite]));

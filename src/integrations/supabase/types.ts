@@ -73,14 +73,14 @@ isOneToOne: false
                   ]
                 },"adjudications": {
                   Row: {
-                    "continuations": number,"debate_id": string,"escalation_reasons": (string)[],"finished_at": string | null,"last_error": string | null,"margin": number | null,"motion_version": string | null,"policy_version": string | null,"prompt_version": string | null,"route": string | null,"rubric_version": string | null,"started_at": string,"status": string,"trace": Json | null,"winner": string | null
+                    "continuations": number,"debate_id": string,"escalation_reasons": (string)[],"finished_at": string | null,"last_error": string | null,"margin": number | null,"motion_version": string | null,"policy_version": string | null,"prompt_version": string | null,"route": string | null,"rubric_version": string | null,"schema_version": string | null,"started_at": string,"status": string,"timings": Json | null,"trace": Json | null,"winner": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "continuations"?: number,"debate_id": string,"escalation_reasons"?: (string)[],"finished_at"?: string | null,"last_error"?: string | null,"margin"?: number | null,"motion_version"?: string | null,"policy_version"?: string | null,"prompt_version"?: string | null,"route"?: string | null,"rubric_version"?: string | null,"started_at"?: string,"status"?: string,"trace"?: Json | null,"winner"?: string | null
+                    "continuations"?: number,"debate_id": string,"escalation_reasons"?: (string)[],"finished_at"?: string | null,"last_error"?: string | null,"margin"?: number | null,"motion_version"?: string | null,"policy_version"?: string | null,"prompt_version"?: string | null,"route"?: string | null,"rubric_version"?: string | null,"schema_version"?: string | null,"started_at"?: string,"status"?: string,"timings"?: Json | null,"trace"?: Json | null,"winner"?: string | null
                   }
                   Update: {
-                    "continuations"?: number,"debate_id"?: string,"escalation_reasons"?: (string)[],"finished_at"?: string | null,"last_error"?: string | null,"margin"?: number | null,"motion_version"?: string | null,"policy_version"?: string | null,"prompt_version"?: string | null,"route"?: string | null,"rubric_version"?: string | null,"started_at"?: string,"status"?: string,"trace"?: Json | null,"winner"?: string | null
+                    "continuations"?: number,"debate_id"?: string,"escalation_reasons"?: (string)[],"finished_at"?: string | null,"last_error"?: string | null,"margin"?: number | null,"motion_version"?: string | null,"policy_version"?: string | null,"prompt_version"?: string | null,"route"?: string | null,"rubric_version"?: string | null,"schema_version"?: string | null,"started_at"?: string,"status"?: string,"timings"?: Json | null,"trace"?: Json | null,"winner"?: string | null
                   }
                   Relationships: [
                     {
@@ -217,14 +217,14 @@ isOneToOne: false
                   ]
                 },"debates": {
                   Row: {
-                    "ai_judgment": string | null,"created_at": string,"current_turn": string | null,"end_requested_by": string | null,"ended_at": string | null,"ended_reason": string | null,"id": string,"judging_attempts": number,"judging_started_at": string | null,"player1_elo_change": number | null,"player1_id": string,"player1_side": string | null,"player1_time_remaining": number,"player2_elo_change": number | null,"player2_id": string,"player2_side": string | null,"player2_time_remaining": number,"result_processed": boolean | null,"source": string,"started_at": string | null,"status": string,"tie_requested_by": string | null,"topic": string,"turn_started_at": string | null,"updated_at": string,"winner_id": string | null
+                    "ai_judgment": string | null,"created_at": string,"current_turn": string | null,"end_requested_by": string | null,"ended_at": string | null,"ended_reason": string | null,"id": string,"judging_attempts": number,"judging_stage": string | null,"judging_started_at": string | null,"player1_elo_change": number | null,"player1_id": string,"player1_side": string | null,"player1_time_remaining": number,"player2_elo_change": number | null,"player2_id": string,"player2_side": string | null,"player2_time_remaining": number,"result_processed": boolean | null,"source": string,"started_at": string | null,"status": string,"tie_requested_by": string | null,"topic": string,"turn_started_at": string | null,"updated_at": string,"winner_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_judgment"?: string | null,"created_at"?: string,"current_turn"?: string | null,"end_requested_by"?: string | null,"ended_at"?: string | null,"ended_reason"?: string | null,"id"?: string,"judging_attempts"?: number,"judging_started_at"?: string | null,"player1_elo_change"?: number | null,"player1_id": string,"player1_side"?: string | null,"player1_time_remaining"?: number,"player2_elo_change"?: number | null,"player2_id": string,"player2_side"?: string | null,"player2_time_remaining"?: number,"result_processed"?: boolean | null,"source"?: string,"started_at"?: string | null,"status"?: string,"tie_requested_by"?: string | null,"topic": string,"turn_started_at"?: string | null,"updated_at"?: string,"winner_id"?: string | null
+                    "ai_judgment"?: string | null,"created_at"?: string,"current_turn"?: string | null,"end_requested_by"?: string | null,"ended_at"?: string | null,"ended_reason"?: string | null,"id"?: string,"judging_attempts"?: number,"judging_stage"?: string | null,"judging_started_at"?: string | null,"player1_elo_change"?: number | null,"player1_id": string,"player1_side"?: string | null,"player1_time_remaining"?: number,"player2_elo_change"?: number | null,"player2_id": string,"player2_side"?: string | null,"player2_time_remaining"?: number,"result_processed"?: boolean | null,"source"?: string,"started_at"?: string | null,"status"?: string,"tie_requested_by"?: string | null,"topic": string,"turn_started_at"?: string | null,"updated_at"?: string,"winner_id"?: string | null
                   }
                   Update: {
-                    "ai_judgment"?: string | null,"created_at"?: string,"current_turn"?: string | null,"end_requested_by"?: string | null,"ended_at"?: string | null,"ended_reason"?: string | null,"id"?: string,"judging_attempts"?: number,"judging_started_at"?: string | null,"player1_elo_change"?: number | null,"player1_id"?: string,"player1_side"?: string | null,"player1_time_remaining"?: number,"player2_elo_change"?: number | null,"player2_id"?: string,"player2_side"?: string | null,"player2_time_remaining"?: number,"result_processed"?: boolean | null,"source"?: string,"started_at"?: string | null,"status"?: string,"tie_requested_by"?: string | null,"topic"?: string,"turn_started_at"?: string | null,"updated_at"?: string,"winner_id"?: string | null
+                    "ai_judgment"?: string | null,"created_at"?: string,"current_turn"?: string | null,"end_requested_by"?: string | null,"ended_at"?: string | null,"ended_reason"?: string | null,"id"?: string,"judging_attempts"?: number,"judging_stage"?: string | null,"judging_started_at"?: string | null,"player1_elo_change"?: number | null,"player1_id"?: string,"player1_side"?: string | null,"player1_time_remaining"?: number,"player2_elo_change"?: number | null,"player2_id"?: string,"player2_side"?: string | null,"player2_time_remaining"?: number,"result_processed"?: boolean | null,"source"?: string,"started_at"?: string | null,"status"?: string,"tie_requested_by"?: string | null,"topic"?: string,"turn_started_at"?: string | null,"updated_at"?: string,"winner_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -546,6 +546,9 @@ isOneToOne: true
                            },
 "server_now":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"set_judging_stage":
+{ Args: { "p_attempt": number,"p_debate_id": string,"p_stage": string }; Returns: boolean
                            },
 "submit_turn":
 { Args: { "p_debate_id": string,"p_message": string }; Returns: Json

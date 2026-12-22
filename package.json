@@ -17,6 +17,7 @@
     "eval:judge": "node --experimental-strip-types --disable-warning=ExperimentalWarning evals/adjudicator/run.ts",
     "eval:judge:validate": "node --experimental-strip-types --disable-warning=ExperimentalWarning evals/adjudicator/commands.ts validate",
     "eval:judge:report": "node --experimental-strip-types --disable-warning=ExperimentalWarning evals/adjudicator/commands.ts report",
+    "eval:judge:replay": "node --experimental-strip-types --disable-warning=ExperimentalWarning evals/adjudicator/commands.ts replay",
     "eval:judge:compare": "node --experimental-strip-types --disable-warning=ExperimentalWarning evals/adjudicator/commands.ts compare",
     "eval:judge:review": "node --experimental-strip-types --disable-warning=ExperimentalWarning evals/adjudicator/commands.ts review",
     "eval:judge:software": "vitest run --reporter=json --outputFile=evals/adjudicator/results/software-tests.json",

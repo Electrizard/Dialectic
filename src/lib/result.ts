@@ -63,6 +63,25 @@ export function fmtDelta(d: number): string {
  */
 export const SLOW_JUDGING_S = 150;
 
+/**
+ * What the wait says, from the stage the server recorded: only what is really happening, never a
+ * percentage or a guess, and never who is ahead. Unknown or missing stages read as the first,
+ * unless the last attempt ended without a verdict (`idle`) and the next one hasn't begun.
+ */
+export function waitingWords(stage: string | null, idle = false): { title: string; note: string } {
+  const leave = 'You can leave: the result will be in your history.';
+  if (!stage && idle) return { title: 'The judge will read it again.', note: `The last try didn’t finish; the next starts within a few minutes. ${leave}` };
+  switch (stage) {
+    case 'resolving': return { title: 'Two readings differed. A third is deciding.', note: `This one takes a little longer. ${leave}` };
+    case 'preparing': return { title: 'The verdict is being prepared.', note: 'Almost there.' };
+    default: return { title: 'The judge is reading the debate.', note: `This usually takes under a minute. ${leave}` };
+  }
+}
+
+/** An attempt shows its first stage at once, so none after this long means it failed. */
+export const judgingIdle = (d: { judging_stage: string | null; judging_started_at: string | null }, now: number) =>
+  !d.judging_stage && !!d.judging_started_at && now - Date.parse(d.judging_started_at) > 20_000;
+
 /** Dots shared between the pans of a judged debate. */
 export const BALANCE_DOTS = 20;
 

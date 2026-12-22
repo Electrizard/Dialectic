@@ -20,7 +20,13 @@ export type AskModel = (r: Request) => Promise<Reply>;
 /** The service failed, not the answer. Usage is unknown. */
 export class ServiceError extends Error {
   readonly status: number | null;
-  constructor(message: string, status: number | null) { super(message); this.status = status; }
+  /** Likely to pass by itself in a moment: a dropped connection, a rate limit, a server error. Never a timeout or a used-up quota. */
+  readonly transient: boolean;
+  constructor(message: string, status: number | null) {
+    super(message);
+    this.status = status;
+    this.transient = status === null ? !/too long/.test(message) : (status === 429 && !/quota/.test(message)) || status >= 500;
+  }
 }
 
 export function requestBody(r: Request): string {

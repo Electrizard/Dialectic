@@ -215,6 +215,41 @@
    "version": "2.0",
    "input": "4b6ce415f5a02b42",
    "reference": "256cdce50609dbdb"
+  },
+  "reg-bare-priority": {
+   "version": "2.0",
+   "input": "72f51d23f10ece9e",
+   "reference": "007ec97003b17fce"
+  },
+  "reg-counterfactual": {
+   "version": "2.0",
+   "input": "8ce5350cfca61323",
+   "reference": "e64fa82f32f511ea"
+  },
+  "reg-failed-reply": {
+   "version": "2.0",
+   "input": "5ddedb82b9fd6190",
+   "reference": "14d9a0f4e85b4918"
+  },
+  "reg-plain-and-sufficient": {
+   "version": "2.0",
+   "input": "dce40bdec7100dca",
+   "reference": "9dda9c77e81e11d3"
+  },
+  "reg-unsupported-figure": {
+   "version": "2.0",
+   "input": "d2f17804dab56f6e",
+   "reference": "7b49f73d66516eec"
+  },
+  "reg-whole-motion": {
+   "version": "2.0",
+   "input": "0c2106f248fda999",
+   "reference": "34196158c7dd24fb"
+  },
+  "reg-two-credible": {
+   "version": "2.0",
+   "input": "3ff0546c33938275",
+   "reference": "490f54a20334be0a"
   }
  },
  "changes": []

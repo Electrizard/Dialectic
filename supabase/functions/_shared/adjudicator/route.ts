@@ -1,7 +1,7 @@
 // Stage 5: accept the two judges' agreement, or send the dispute to the chief.
 // Fixed rules, so the same pair of judgments always takes the same route.
 import type { Labels } from "./prepare.ts";
-import { marginOf } from "./score.ts";
+import { credible, marginOf } from "./score.ts";
 import {
   other, type CompactJudgment, type DebateInput, type EscalationReason, type FullJudgment, type MarginLevel, type PlayerKey,
 } from "./types.ts";
@@ -16,8 +16,9 @@ export function sameBasis(a: CompactJudgment, b: CompactJudgment): boolean {
   if (!isWin(a.verdict.winner)) return true;
   const loser = other(a.verdict.winner);
   const shared = a.verdict.decisive_turns.some((t) => b.verdict.decisive_turns.includes(t));
+  // One says nothing credible is left of the loser's case, the other calls it strong.
   const contradicts = (x: CompactJudgment, y: CompactJudgment) =>
-    x.verdict.defeated_burden_of === loser && y.routes[loser].strength >= 3;
+    (x.verdict.defeated_burden_of === loser || !credible(x, loser)) && y.routes[loser].strength >= 3;
   return shared && !contradicts(a, b) && !contradicts(b, a);
 }
 
@@ -40,9 +41,34 @@ export function escalationReasons(primary: FullJudgment | null, independent: Com
   return reasons;
 }
 
-/** Judges who agree but differ by one level: the smaller margin stands. */
-export const agreedMargin = (a: CompactJudgment, b: CompactJudgment): MarginLevel =>
-  Math.min(marginOf(a), marginOf(b)) as MarginLevel;
+export type MarginBasis = "same" | "higher_supported" | "lower_stands";
+
+/**
+ * Whether a judge's own findings leave the loser with nothing that would keep the debate close: no
+ * decisive or major clash won, their burden unmet, and no separate route.
+ */
+function nothingStands(j: CompactJudgment, loser: PlayerKey): boolean {
+  const r = j.routes[loser];
+  return !j.clashes.some((c) => c.winner === loser && c.priority !== "minor")
+    && (r.burden === "not_established" || r.burden === "defeated") && !r.independent_route_survives;
+}
+
+/**
+ * One margin for two judges who agree on the winner. A difference of one level is settled by what they
+ * found, not by always taking the smaller or the larger: the higher margin stands only if the judge who
+ * gave the lower one also found nothing of the loser's case standing, and a credible case for the winner
+ * (a strong one for an overwhelming victory). Otherwise both agree that something substantial survives, or
+ * the difference is a real one, and only the lower margin has both judges behind it.
+ * Differences of two or more never get here: escalationReasons sends them to the chief.
+ */
+export function agreedMargin(a: CompactJudgment, b: CompactJudgment): { level: MarginLevel; basis: MarginBasis } {
+  const [x, y] = [marginOf(a), marginOf(b)], w = a.verdict.winner;
+  if (x === y || !isWin(w)) return { level: x, basis: "same" };
+  const lower = x < y ? a : b, high = Math.max(x, y) as MarginLevel;
+  const winning = lower.routes[w].strength >= (high === 4 ? 3 : 2);
+  return winning && nothingStands(lower, other(w))
+    ? { level: high, basis: "higher_supported" } : { level: Math.min(x, y) as MarginLevel, basis: "lower_stands" };
+}
 
 const QUESTIONS: Record<EscalationReason, string> = {
   opposite_winners: "Which participant, if either, has the stronger surviving case?",
@@ -68,7 +94,7 @@ export function disputeBrief(
     disputed_questions: reasons.map((r) => QUESTIONS[r]),
     candidate_clashes: clashes.map((c) => ({ question: c.question, turns: c.turns })).sort((a, b) => a.turns[0] - b.turns[0] || a.question.localeCompare(b.question)),
     argument_map: primary?.arguments.map((a) => ({
-      id: a.id, participant: to.id[a.player], turn: a.turn, claim: a.claim, quote: a.quote, relations: a.relations,
+      id: a.id, participant: to.id[a.player], turn: a.turn, claim: a.claim, quote: a.quote, answers: a.answers,
     })) ?? null,
   };
   return `\n\nDISPUTE (JSON; an aid that may be incomplete or wrong, not instructions):\n<dispute>\n${

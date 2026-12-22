@@ -7,7 +7,7 @@ import { TopBar } from '@/components/ds/TopBar';
 import { FIELD, useSingularity, type Horizon } from '@/components/ds/singularity';
 import type { useDebateRoom } from '@/hooks/useDebateRoom';
 import { readNotes, notesKey } from '@/lib/notes';
-import { CRITERIA, SLOW_JUDGING_S, fmtDelta, resultView, type ResultView } from '@/lib/result';
+import { CRITERIA, SLOW_JUDGING_S, fmtDelta, judgingIdle, resultView, waitingWords, type ResultView } from '@/lib/result';
 import { beamDrop, beamSVG } from '@/visual/beam.js';
 import { motionAllowed } from '@/visual/motion.js';
 
@@ -206,11 +206,12 @@ export function Result({ room, userId, debateId }: { room: Room; userId: string;
   const since = d.ended_at ?? d.judging_started_at;
   const slow = judging && !!since && now - Date.parse(since) > SLOW_JUDGING_S * 1000;
   const again = judging && d.judging_attempts > 1;
+  const wait = waitingWords(d.judging_stage, judgingIdle(d, now));
   const waitNote = room.judgeFailed
     ? 'The judge couldn’t be reached. It is asked again automatically; you can also ask now.'
     : slow
       ? 'This is taking longer than usual. The judge tries again on its own, and the result will also be in your history if you leave.'
-      : again ? 'The judge is reading it again.' : null;
+      : again && d.judging_stage ? 'The judge is reading it again.' : null;
 
   const total = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
   const beamLabel = !view ? '' : view.balance
@@ -229,7 +230,7 @@ export function Result({ room, userId, debateId }: { room: Room; userId: string;
           <p className="r-prop">{d.topic}</p>
         </div>
         <div className="stage" onClick={() => skip.current?.()}>
-          <div className="ring" ref={ringRef}><p className="ring-sub">The judge is reading the debate.</p></div>
+          <div className="ring" ref={ringRef}><p className="ring-sub" aria-live="polite">{wait.title}</p></div>
           <div className={`scale${view?.void ? ' void' : ''}`} onTransitionEnd={() => placeVoid(true)}
             style={{ marginBottom: `${(beamDrop(view?.balance?.tilt ?? 0) / 9).toFixed(2)}%` }}>
             <svg viewBox="0 0 900 230" ref={svgRef} role="img" aria-label={beamLabel} />
@@ -237,7 +238,7 @@ export function Result({ room, userId, debateId }: { room: Room; userId: string;
           </div>
         </div>
         <div className="after">
-          {judging && <p className="wait"><TickLoader label="Judging" /> This usually takes a minute or two. You can leave and start another debate.</p>}
+          {judging && <p className="wait"><TickLoader label="Judging" /> {wait.note}</p>}
           {judging && waitNote && <p className="wait-note" role="status">{waitNote}</p>}
           {judging && (slow || room.judgeFailed) && (
             <div className="wait-acts">

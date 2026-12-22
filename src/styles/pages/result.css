@@ -42,7 +42,7 @@
 
 /* Below: the wait, then the verdict */
 :where(html.result-page) .after { display: grid; justify-items: center; gap: var(--s-4); max-width: 38rem; min-height: 15.5rem; align-content: start; }
-:where(html.result-page) .wait { display: inline-flex; align-items: center; gap: var(--s-3); font-size: var(--t-sm); color: var(--ivory-2); transition: opacity 280ms var(--ease); }
+:where(html.result-page) .wait { display: grid; justify-items: center; gap: var(--s-3); max-width: 30em; line-height: 1.5; text-wrap: balance; font-size: var(--t-sm); color: var(--ivory-2); transition: opacity 280ms var(--ease); }
 :where(html.result-page) .wait:empty, :where(html.result-page) .res:not(.judging) .wait { display: none; }
 :where(html.result-page) .verdict { font-family: var(--serif); font-weight: 500; font-size: clamp(2rem, 3.6vw, 3rem); line-height: 1.04; letter-spacing: -0.01em; text-wrap: balance; }
 :where(html.result-page) .verdict:empty { display: none; }

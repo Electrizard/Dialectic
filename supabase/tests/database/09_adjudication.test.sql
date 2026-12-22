@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(31);
+select plan(40);
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true),
@@ -43,13 +43,24 @@ select ok(public.release_debate_judging('d9000000-0000-0000-0000-000000000001'),
 select ok(public.release_debate_judging('d9000000-0000-0000-0000-000000000001'), 'third continuation');
 select is(public.release_debate_judging('d9000000-0000-0000-0000-000000000001'), false, 'no fourth: nothing can loop');
 
+-- ---------------------------------------------------------------- progress players can see
+reset role;
+select ok(not has_function_privilege('authenticated', 'public.set_judging_stage(uuid, integer, text)', 'execute'), 'players can''t set the stage');
+select ok(not has_function_privilege('anon', 'public.set_judging_stage(uuid, integer, text)', 'execute'), 'nor can visitors (stage)');
+set local role service_role;
+select is(public.set_judging_stage('d9000000-0000-0000-0000-000000000001', 1, 'reviewing'), false, 'nobody holds the debate: nothing to show');
 -- ---------------------------------------------------------------- one result, one rating change
 select isnt(public.claim_debate_judging('d9000000-0000-0000-0000-000000000001'), null, 'claimed again');
+select ok(public.set_judging_stage('d9000000-0000-0000-0000-000000000001', 1, 'reviewing'), 'the run that holds it shows its stage');
+select is(public.set_judging_stage('d9000000-0000-0000-0000-000000000001', 0, 'preparing'), false, 'an older run can''t');
+select is((select judging_stage from public.debates where id = 'd9000000-0000-0000-0000-000000000001'), 'reviewing', 'and the stage is unchanged');
+select throws_ok($$ select public.set_judging_stage('d9000000-0000-0000-0000-000000000001', 1, 'Player 1 is ahead') $$, '23514', null, 'only the three stages exist');
 select ok(public.apply_debate_result('d9000000-0000-0000-0000-000000000001', null, '{"winner":"No clear winner","schema_version":"1.0"}', true), 'the draw is recorded');
 select is(public.apply_debate_result('d9000000-0000-0000-0000-000000000001', 'a9000000-0000-0000-0000-00000000000a', '{"winner":"Player 1"}', true), false, 'a late second result is ignored');
 select results_eq($$ select ties, wins, losses from public.profiles where user_id in ('a9000000-0000-0000-0000-00000000000a', 'b9000000-0000-0000-0000-00000000000b') $$,
                   $$ values (1, 0, 0), (1, 0, 0) $$, 'one tie each');
 select is(public.release_debate_judging('d9000000-0000-0000-0000-000000000001'), false, 'a decided debate can''t be released');
+select is(public.set_judging_stage('d9000000-0000-0000-0000-000000000001', 1, 'resolving'), false, 'nor get a new stage');
 
 -- ---------------------------------------------------------------- forgetting
 insert into public.adjudication_calls (debate_id, role, model, effort, prompt_version, valid, output, problems, input_tokens, cached_tokens, output_tokens, reasoning_tokens, cost_usd, latency_ms, created_at) values
@@ -79,12 +90,14 @@ update public.adjudications set status = 'final', route = 'agreement', winner = 
 insert into public.adjudications (debate_id, status, route, winner, margin, escalation_reasons, trace, finished_at) values
   ('d9000000-0000-0000-0000-000000000002', 'final', 'reviewed', 'A', 2, '{opposite_winners}',
    '{"primary":{"winner":"A","margin":2},"independent":{"winner":"B","margin":1},"chief":{"winner":"A","margin":2}}', now() + interval '40 seconds');
+update public.adjudications set timings = '{"first_judges": 9000, "whole_run": 9500}' where debate_id = 'd9000000-0000-0000-0000-000000000001';
 create temp table r as select public.admin_judge_report(30) as j;
 select is((select (j ->> 'escalation_rate')::numeric from r), 0.5, 'escalation rate');
 select is((select (j #>> '{escalation_reasons,opposite_winners}')::int from r), 1, 'escalation reasons');
 select is((select (j ->> 'winner_disagreement_rate')::numeric from r), 0.5, 'disagreement rate');
 select is((select (j #>> '{cost_usd,average}')::numeric from r), 0.003, 'average cost per debate');
 select is((select (j #>> '{calls,primary gpt-6-luna,output}')::int from r), 100, 'tokens by judge');
+select is((select (j #>> '{median_ms_by_step,agreement,first_judges}')::int from r), 9000, 'where the time goes');
 
 select * from finish();
 rollback;

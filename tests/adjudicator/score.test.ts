@@ -34,6 +34,7 @@ describe("margin", () => {
   it("follows the ordered rules", () => {
     expect(marginOf(found(3, 0))).toBe(4);
     expect(marginOf(found(2, 1, { defeated_burden_of: "B" }))).toBe(3);
+    expect(marginOf(found(2, 1))).toBe(2);
     expect(marginOf(found(3, 1))).toBe(3);
     expect(marginOf(found(3, 2, { decided_by: "substantive_tiebreaker" }))).toBe(1);
     expect(marginOf(found(3, 2))).toBe(2);
@@ -43,6 +44,25 @@ describe("margin", () => {
   it("a defeated burden isn’t decisive while the loser keeps a credible route", () => {
     expect(marginOf(found(3, 3, { defeated_burden_of: "B" }))).toBe(2);
     expect(marginOf(found(2, 1, { defeated_burden_of: "B" }, true))).toBe(2);
+  });
+  it("a sole credible route is at least clear, however cautious the word for the advantage", () => {
+    for (const win of [2, 3, 4] as const) for (const lose of [0, 1] as const) for (const advantage of ["limited", "material", "none"] as const) for (const decided_by of ["sole_credible_route", "comparative_weighing", "substantive_tiebreaker"] as const) {
+      expect(marginOf(found(win, lose, { advantage, decided_by }))).toBeGreaterThanOrEqual(2);
+    }
+  });
+  it("narrow needs a credible case on both sides, or none on either", () => {
+    expect(marginOf(found(2, 2, { advantage: "limited" }))).toBe(1);
+    expect(marginOf(found(4, 3, { decided_by: "substantive_tiebreaker" }))).toBe(1);
+    expect(marginOf(found(1, 1, { decided_by: "indispensable_burden" }))).toBe(1);
+  });
+  it("an adequate case that wholly defeats the other is decisive; overwhelming needs a strong one", () => {
+    expect(marginOf(found(2, 0, { advantage: "limited" }))).toBe(3);
+    expect(marginOf(found(1, 0))).toBe(1);
+    expect(marginOf(found(4, 0))).toBe(4);
+  });
+  it("never reads the scores: the same findings give the same margin, whoever is A or B", () => {
+    const x = found(2, 1), swapped = { routes: { A: x.routes.B, B: x.routes.A }, verdict: { ...x.verdict, winner: "B" as const } };
+    expect(marginOf(swapped)).toBe(marginOf(x));
   });
   it("maps to the scale, on the winner’s side", () => {
     expect(marginView(2, "B")).toEqual({ level: 2, label: "Clear victory", scale: { A: 35, B: 65 }, rotation_degrees: 9 });

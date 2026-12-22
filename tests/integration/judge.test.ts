@@ -23,7 +23,9 @@ type Role = ReturnType<typeof roleOf>;
 const openai = {
   requests: [] as (SeenRequest & Record<string, unknown>)[],
   moderationRequests: [] as { input: string[]; model: string }[],
-  say: {} as Partial<Record<Role, Script | { status: number }>>,
+  say: {} as Partial<Record<Role, Script | { status: number; times?: number }>>,
+  /** Holds a judge's answer back until it resolves. */
+  hold: {} as Partial<Record<Role, Promise<void>>>,
 };
 const FLAG_WORD = "FLAGTHIS"; // moderation flags any text containing it
 const rolesAsked = () => openai.requests.map(roleOf);
@@ -85,8 +87,11 @@ beforeAll(async () => {
     let reply: unknown;
     if (req.url === "/v1/chat/completions") {
       openai.requests.push(body);
-      const step = openai.say[roleOf(body)] ?? {};
+      const role = roleOf(body);
+      await openai.hold[role];
+      const step = openai.say[role] ?? {};
       if ("status" in step) {
+        if (step.times && --step.times === 0) openai.say[role] = {};
         status = step.status as number;
         reply = { error: { message: "fake outage", code: "fake_outage" } };
       } else {
@@ -119,6 +124,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
+  server?.closeAllConnections(); // kept-alive connections from the functions would hold it open
   await new Promise((resolve) => server?.close(resolve));
 });
 
@@ -126,6 +132,7 @@ afterEach(() => {
   openai.requests.length = 0;
   openai.moderationRequests.length = 0;
   openai.say = {};
+  openai.hold = {};
 });
 
 async function storedJudgment(debateId: string) {
@@ -266,7 +273,41 @@ describe("the chief adjudicator", () => {
   });
 });
 
+describe("while it is being judged", () => {
+  it("players see the real stage and nothing about who is ahead; nobody can start a second judging", async () => {
+    let release!: () => void;
+    openai.hold = { chief: new Promise<void>((r) => { release = r; }) };
+    openai.say = { primary: { winner: "A" }, independent: { winner: "B" }, chief: { winner: "B" } };
+    const debateId = await playDebate(ann, ben, ARGS), before = await ratings();
+    const seen = async (p: Player) => (await p.client.from("debates").select("*").eq("id", debateId).single()).data!;
+    try {
+      expect((await callJudge(ann.token, debateId)).status).toBe(202);
+      const row = await until(() => seen(ben), (d) => d.judging_stage === "resolving", "the third judge");
+      expect(row).toMatchObject({ result_processed: false, ai_judgment: null, winner_id: null, player1_elo_change: null });
+      // Both players and the job ask again meanwhile.
+      const again = await Promise.all([callJudge(ann.token, debateId), callJudge(ben.token, debateId)]);
+      expect(again.map((r) => r.body.message)).toEqual(["Nothing to judge", "Nothing to judge"]);
+      expect((await ben.client.rpc("set_judging_stage", { p_debate_id: debateId, p_attempt: 1, p_stage: "preparing" })).error?.code).toBe("42501");
+      // The first two answers are on record already, though the run hasn't ended.
+      await until(() => calls(debateId), (c) => c.length === 2, "the saved answers");
+      expect(await ratings()).toEqual(before);
+    } finally { release(); }
+    await until(() => record(debateId), (r) => r?.status === "final", "the verdict");
+    expect(openai.requests).toHaveLength(3);
+    expect((await record(debateId))!.timings).toMatchObject({ retries: 0, first_judges: expect.any(Number), chief: expect.any(Number), whole_run: expect.any(Number) });
+    expect(await ratings()).not.toEqual(before);
+  });
+});
+
 describe("when something goes wrong", () => {
+  it("a passing blip is asked again within the same run", async () => {
+    openai.say = { independent: { status: 503, times: 1 } };
+    const debateId = await playDebate(ann, ben, ARGS);
+    expect((await judged(ann, debateId)).judging_attempts).toBe(1);
+    expect((await calls(debateId)).filter((c) => c.role === "independent").map((c) => [c.valid, c.error])).toEqual([[false, "OpenAI 503 fake_outage"], [true, null]]);
+    expect(rolesAsked().filter((r) => r === "primary")).toHaveLength(1);
+  });
+
   it("an outage is retried by the job, without asking the judge who already answered", async () => {
     openai.say = { independent: { status: 503 } };
     // Words of its own: the job may also find other debates to judge in this local database.
@@ -276,6 +317,8 @@ describe("when something goes wrong", () => {
     await until(() => record(debateId), (r) => !!r?.last_error, "the failure");
     expect((await record(debateId))!.last_error).toBe("OpenAI 503 fake_outage");
     expect((await storedJudgment(debateId)).result_processed).toBe(false);
+    // Nobody is reading now, so the page mustn't say so.
+    await until(async () => (await admin.from("debates").select("judging_stage").eq("id", debateId).single()).data!, (d) => d.judging_stage === null, "the cleared stage");
 
     openai.say = {};
     openai.requests.length = 0;
@@ -357,7 +400,7 @@ describe("when something goes wrong", () => {
     for (let attempt = 1; attempt <= 5; attempt++) {
       await staleClaim(debateId);
       expect((await callJudge(ann.token, debateId)).status).toBe(202);
-      await until(() => calls(debateId), (c) => c.filter((x) => x.role === "chief").length === attempt, `attempt ${attempt}`);
+      await until(() => calls(debateId), (c) => c.filter((x) => x.role === "chief").length === 2 * attempt, `attempt ${attempt}`);
     }
     await until(() => record(debateId), (r) => r?.status === "failed", "the no contest");
     const stored = await storedJudgment(debateId);

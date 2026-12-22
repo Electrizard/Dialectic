@@ -50,7 +50,9 @@ audience, not a validated one.
    notes are private: they stay on your device and the judge never sees them.
 5. **The debate ends** when a clock runs out, both players agree to end, or someone concedes.
    A player can also cancel before sending their first argument, and then nobody wins or loses.
-6. **The verdict.** Judging can take a minute or two, and you can start another debate meanwhile.
+6. **The verdict.** Judging usually takes under a minute, longer when the judges differ. The screen says
+   what is happening (reading, a third judge deciding, preparing the verdict), and you can leave and
+   start another debate meanwhile: the result will be in your history.
    The result appears as a scale tipping towards the winner, further for a bigger win (narrow, clear,
    decisive or overwhelming), with the judge's main reason and your rating change.
 7. **The full judgment** shows the transcript next to the reason for the verdict, the clashes that
@@ -120,10 +122,15 @@ settles it. Free and Premium players get exactly the same judging.
 
 The winner is whoever's case holds up on the question that decides the debate. The scores describe
 how each player argued and don't decide the winner, so a player can score higher and still lose. If
-nothing separates the two, it's a draw. "No contest" is kept for debates with too little to judge, or
+nothing separates the two, it's a draw. The size of a win says how convincingly one side prevailed in
+that debate, not how learned it sounded: it is narrow when both cases still stand, at least clear when
+only one does, and decisive or overwhelming when the other side's case has fallen. It never changes
+the rating. "No contest" is kept for debates with too little to judge, or
 a technical failure, and never changes a rating.
 
-It explains the decision in plain words. Everything shown on the
+It explains the decision in plain words, and tells the losing player the one or two things most likely
+to have changed the result, with an example of what they could have said for their own side. Examples
+are finished arguments that never make up a study, a figure or an experience. Everything shown on the
 judgment page comes from the judge; the app adds no generic commentary of its own.
 
 ## Look and feel
@@ -145,8 +152,9 @@ judgment page comes from the judge; the app adds no generic commentary of its ow
 
 - Live at https://dialectic-delta.vercel.app.
 - **The AI judge is currently down.** Its model was retired by OpenAI in October 2026, so finished
-  debates end as "no contest". The new judge described above is built and tested with stand-in answers,
-  but hasn't been tried on the real AI models or switched on yet.
+  debates end as "no contest". The new judge described above is built. A first try on the real AI models
+  picked the expected winner in 18 of 19 test debates, but took about 30 seconds and made wins look too
+  small. It has been improved since; those changes haven't been tried on the real models or switched on yet.
 - **Payments are in test mode.** Stripe is set up and working in its sandbox but doesn't take real
   money yet.
 - **No ads.** Nothing in the product shows ads, and nothing should promise an ad-free plan.

@@ -82,8 +82,8 @@ export function staged(c: BenchmarkCase, r: Request): Timed | null {
   const content = fakeAnswer(request, {
     winner: s.picks, decisiveTurns: [c.transcript.length - 1],
     edit: (a) => {
-      a.arguments = a.arguments.filter((x: { turn: number }) => x.turn !== s.missed_turn).map((x: object) => ({ ...x, relations: [] }));
-      a.turn_notes = a.turn_notes.map((n: { turn: number }) => (n.turn === s.missed_turn ? { ...n, content: "irrelevant" } : n));
+      a.arguments = a.arguments.filter((x: { turn: number }) => x.turn !== s.missed_turn).map((x: object) => ({ ...x, answers: [] }));
+      a.other_turns = [{ turn: s.missed_turn, content: "irrelevant" }];
     },
   });
   return { content, problem: null, model: "staged", usage: { input: 0, cached: 0, output: 0, reasoning: 0 }, ms: 0 };

@@ -47,7 +47,7 @@ function full(w: Written): FullJudgment {
     score: s[i][0], assessment: s[i][0] === null ? "" : s[i][1], turns: s[i][2], not_applicable_reason: s[i][0] === null ? s[i][1] : null,
   } satisfies CriterionScore])) as FullJudgment["criteria"]["A"];
   return {
-    motion: { type: "normative", reading: "", affirmative_burden: "", negative_burden: "" }, turn_notes: [], arguments: [],
+    motion: { reading: "", affirmative_burden: "", negative_burden: "" }, other_turns: [], arguments: [],
     clashes: w.clashes.map((c, i) => ({ id: `C${i + 1}`, ...c })),
     routes: { A: route(w.strengths[0]), B: route(w.strengths[1]) },
     criteria: { A: six(w.six.A), B: six(w.six.B) },
@@ -269,9 +269,11 @@ const aborted = await debate("climate-duty", "B", { running: true, turns: 1 });
 must(await as[you].rpc("abort_debate", { p_debate_id: aborted.id }), "Aborting");
 links.push(["Aborted", aborted.id, false]);
 // Held as if a judge had it for a year, so nothing here picks it up.
-const waiting = await debate("climate-duty", "B");
-must(await admin.from("debates").update({ ended_at: new Date().toISOString(), judging_started_at: new Date(Date.now() + 365 * 86_400_000).toISOString(), judging_attempts: 1 }).eq("id", waiting.id), "Waiting");
-links.push(["Still being judged", waiting.id, false]);
+for (const [name, stage, c] of [["Being judged: reading", "reviewing", "climate-duty"], ["Being judged: a third judge", "resolving", "narrow-win"], ["Being judged: almost ready", "preparing", "topic-drift"]] as const) {
+  const waiting = await debate(c, "B");
+  must(await admin.from("debates").update({ ended_at: new Date().toISOString(), judging_started_at: new Date(Date.now() + 365 * 86_400_000).toISOString(), judging_attempts: 1, judging_stage: stage }).eq("id", waiting.id), "Waiting");
+  links.push([name, waiting.id, false]);
+}
 
 if (process.argv.includes("--json")) console.log(JSON.stringify(links.map(([name, id, judged]) => ({ name, id, judged }))));
 else {

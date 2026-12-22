@@ -9,6 +9,7 @@
 // bookkeeping:
 //   claim_debate_judging    only one judge at a time; stale claims retry after 5 min
 //   release_debate_judging  hands over to a fresh run when time is short
+//   set_judging_stage       what the waiting players may see of the progress
 //   apply_debate_result     writes the result and applies Elo exactly once
 //
 // Privacy (Privacy Policy, "AI judging"): OpenAI receives the proposition, the
@@ -19,7 +20,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { loadConfig, MAX_JUDGING_ATTEMPTS, RUN_BUDGET_MS, VERSIONS } from "../_shared/adjudicator/config.ts";
 import { openaiClient } from "../_shared/adjudicator/openai.ts";
-import { adjudicate, type CallRecord, type CallStore } from "../_shared/adjudicator/pipeline.ts";
+import { adjudicate, type CallRecord, type CallStore, type Stage } from "../_shared/adjudicator/pipeline.ts";
 import { noContest, proseOf } from "../_shared/adjudicator/publish.ts";
 import type { DebateInput, PublicJudgment } from "../_shared/adjudicator/types.ts";
 
@@ -140,31 +141,55 @@ async function note(debateId: string, values: Json) {
   if (error) console.error(`Updating the adjudication record of ${debateId} failed:`, error.message);
 }
 
+/**
+ * Shows the players which stage has really begun. In order, one after another, and never
+ * waited for by the judging; `done` lets the run finish them before it records anything.
+ */
+function progress(debate: Debate) {
+  let last: Promise<unknown> = Promise.resolve();
+  const say = (stage: Stage | null) => {
+    last = last.then(() => admin.rpc("set_judging_stage", { p_debate_id: debate.id, p_attempt: debate.judging_attempts, p_stage: stage }))
+      .then((r) => { if (r?.error) console.error(`Showing the stage of ${debate.id} failed:`, r.error.message); }, () => {});
+  };
+  return { say, done: () => last };
+}
+
 async function judge(debate: Debate, startedAt: number): Promise<void> {
   let input = debateInput(debate, []);
+  const stages = progress(debate);
+  // Measured from the moment the request arrived.
+  const steps: Record<string, number> = { claimed: Date.now() - startedAt };
   try {
-    const { error: startError } = await admin.from("adjudications").upsert({
-      debate_id: debate.id, prompt_version: VERSIONS.prompt, rubric_version: VERSIONS.rubric,
-      policy_version: VERSIONS.policy, motion_version: VERSIONS.motions,
-    }, { onConflict: "debate_id" });
-    if (startError) throw startError;
-
-    const { data: messages, error: messagesError } = await admin.from("debate_messages")
-      .select("user_id, message, turn_number")
-      .eq("debate_id", debate.id).order("turn_number", { ascending: true });
-    if (messagesError) throw messagesError;
-    input = debateInput(debate, messages ?? []);
+    // Three reads and writes that don't depend on each other. The judges wait for the slowest, not the sum.
+    const store = callStore(debate.id), saved = store.load();
+    saved.catch(() => {}); // reported below, where it is awaited
+    const [started, found] = await Promise.all([
+      admin.from("adjudications").upsert({
+        debate_id: debate.id, prompt_version: VERSIONS.prompt, rubric_version: VERSIONS.rubric,
+        policy_version: VERSIONS.policy, motion_version: VERSIONS.motions, schema_version: VERSIONS.schema,
+      }, { onConflict: "debate_id" }),
+      admin.from("debate_messages").select("user_id, message, turn_number")
+        .eq("debate_id", debate.id).order("turn_number", { ascending: true }),
+    ]);
+    if (started.error) throw started.error;
+    if (found.error) throw found.error;
+    input = debateInput(debate, found.data ?? []);
+    steps.prepared = Date.now() - startedAt;
 
     const apiKey = Deno.env.get("OPENAI_API_KEY") ?? "";
     if (!apiKey && input.turns.length > 0) throw new Error("OPENAI_API_KEY is not set");
+    // The arguments are known already, so their check runs beside the judging. It never affects it.
+    const transcriptCheck = input.turns.length > 0 ? moderate(apiKey, [input.topic, ...input.turns.map((t) => t.text)]) : Promise.resolve(null);
     const result = await adjudicate(input, {
       config: loadConfig((name) => Deno.env.get(name)),
       ask: openaiClient(apiKey, OPENAI_API_URL),
-      store: callStore(debate.id),
+      store: { ...store, load: () => saved },
       timeLeft: () => RUN_BUDGET_MS - (Date.now() - startedAt),
+      onStage: stages.say,
     });
 
     if (result.kind === "continue") {
+      await stages.done();
       const { data: released, error } = await admin.rpc("release_debate_judging", { p_debate_id: debate.id });
       if (error || !released) throw new Error("Judging ran out of time");
       // A fresh run with its own time limit. If this request is lost, the every-minute job sends another.
@@ -178,13 +203,22 @@ async function judge(debate: Debate, startedAt: number): Promise<void> {
 
     const { judgment, trace } = result;
     const judged = judgment.result.type !== "no_contest";
+    steps.judged = Date.now() - startedAt;
     const [transcriptFlags, verdictFlags] = judged
-      ? await Promise.all([moderate(apiKey, [input.topic, ...input.turns.map((t) => t.text)]), moderate(apiKey, proseOf(judgment))])
+      ? await Promise.all([transcriptCheck, moderate(apiKey, proseOf(judgment)), stages.done()])
       : [null, null];
+    steps.moderated = Date.now() - startedAt;
     // A flagged verdict still decides the debate; only its words wait for review.
     const applied = await record(debate, { ...judgment, ...(verdictFlags && { moderation_hold: true as const }) });
 
+    steps.recorded = Date.now() - startedAt;
+
+    const { claimed, prepared, judged: verdictAt, moderated, recorded } = steps, { total, ...parts } = result.timings;
     await note(debate.id, {
+      timings: {
+        ...parts, judging_overhead: Math.max(0, total - parts.first_judges - parts.chief),
+        claim: claimed, database_before: prepared - claimed, moderation_wait: moderated - verdictAt, database_record: recorded - moderated, whole_run: recorded,
+      },
       status: "final", route: trace.route, escalation_reasons: trace.reasons, trace,
       winner: judged ? judgment.result.winner ?? "draw" : null, margin: judgment.result.margin?.level ?? null,
       finished_at: new Date().toISOString(), last_error: null,
@@ -197,7 +231,8 @@ async function judge(debate: Debate, startedAt: number): Promise<void> {
   } catch (error) {
     const message = error instanceof Error ? error.message : (error as { message?: string })?.message ?? "Unknown error";
     console.error(`Judging debate ${debate.id} failed (attempt ${debate.judging_attempts}):`, message);
-    await note(debate.id, { last_error: message.slice(0, 300) });
+    stages.say(null);
+    await Promise.all([note(debate.id, { last_error: message.slice(0, 300) }), stages.done()]);
     // Otherwise the claim expires after 5 minutes and the maintenance job tries again.
     if (debate.judging_attempts < MAX_JUDGING_ATTEMPTS) return;
     // A technical failure is never a draw: nobody's rating moves.

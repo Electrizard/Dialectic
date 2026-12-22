@@ -4,12 +4,15 @@
 // with a curly apostrophe, a bad extra turn number); real faults become problems,
 // sent back once for correction; what is still wrong after that can't be used.
 import { check, compactSchema, fullSchema } from "./schemas.ts";
-import { couldEngage, idsOf, type Labels } from "./prepare.ts";
+import { EXAMPLE_MAX, exampleFault } from "./coaching.ts";
+import { motionFor } from "./motions.ts";
+import { couldEngage, idsOf, type Labels, replyPossible } from "./prepare.ts";
 import {
-  CRITERIA, PLAYERS, other, type Clash, type CompactJudgment, type DebateInput, type FullJudgment, type Outcome, type PlayerKey,
+  CRITERIA, PLAYERS, other, type ArgumentRecord, type Clash, type CompactJudgment, type DebateInput, type FullJudgment, type Outcome, type PlayerKey,
 } from "./types.ts";
 
-export type Checked<T> = { ok: true; value: T } | { ok: false; problems: string[] };
+/** `notes`: what was repaired, or looks odd but wasn't worth another answer. Kept with the call, for audits. */
+export type Checked<T> = { ok: true; value: T; notes: string[] } | { ok: false; problems: string[] };
 
 // ---------------------------------------------------------------- quotes
 
@@ -63,11 +66,15 @@ export function cleanProse(text: string, d: DebateInput, max = 1500): string {
 
 // ---------------------------------------------------------------- shared parts
 
+/** A judge's own words for a priority that was stated, not argued. */
+const UNJUSTIFIED = /\b(only|merely|simply|just) (asserts?|asserted|states?|stated|claims?|claimed)\b|\bwithout (explaining|justifying|arguing|saying|giving a reason)\b|\b(did|does) not (explain|justify|argue|say) why\b|\bbare assertion\b/i;
+
 // deno-lint-ignore no-explicit-any
 type Raw = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- shape already checked against the schema
 
 class Checker {
   problems: string[] = [];
+  notes: string[] = [];
   private turnOf: Map<number, { player: PlayerKey; text: string }>;
   private keyOf: Map<string, PlayerKey>;
   readonly d: DebateInput;
@@ -107,6 +114,7 @@ class Checker {
       Object.fromEntries(PLAYERS.map((p) => [p, f(o[this.labels.id[p]], p)])) as Record<PlayerKey, T>;
     const routes = byPlayer(raw.routes, (r) => ({ ...r, summary: this.prose(r.summary) }));
     const v = raw.verdict;
+    const manipulation = this.turns(raw.manipulation_turns, "", false);
     const winner: Outcome = this.player(v.winner) ?? v.winner;
     const verdict: CompactJudgment["verdict"] = {
       winner,
@@ -118,12 +126,11 @@ class Checker {
         turn: q.turn, quote: this.quote(q.turn, q.quote, `verdict.decisive_quotes[${i}]`),
       })),
     };
-    const integrityTurns = this.turns(raw.integrity.turns, "integrity.turns", false);
     this.consistency(verdict, routes, clashes);
     return {
       clashes, routes, verdict,
-      uncertainty: { level: raw.uncertainty.level, note: this.prose(raw.uncertainty.note) },
-      integrity: { manipulation_attempt: raw.integrity.manipulation_attempt, turns: integrityTurns },
+      uncertainty: { level: raw.uncertainty, note: "" },
+      integrity: { manipulation_attempt: manipulation.length > 0, turns: manipulation },
     };
   }
 
@@ -139,6 +146,20 @@ class Checker {
         this.problems.push(`verdict: ${name[w]}'s indispensable burden is marked defeated, yet they are the winner`);
       }
       if (v.decided_by === "none") this.problems.push("verdict.decided_by: say which test decided it");
+      if (v.decided_by === "sole_credible_route" && routes[l].strength >= 2) {
+        if (routes[l].strength >= 3) this.problems.push(`verdict: decided by a sole credible route, yet ${name[l]}'s case is rated strong`);
+        else { v.decided_by = "comparative_weighing"; this.notes.push(`verdict: ${name[l]} also has a credible route, so this was decided by weighing`); }
+      }
+      if (v.defeated_burden_of === l && (routes[l].independent_route_survives || routes[l].strength >= 2)) {
+        // A defeated requirement settles nothing while another credible route is open.
+        if (routes[l].strength >= 2) this.problems.push(`verdict: ${name[l]}'s indispensable burden is marked defeated, yet a credible route is left to them`);
+        else {
+          v.defeated_burden_of = null;
+          if (v.decided_by === "indispensable_burden") v.decided_by = "sole_credible_route";
+          this.notes.push(`verdict: ${name[l]} keeps an independent route, so no indispensable burden was defeated`);
+        }
+      }
+      if (v.decided_by === "indispensable_burden" && v.defeated_burden_of === null && routes[l].burden === "defeated" && !routes[l].independent_route_survives) v.defeated_burden_of = l;
       const decisive = clashes.filter((c) => c.priority === "decisive" && c.winner);
       if (decisive.length > 0 && decisive.every((c) => c.winner === l)) {
         this.problems.push(`verdict: ${name[l]} won every decisive clash, yet ${name[w]} is the winner`);
@@ -157,27 +178,53 @@ class Checker {
     }
   }
 
-  full(raw: Raw): FullJudgment {
-    const base = this.compact(raw);
-    const seen = new Set<number>(raw.turn_notes.map((n: Raw) => n.turn));
-    const missing = this.d.turns.filter((t) => !seen.has(t.turn)).map((t) => t.turn);
-    if (missing.length) this.problems.push(`turn_notes: no entry for turn ${missing.join(", ")}; read every turn`);
-
-    const ids = new Set<string>(raw.arguments.map((a: Raw) => a.id));
-    if (ids.size !== raw.arguments.length) this.problems.push("arguments: ids must be unique");
-    const args: FullJudgment["arguments"] = raw.arguments.map((a: Raw, i: number) => {
-      const player = this.player(a.participant)!;
-      const t = this.turn(a.turn);
+  private argumentMap(raw: Raw[]): ArgumentRecord[] {
+    const byId = new Map(raw.map((a) => [a.id as string, a]));
+    if (byId.size !== raw.length) this.problems.push("arguments: ids must be unique");
+    const list: ArgumentRecord[] = raw.map((a, i) => {
+      const player = this.player(a.participant)!, t = this.turn(a.turn);
       if (t && t.player !== player) this.problems.push(`arguments[${i}]: turn ${a.turn} was not written by ${this.labels.name[player]}`);
-      const { participant: _p, ...rest } = a;
       return {
-        ...rest, player,
-        claim: this.prose(a.claim), grounds: this.prose(a.grounds), inference: this.prose(a.inference), impact: this.prose(a.impact),
-        quote: this.quote(a.turn, a.quote, `arguments[${i}].quote`),
-        depends_on: a.depends_on.slice(0, 8),
-        relations: a.relations.filter((r: Raw) => ids.has(r.target) && r.target !== a.id),
+        id: a.id, player, turn: a.turn, claim: this.prose(a.claim), quote: this.quote(a.turn, a.quote, `arguments[${i}].quote`),
+        // Only an earlier argument of the opponent's can have been answered.
+        answers: [...new Set<string>(a.answers)].filter((id) => { const x = byId.get(id); return !!x && x.participant !== a.participant && x.turn < a.turn; }),
+        status: a.status, strength: a.strength,
       };
     });
+    const answered = new Set(list.flatMap((a) => a.answers));
+    for (const a of list) {
+      if (a.status === "unanswered" && answered.has(a.id)) {
+        a.status = "answered_unsuccessfully"; // the judge recorded the reply, so there was one
+        this.notes.push(`arguments ${a.id}: marked unanswered, but a reply to it is recorded`);
+      } else if (a.status === "unanswered" && !replyPossible(this.d, a.turn)) a.status = "no_opportunity_to_answer";
+      else if (a.status === "defeated" && a.strength >= 2) {
+        a.status = "partly_mitigated";
+        this.notes.push(`arguments ${a.id}: marked defeated at strength ${a.strength}`);
+      }
+    }
+    return list;
+  }
+
+  /** The example if it is a finished, honest argument for the player's own side; otherwise null. */
+  private example(text: string | null, p: PlayerKey, where: string): string | null {
+    if (!text?.trim()) return null;
+    const mine = this.d.turns.filter((t) => t.player === p).map((t) => t.text).join("\n"), said = this.prose(text, EXAMPLE_MAX + 1);
+    const fault = exampleFault(said, this.d.sides[p], mine);
+    if (fault) this.notes.push(`${where}: example dropped (${fault})`);
+    return fault ? null : said;
+  }
+
+  full(raw: Raw): FullJudgment {
+    const base = this.compact(raw);
+    const args = this.argumentMap(raw.arguments);
+    // Every turn must have been read: it starts an argument, is listed as adding none, or is cited somewhere.
+    const read = new Set<number>([
+      ...raw.arguments.map((x: Raw) => x.turn), ...raw.other_turns.map((x: Raw) => x.turn), ...base.verdict.decisive_turns, ...base.clashes.flatMap((x) => x.turns), ...base.integrity.turns,
+      ...PLAYERS.flatMap((p) => CRITERIA.flatMap((k) => raw.criteria[this.labels.id[p]][k].turns)),
+    ]);
+    const missing = this.d.turns.filter((t) => !read.has(t.turn)).map((t) => t.turn);
+    if (missing.length) this.problems.push(`other_turns: nothing about turn ${missing.join(", ")}; read every turn`);
+
     const sufficient = base.verdict.winner !== "insufficient_material";
     if (sufficient && args.length === 0) this.problems.push("arguments: list the arguments the verdict rests on");
 
@@ -185,20 +232,26 @@ class Checker {
       const mine = raw.criteria[this.labels.id[p]];
       return [p, Object.fromEntries(CRITERIA.map((c) => {
         const x = mine[c], where = `criteria.${this.labels.id[p]}.${c}`;
-        const reason = x.not_applicable_reason?.trim() || null;
+        const words = this.prose(x.assessment);
         if (x.score === null) {
-          if (!reason) this.problems.push(`${where}: a null score needs not_applicable_reason`);
+          if (!words) this.problems.push(`${where}: a null score needs its reason in assessment`);
           if (c === "engagement" && couldEngage(this.d, p)) this.problems.push(`${where}: they had a turn after the opponent, so give a score`);
           if (c === "clarity" && this.d.turns.some((t) => t.player === p)) this.problems.push(`${where}: they wrote something, so give a score`);
         }
         return [c, {
           score: x.score,
-          assessment: this.prose(x.assessment),
+          assessment: x.score === null ? "" : words,
           turns: this.turns(x.turns, `${where}.turns`, x.score !== null && x.score > 0),
-          not_applicable_reason: x.score === null && reason ? this.prose(reason) : null,
+          not_applicable_reason: x.score === null ? words : null,
         }];
       }))];
     })) as FullJudgment["criteria"];
+
+    // A weighing score of 3 means a priority was justified. The judge's own words may say it wasn't.
+    for (const p of PLAYERS) {
+      const w = criteria[p].weighing;
+      if ((w.score ?? 0) >= 3 && UNJUSTIFIED.test(w.assessment)) this.notes.push(`criteria.${this.labels.id[p]}.weighing: scored ${w.score} for a priority described as unjustified`);
+    }
 
     const feedback = Object.fromEntries(PLAYERS.map((p) => {
       const f = raw.feedback[this.labels.id[p]];
@@ -210,10 +263,9 @@ class Checker {
         strengths: f.strengths.slice(0, 2).map((s: Raw, i: number) => ({
           title: this.prose(s.title, 120), description: this.prose(s.description), turns: this.turns(s.turns, `feedback strengths[${i}] for ${who}`, true),
         })),
-        improvements: (needsAdvice ? f.improvements : []).slice(0, 3).map((x: Raw) => ({
-          criterion: x.criterion, title: this.prose(x.title, 120), problem: this.prose(x.problem), impact: this.prose(x.impact),
-          action: this.prose(x.action), example_response: x.example_response?.trim() ? this.prose(x.example_response, 600) : null,
-          turns: this.turns(x.turns, "", false),
+        improvements: (needsAdvice ? f.improvements : []).slice(0, 2).map((x: Raw, i: number) => ({
+          criterion: x.criterion, title: this.prose(x.title, 120), problem: this.prose(x.problem), impact: this.prose(x.impact), action: this.prose(x.action),
+          example_response: this.example(x.example_response, p, `feedback improvements[${i}] for ${who}`), turns: this.turns(x.turns, "", false),
         })),
       }];
     })) as FullJudgment["feedback"];
@@ -226,11 +278,14 @@ class Checker {
     if (declared.some((n) => (w === "A" || w === "B") ? n !== this.labels.name[w] : true)) {
       this.problems.push("explanation: it names a different winner than the verdict");
     }
-    const m = raw.motion;
+    if ((w === "A" || w === "B") && /\b(?:is|was|ends? (?:in|as)|ended (?:in|as)|remains?) (?:therefore )?(?:a|an even) draw\b/i.test(`${headline} ${explanation}`)) this.problems.push("explanation: it calls the debate a draw, but the verdict names a winner");
+    // Prepared readings are used as given, so the judge isn't asked to repeat them.
+    const spec = motionFor(this.d.topic);
+    const m = raw.motion ?? { reading: spec!.reading, affirmative_burden: spec!.affirmative, negative_burden: spec!.negative };
     return {
       ...base, criteria, feedback, headline, explanation, arguments: args,
-      turn_notes: raw.turn_notes.filter((n: Raw) => this.turn(n.turn)),
-      motion: { type: m.type, reading: this.prose(m.reading), affirmative_burden: this.prose(m.affirmative_burden), negative_burden: this.prose(m.negative_burden) },
+      other_turns: raw.other_turns.filter((n: Raw) => this.turn(n.turn)),
+      motion: { reading: this.prose(m.reading), affirmative_burden: this.prose(m.affirmative_burden), negative_burden: this.prose(m.negative_burden) },
     };
   }
 }
@@ -245,14 +300,14 @@ function run<T>(content: string, schema: Parameters<typeof check>[1], build: (ra
   const shape = check(raw, schema);
   if (shape.length) return { ok: false, problems: shape };
   const value = build(raw);
-  return c.problems.length ? { ok: false, problems: c.problems } : { ok: true, value };
+  return c.problems.length ? { ok: false, problems: c.problems } : { ok: true, value, notes: c.notes };
 }
 
 export function readCompact(content: string, d: DebateInput, labels: Labels): Checked<CompactJudgment> {
   const c = new Checker(d, labels);
   return run(content, compactSchema(idsOf(labels)), (raw) => c.compact(raw), c);
 }
-export function readFull(content: string, d: DebateInput, labels: Labels, chief = false): Checked<FullJudgment> {
+export function readFull(content: string, d: DebateInput, labels: Labels): Checked<FullJudgment> {
   const c = new Checker(d, labels);
-  return run(content, fullSchema(idsOf(labels), chief), (raw) => c.full(raw), c);
+  return run(content, fullSchema(idsOf(labels), !!motionFor(d.topic)), (raw) => c.full(raw), c);
 }

@@ -2,11 +2,16 @@
 // value can be changed with a function secret; none depends on a player's plan.
 export type Role = "primary" | "independent" | "chief";
 
-/** Bump when prompts.ts, schemas.ts, motions.ts or route.ts change behaviour, and rerun the evaluations. */
+/** Bump when any of these change behaviour, and rerun the evaluations. docs/adjudicator.md lists what each version changed. */
 export const VERSIONS = {
-  prompt: "2026-12-21.2",
-  rubric: "1.0",
-  policy: "1.0",
+  /** prompts.ts. Also decides whether a saved answer may be reused, so bump it with `schema` too. */
+  prompt: "2026-12-21.3",
+  /** What the scores and strengths mean. */
+  rubric: "1.1",
+  /** Margins, agreement and escalation (score.ts, route.ts). */
+  policy: "1.1",
+  /** What the judges return (schemas.ts). Not the format the app reads. */
+  schema: "2.0",
   motions: "1.0",
 } as const;
 
@@ -48,3 +53,7 @@ export const RUN_BUDGET_MS = 135_000;
 export const CHIEF_MIN_MS = 75_000;
 /** With less than this left, a correction isn't started. */
 export const CORRECTION_MIN_MS = 30_000;
+/** A dropped connection, a rate limit or a server error is asked again once, after this pause. */
+export const TRANSIENT_RETRY_MS = 1_000;
+/** With less than this left, it isn't: the maintenance job starts a fresh run. */
+export const TRANSIENT_MIN_MS = 45_000;

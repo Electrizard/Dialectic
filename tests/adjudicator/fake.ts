@@ -26,8 +26,8 @@ export interface Script {
 export interface SeenRequest { model: string; messages: { role: string; content: string }[]; response_format?: { json_schema?: { name?: string; schema?: { properties?: object } } } }
 
 export function roleOf(r: SeenRequest): Role {
-  if (r.response_format?.json_schema?.name === "compact_judgment") return "independent";
-  return "resolutions" in (r.response_format?.json_schema?.schema?.properties ?? {}) ? "chief" : "primary";
+  const name = r.response_format?.json_schema?.name;
+  return name === "compact_judgment" ? "independent" : name === "chief_judgment" ? "chief" : "primary";
 }
 
 export interface SeenDebate {
@@ -60,10 +60,10 @@ export function fakeAnswer(r: SeenRequest, s: Script = {}): string {
   const outcome = won ? ids[winner] : winner;
 
   const compact = {
-    clashes: [{ id: "C1", question: "Does the central claim survive the objection?", priority: "decisive", winner: won ? ids[winner] : "even", finding: "The objection was the turning point.", turns: decisive }],
+    clashes: [{ question: "Does the central claim survive the objection?", priority: "decisive", winner: won ? ids[winner] : "even", finding: "The objection was the turning point.", turns: decisive }],
     routes: each((id) => ({ summary: "Their best case.", strength: strength(id), burden: "partly_established", independent_route_survives: !s.defeated })),
-    uncertainty: { level: s.uncertainty ?? "none", note: "" },
-    integrity: { manipulation_attempt: !!s.manipulation?.length, turns: s.manipulation ?? [] },
+    uncertainty: s.uncertainty ?? "none",
+    manipulation_turns: s.manipulation ?? [],
     verdict: {
       winner: outcome,
       decided_by: won ? s.decidedBy ?? "comparative_weighing" : "none",
@@ -81,33 +81,32 @@ export function fakeAnswer(r: SeenRequest, s: Script = {}): string {
   const turnsOf = (id: string) => d.participants.find((p) => p.id === id)!.turns;
   const firstTurn = (id: string) => turnsOf(id)[0] ?? all[0];
   const score = (id: string, n: number) => turnsOf(id).length
-    ? { score: n, assessment: "Specific to this debate.", turns: [firstTurn(id)], not_applicable_reason: null }
-    : { score: null, assessment: "", turns: [], not_applicable_reason: "They never had a turn." };
+    ? { score: n, assessment: "Specific to this debate.", turns: [firstTurn(id)] }
+    : { score: null, assessment: "They never had a turn.", turns: [] };
   const couldEngage = (id: string) => turnsOf(id).some((t) => all.some((o) => o < t && !turnsOf(id).includes(o)));
   const improvement = (id: string) => ({
     criterion: "engagement", title: "Answer the central objection", problem: "The main objection was left standing.",
     impact: "It decided the debate.", action: "Take the objection first and say why it fails.",
     example_response: "That would be true only if every case were alike.", turns: [firstTurn(id)],
   });
-  const { clashes, routes, uncertainty, integrity, verdict } = compact;
+  const { clashes, routes, uncertainty, manipulation_turns, verdict } = compact;
+  const prepared = !("motion" in (r.response_format?.json_schema?.schema?.properties ?? {}));
   const full = {
-    ...(role === "chief" && { resolutions: [{ question: "Who has the stronger case?", finding: "Resolved from the transcript.", turns: decisive }] }),
-    motion: { type: "normative", reading: "The ordinary reading.", affirmative_burden: "Support it.", negative_burden: "Undermine it." },
-    turn_notes: all.map((turn) => ({ turn, content: "material" })),
+    ...(!prepared && { motion: { reading: "The ordinary reading.", affirmative_burden: "Support it.", negative_burden: "Undermine it." } }),
     arguments: d.transcript.map((t, i) => ({
-      id: `A${i + 1}`, participant: t.participant, turn: t.turn, claim: "A claim.", claim_type: "normative", grounds: "A reason.",
-      inference: "It follows.", impact: "It bears on the motion.", quote: firstWords(t.text), depends_on: [],
-      relations: i ? [{ type: "ATTACKS", target: `A${i}` }] : [], status: "partially_answered", strength: 2,
+      id: `A${i + 1}`, participant: t.participant, turn: t.turn, claim: "A claim.", quote: firstWords(t.text),
+      answers: i ? [`A${i}`] : [], status: i < all.length - 1 ? "partly_mitigated" : "unanswered", strength: 2,
     })),
+    other_turns: [],
     clashes, routes,
     criteria: each((id) => {
       const n = Math.max(1, strength(id));
       return {
-        engagement: couldEngage(id) ? score(id, n) : { score: null, assessment: "", turns: [], not_applicable_reason: "They had no turn after the opponent." },
+        engagement: couldEngage(id) ? score(id, n) : { score: null, assessment: "They had no turn after the opponent.", turns: [] },
         reasoning: score(id, n), justification: score(id, 2), burden_fulfillment: score(id, n), weighing: score(id, 1), clarity: score(id, 3),
       };
     }),
-    uncertainty, integrity, verdict,
+    uncertainty, manipulation_turns, verdict,
     headline: s.headline ?? (won ? `${names[winner]} answered the central objection.` : "Neither side answered the other’s main point."),
     explanation: s.explanation ?? (won
       ? `${names[winner]} engaged with the objections; ${names[loser]} restated their case.`

@@ -1,14 +1,16 @@
 // The commands that never judge a debate:
 //
-//   npm run eval:judge:validate  [-- --freeze [--reason "…"]] [--file debates.json]   checks the debates and their answers
+//   npm run eval:judge:validate  [-- --freeze [--reason "…"]] [--file debates.json] [--regressions]   checks the debates and their answers
 //     --document writes every debate and answer to BENCHMARK.md, to read; --schemas writes the JSON schemas
 //   npm run eval:judge:report    [-- --run ID]                                        makes a run's report again, for free
+//   npm run eval:judge:replay    [-- --run ID]                                        works its margins out again under today's rules, for free
 //   npm run eval:judge:compare   -- --before ID --after ID
 //   npm run eval:judge:review    -- --run ID                                          writes blank review forms
 //   npm run eval:judge:review    -- --run ID --add filled-in.json                     checks them and puts them in the run
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { VERSIONS } from "../../supabase/functions/_shared/adjudicator/config.ts";
 import { FILE_SCHEMA, isOriginal, toDebate, wordsOf, type BenchmarkCase } from "./format.ts";
 import { checkCases, contamination, freeze, frozenProblems, HERE, loadCases, readFile, readFrozen } from "./load.ts";
 import { BASELINES } from "./metrics/baselines.ts";
@@ -17,6 +19,8 @@ import { checkReviews, readRun, writeReports } from "./reporting/files.ts";
 import { html } from "./reporting/html.ts";
 import { markdown } from "./reporting/markdown.ts";
 import { MARGIN, verdict, who } from "./reporting/words.ts";
+import { recalculate, recalculation } from "./replay.ts";
+import { REGRESSIONS } from "./regressions.ts";
 import { assess } from "./reviewers/model.ts";
 import { blank, itemId, REVIEW_SCHEMA, RUBRIC_VERSION, type Review } from "./reviewers/review.ts";
 import { labelsIn } from "./transformations.ts";
@@ -42,7 +46,7 @@ function documentOf(cases: BenchmarkCase[]): string {
         ...(r.criteria ? (["A", "B"] as const).map((p) => `Scores for Player ${p}: ${Object.entries(r.criteria![p]).map(([k, x]) => `${k.replaceAll("_", " ")} ${range(x)}`).join(", ")}`) : [])].map((x) => `- ${x}`).join("\n")].join("\n\n");
   }).join("\n\n---\n\n")}\n`;
 }
-function validate(v: { file?: string; freeze?: boolean; reason?: string; "held-out"?: boolean; schemas?: boolean; document?: boolean }): boolean {
+function validate(v: { file?: string; freeze?: boolean; reason?: string; "held-out"?: boolean; regressions?: boolean; schemas?: boolean; document?: boolean }): boolean {
   if (v.schemas) {
     const dir = join(HERE, "schema"); mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, "benchmark-case.schema.json"), `${JSON.stringify(FILE_SCHEMA, null, 1)}\n`);
@@ -50,7 +54,7 @@ function validate(v: { file?: string; freeze?: boolean; reason?: string; "held-o
     console.log(`Schemas written to ${dir}`);
   }
   // A file on its own can be checked before it is put in fixtures/.
-  const cases: BenchmarkCase[] = v.file ? readFile(v.file) : loadCases(v["held-out"]), { errors, warnings } = checkCases(cases), leaked = contamination(cases);
+  const cases: BenchmarkCase[] = v.file ? readFile(v.file) : v.regressions ? REGRESSIONS : loadCases(v["held-out"]), { errors, warnings } = checkCases(cases), leaked = contamination(cases);
   const originals = cases.filter(isOriginal);
   console.log(`${cases.length} debates, ${originals.length} original`);
   for (const [name, rule] of Object.entries(BASELINES)) {
@@ -107,8 +111,13 @@ async function main() {
   const text = { type: "string" } as const, flag = { type: "boolean" } as const;
   const read = <T extends Record<string, { type: "string" } | { type: "boolean" }>>(options: T) => parseArgs({ args, options }).values;
   switch (command) {
-    case "validate": if (!validate(read({ file: text, freeze: flag, reason: text, "held-out": flag, schemas: flag, document: flag }))) process.exitCode = 1; return;
+    case "validate": if (!validate(read({ file: text, freeze: flag, reason: text, "held-out": flag, regressions: flag, schemas: flag, document: flag }))) process.exitCode = 1; return;
     case "report": { const folder = findRun(read({ run: text }).run); writeReports(folder, readRun(folder)); console.log(join(folder, "report.html")); return; }
+    case "replay": {
+      const run = readRun(findRun(read({ run: text }).run)), folder = join(RUNS, "recalculations"), path = join(folder, `${run.manifest.run_id}_policy-${VERSIONS.policy}`);
+      mkdirSync(folder, { recursive: true }); writeFileSync(`${path}.md`, recalculation(run)); writeFileSync(`${path}.json`, `${JSON.stringify({ retrospective: true, run_id: run.manifest.run_id, policy: VERSIONS.policy, debates: recalculate(run).list }, null, 1)}\n`);
+      console.log(`${path}.md`); return;
+    }
     case "compare": {
       const v = read({ before: text, after: text });
       if (!v.before || !v.after) throw new Error("Give --before and --after");
@@ -116,7 +125,7 @@ async function main() {
       mkdirSync(folder, { recursive: true }); writeFileSync(`${name}.html`, html(r)); writeFileSync(`${name}.md`, markdown(r)); console.log(`${name}.html`); return;
     }
     case "review": await review(read({ run: text, add: text, all: flag, "assess-with": text, real: flag })); return;
-    default: throw new Error("Commands: validate, report, compare, review");
+    default: throw new Error("Commands: validate, report, replay, compare, review");
   }
 }
 main().catch((e) => { console.error(e instanceof Error ? e.message : e); process.exitCode = 1; });

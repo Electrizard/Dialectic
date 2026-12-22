@@ -6,6 +6,7 @@ Runs written debates through the production pipeline and measures the judgments 
 npm run eval:judge                    # dry run: free, offline, scripted answers
 npm run eval:judge:validate           # check the debates and their answers
 npm run eval:judge:report             # make the latest run's report again, for free (--run ID)
+npm run eval:judge:replay             # a finished run's margins under today's rules, for free (--run ID)
 npm run eval:judge:compare -- --before ID --after ID
 npm run eval:judge:review -- --run ID # blank review forms (--add FILE puts them in the run)
 npm run eval:judge:software           # code tests, shown apart in the next run's report
@@ -56,6 +57,19 @@ A variant uses the original's `family_id`, `"suite": "adversarial"` and a `trans
 
 The check also looks for benchmark wording inside the judges' instructions. It can't see the same idea in other words: read
 the prompts too. Judges only ever get what `toDebate` in `format.ts` returns, and a test checks that no part of an answer is sent.
+
+## Regression debates
+
+`regressions.ts` holds seven debates written after Phase 1, one for each kind of mistake it showed (a bare priority, an
+example that proves less than claimed, a failed reply, a plain but sufficient case, an unsupported figure, coaching that
+must defend the whole motion, a close debate). Their answers are frozen and no judge has seen them. They run only with
+`--regressions`, once a real run is approved, and never count as independent evidence.
+
+## Recalculating margins
+
+`eval:judge:replay` applies today's margin rules to the findings a run already recorded and writes the result to
+`runs/recalculations/`. It asks no model and leaves the run as it was. It is not an evaluation: the judges answered older
+instructions, and if the new rules would have asked Sol, it says so instead of guessing.
 
 ## Reviewing judgments
 
@@ -118,4 +132,4 @@ new fixes and what the difference costs. Two runs with the same prompts differ b
 ## Files
 
 `format.ts` the debate format; `load.ts` reading, freezing, contamination; `run.ts` runs; `stand-in.ts` dry-run answers;
-`metrics/` the figures (pure functions); `reporting/` the reports; `reviewers/` reviews; `budget.ts` the spending guard.
+`regressions.ts` debates for a later run; `replay.ts` recalculated margins; `metrics/` the figures (pure functions); `reporting/` the reports; `reviewers/` reviews; `budget.ts` the spending guard.

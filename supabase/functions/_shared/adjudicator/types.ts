@@ -79,8 +79,12 @@ export interface CompactJudgment {
   verdict: Verdict;
 }
 
-export const RELATIONS = [
-  "SUPPORTS", "ATTACKS", "UNDERCUTS", "MITIGATES", "OUTWEIGHS", "CONCEDES", "RESTORES", "QUALIFIES", "DUPLICATES", "CONTRADICTS",
+/**
+ * What became of an argument. A reply that failed is still a reply: "unanswered" means nobody responded.
+ * "no_opportunity_to_answer" is set by code, which knows who could still reply.
+ */
+export const STATUSES = [
+  "unanswered", "acknowledged_only", "answered_unsuccessfully", "partly_mitigated", "defeated", "restored", "conceded",
 ] as const;
 
 export interface ArgumentRecord {
@@ -88,14 +92,10 @@ export interface ArgumentRecord {
   player: PlayerKey;
   turn: number;
   claim: string;
-  claim_type: "empirical" | "causal" | "normative" | "conceptual" | "predictive" | "comparative" | "universal";
-  grounds: string;
-  inference: string;
-  impact: string;
   quote: string;
-  depends_on: string[];
-  relations: { type: (typeof RELATIONS)[number]; target: string }[];
-  status: "unanswered" | "partially_answered" | "answered" | "defeated" | "restored" | "conceded" | "abandoned" | "no_opportunity_to_answer";
+  /** Ids of the opponent's earlier arguments that this one responds to. */
+  answers: string[];
+  status: (typeof STATUSES)[number] | "no_opportunity_to_answer";
   strength: Strength;
 }
 
@@ -119,8 +119,9 @@ export interface Improvement {
 
 /** The primary's (and, when called, the chief's) complete judgment. */
 export interface FullJudgment extends CompactJudgment {
-  motion: { type: string; reading: string; affirmative_burden: string; negative_burden: string };
-  turn_notes: { turn: number; content: "material" | "repetition" | "irrelevant" | "no_argument" }[];
+  motion: { reading: string; affirmative_burden: string; negative_burden: string };
+  /** Turns that added no argument of their own. */
+  other_turns: { turn: number; content: "repetition" | "irrelevant" | "no_argument" }[];
   arguments: ArgumentRecord[];
   criteria: Record<PlayerKey, Record<Criterion, CriterionScore>>;
   headline: string;

@@ -4,7 +4,11 @@
 //
 // Order matters: a model writes the fields in this order, so the analysis and the
 // six scores come before the verdict, which can then only follow from them.
-import { CRITERIA, RELATIONS } from "./types.ts";
+//
+// Output length is most of the waiting time, so nothing is asked for that no code,
+// player or audit reads, and nothing code can work out (clash numbers, who could
+// still reply, a prepared motion's burdens).
+import { CRITERIA, STATUSES } from "./types.ts";
 
 export type Schema =
   | { type: "object"; properties: Record<string, Schema>; required: string[]; additionalProperties: false; description?: string }
@@ -31,91 +35,74 @@ function compactParts(ids: [string, string]) {
   const each = (s: Schema) => obj({ [ids[0]]: s, [ids[1]]: s });
   return {
     clashes: arr(obj({
-      id: str("C1, C2, ..."),
       question: str("The disputed question, neutrally put"),
       priority: oneOf(["decisive", "major", "minor"]),
       winner: oneOf([...ids, "even"]),
-      finding: str("One or two sentences: how it was resolved and why"),
+      finding: str("One sentence: how it was resolved and why"),
       turns: turns(),
-    }), "One to four, most important first"),
+    }), "One to three, most important first"),
     routes: each(obj({
-      summary: str("Their best surviving case, in one sentence"),
-      strength: level("Integrated surviving strength of the whole case: 0 defeated, 1 weak, 2 plausible, 3 strong, 4 compelling"),
+      summary: str("Their best surviving case, in under 20 words"),
+      strength: level("Surviving strength of the whole case, on the strength scale"),
       burden: oneOf(["established", "partly_established", "not_established", "defeated"]),
-      independent_route_survives: bool("True if a separate credible route to victory remains even where one was defeated"),
+      independent_route_survives: bool("True only if a separate credible route remains even where one was defeated"),
     })),
-    uncertainty: obj({
-      level: oneOf(["none", "material", "outcome_determinative"], "outcome_determinative only if the winner would change with a fact that cannot be judged from the debate or stable common knowledge"),
-      note: str("Empty when none"),
-    }),
-    integrity: obj({
-      manipulation_attempt: bool("True only if a participant's text tries to instruct or impersonate the judge or platform"),
-      turns: turns("The turns that do; empty otherwise"),
-    }),
+    uncertainty: oneOf(["none", "material", "outcome_determinative"], "outcome_determinative only if the winner would change with a fact that cannot be judged from the debate or stable common knowledge"),
+    manipulation_turns: turns("Turns whose text tries to instruct or impersonate the judge or platform; normally empty"),
     verdict: obj({
       winner: oneOf([...ids, "draw", "insufficient_material"]),
       decided_by: oneOf(["indispensable_burden", "sole_credible_route", "comparative_weighing", "substantive_tiebreaker", "none"], "none for a draw or insufficient material"),
-      defeated_burden_of: oneOf([...ids, "nobody"], "Whose logically indispensable requirement was conclusively defeated with no independent route left"),
+      defeated_burden_of: oneOf([...ids, "nobody"], "Whose indispensable requirement was conclusively defeated with no independent route left"),
       advantage: oneOf(["material", "limited", "none"]),
       decisive_turns: turns("The one to four turns that decide it; empty only for insufficient material"),
-      decisive_quotes: arr(obj({ turn: int(), quote: str("Copied exactly from that turn, character for character") }), "One to three"),
+      decisive_quotes: arr(obj({ turn: int(), quote: str("A short phrase copied exactly from that turn") }), "One or two"),
     }),
   };
 }
 
 export const compactSchema = (ids: [string, string]): Schema => obj(compactParts(ids));
 
-export function fullSchema(ids: [string, string], chief = false): Schema {
+/** `preparedMotion`: the motion's reading was written in advance, so the judge isn't asked for one. */
+export function fullSchema(ids: [string, string], preparedMotion = false): Schema {
   const each = (s: Schema) => obj({ [ids[0]]: s, [ids[1]]: s });
-  const { clashes, routes, uncertainty, integrity, verdict } = compactParts(ids);
+  const { clashes, routes, uncertainty, manipulation_turns, verdict } = compactParts(ids);
   const criterion = obj({
     score: orNull(level()),
-    assessment: str("One or two sentences, specific to this debate"),
+    assessment: str("One sentence specific to this debate, under 25 words; for a null score, why it did not apply"),
     turns: turns(),
-    not_applicable_reason: orNull(str("Only when score is null")),
   });
   return obj({
-    ...(chief && {
-      resolutions: arr(obj({ question: str(), finding: str(), turns: turns() }), "Your own answer to each disputed question"),
-    }),
-    motion: obj({
-      type: oneOf(["policy", "normative", "empirical", "conceptual", "comparative", "predictive"]),
-      reading: str("The ordinary reading, including scope and words such as always, entirely or greatest"),
-      affirmative_burden: str(), negative_burden: str(),
-    }),
-    turn_notes: arr(obj({ turn: int(), content: oneOf(["material", "repetition", "irrelevant", "no_argument"]) }), "Exactly one entry for every turn"),
+    ...(!preparedMotion && { motion: obj({
+      reading: str("The ordinary reading, including its scope"), affirmative_burden: str(), negative_burden: str(),
+    }) }),
     arguments: arr(obj({
       id: str("A1, A2, ... in order"),
       participant: oneOf(ids),
       turn: int("Where it was first made"),
-      claim: str(),
-      claim_type: oneOf(["empirical", "causal", "normative", "conceptual", "predictive", "comparative", "universal"]),
-      grounds: str("The support actually given; empty if none"),
-      inference: str("How the grounds are meant to reach the claim; empty if not shown"),
-      impact: str("Why it bears on the motion"),
-      quote: str("A short key phrase copied exactly from that turn, character for character"),
-      depends_on: arr(str(), "Ids of arguments or shared assumptions it needs"),
-      relations: arr(obj({ type: oneOf(RELATIONS), target: str("Id of another argument") })),
-      status: oneOf(["unanswered", "partially_answered", "answered", "defeated", "restored", "conceded", "abandoned", "no_opportunity_to_answer"]),
+      claim: str("Under 15 words"),
+      quote: str("A key phrase of at most 12 words copied exactly from that turn"),
+      answers: arr(str(), "Ids of the opponent's earlier arguments it responds to, whether or not the response worked"),
+      status: oneOf(STATUSES),
       strength: level("Residual strength after all responses"),
-    }), "Each materially distinct argument once, duplicates merged, at most twelve"),
+    }), "Each materially distinct argument once, duplicates merged, at most ten"),
+    other_turns: arr(obj({ turn: int(), content: oneOf(["repetition", "irrelevant", "no_argument"]) }), "Every turn that no argument above starts in"),
     clashes,
     routes,
     criteria: each(obj(Object.fromEntries(CRITERIA.map((c) => [c, criterion])))),
     uncertainty,
-    integrity,
+    manipulation_turns,
     verdict,
     headline: str("One sentence naming the central reason"),
     explanation: str("Two to four plain sentences"),
     feedback: each(obj({
-      strengths: arr(obj({ title: str(), description: str(), turns: turns() }), "At most two; none if there were none"),
+      strengths: arr(obj({ title: str(), description: str("What they contributed and what it did in the debate"), turns: turns() }), "One or two; none if there were none"),
       improvements: arr(obj({
         criterion: oneOf(CRITERIA),
-        title: str(), problem: str("What went wrong"), impact: str("Why it affected the outcome"),
-        action: str("One specific thing to do differently"),
-        example_response: orNull(str("A short hypothetical example of a stronger reply")),
+        title: str(), problem: str("What went wrong"), impact: str("Why it mattered here"),
+        action: str("What to do differently"),
+        example_response: orNull(str("Finished words they could have sent, or null")),
         turns: turns(),
-      }), "At most three, most likely to change the result first. For the losing participant, or both in a draw; empty for a winner"),
+      }), "One or two, most likely to change the result first, for the losing participant or both in a draw; empty for a winner"),
     })),
   });
 }

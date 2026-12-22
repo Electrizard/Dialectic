@@ -16,18 +16,36 @@ export function diagnosticScore(c: Record<Criterion, Pick<CriterionScore, "score
   return weight === 0 ? null : Math.round((100 * sum) / (4 * weight));
 }
 
-/** How far the winner's case came out ahead, from the judge's findings. Never model confidence. */
-export function marginOf(j: Pick<CompactJudgment, "verdict" | "routes">): MarginLevel {
+type Findings = Pick<CompactJudgment, "verdict" | "routes">;
+
+/** A route to victory a reasonable judge could accept: plausible (2) or better. */
+export const credible = (j: Findings, p: PlayerKey): boolean => j.routes[p].strength >= 2;
+
+/** Something `p`'s side cannot do without was defeated, and nothing else is left standing for them. */
+export function burdenLost(j: Findings, p: PlayerKey): boolean {
+  const r = j.routes[p];
+  return !r.independent_route_survives && !credible(j, p) && (j.verdict.defeated_burden_of === p || r.burden === "defeated");
+}
+
+/**
+ * How convincingly the winner prevailed, from the judge's findings about what survived.
+ *   4 Overwhelming  a strong case against no surviving opposition at all
+ *   3 Decisive      the loser's indispensable burden was defeated with no other route left; or a strong
+ *                   case against a weak one; or an adequate case against one that was wholly defeated
+ *   2 Clear         only the winner has a credible route; or both do, with a material advantage
+ *   1 Narrow        both have credible routes and the advantage is limited or came from a tie-breaker;
+ *                   or neither does and the loser merely failed a burden
+ * Never the criterion scores, never the size of a gap between numbers, never model confidence.
+ */
+export function marginOf(j: Findings): MarginLevel {
   const w = j.verdict.winner;
   if (w !== "A" && w !== "B") return 0;
-  const l = other(w);
-  const win = j.routes[w].strength, lose = j.routes[l].strength;
+  const l = other(w), win = j.routes[w].strength, lose = j.routes[l].strength;
   if (win >= 3 && lose === 0) return 4;
-  // A defeated burden is decisive only if it was the loser's and nothing credible is left to them.
-  if (j.verdict.defeated_burden_of === l && lose <= 1 && !j.routes[l].independent_route_survives) return 3;
-  if (win >= 3 && lose <= 1) return 3;
+  if (burdenLost(j, l)) return 3;
+  if (credible(j, w) && !credible(j, l)) return win >= 3 || lose === 0 ? 3 : 2;
   if (j.verdict.decided_by === "substantive_tiebreaker") return 1;
-  return j.verdict.advantage === "material" ? 2 : 1;
+  return credible(j, w) && j.verdict.advantage === "material" ? 2 : 1;
 }
 
 export const MARGINS: Record<MarginLevel, { label: string; winnerShare: number; rotation: number }> = {
