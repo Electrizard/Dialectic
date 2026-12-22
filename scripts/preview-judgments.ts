@@ -8,7 +8,7 @@
 import { execSync } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
 import { CASES } from "../evals/adjudicator/cases.ts";
-import { debateFor } from "../evals/adjudicator/run.ts";
+import { toDebate, type BenchmarkCase } from "../evals/adjudicator/format.ts";
 import { noContest, publicJudgment } from "../supabase/functions/_shared/adjudicator/publish.ts";
 import { marginOf } from "../supabase/functions/_shared/adjudicator/score.ts";
 import { CRITERIA, type Clash, type CriterionScore, type FullJudgment, type Improvement, type PlayerKey, type PublicJudgment, type Strength, type StrengthNote } from "../supabase/functions/_shared/adjudicator/types.ts";
@@ -165,6 +165,16 @@ const REVIEWED: Written = {
 };
 
 // ------------------------------------------------------------ the debates
+/** Only for looking at: this debate isn't in the benchmark, because its answer is arguable. */
+const FREE_WILL: Pick<BenchmarkCase, "id" | "motion" | "positions" | "first_speaker" | "transcript"> = {
+  id: "free-will", motion: "Free will exists independently of determinism.", positions: { A: "affirmative", B: "negative" }, first_speaker: "A",
+  transcript: [
+    "Consider how we actually live. We deliberate, weigh reasons, regret and resolve to do better. Law distinguishes a push from a decision; so do friendships. A picture of human beings that cannot make sense of these practices has lost its subject. The freedom they rely on is the ability to act for reasons one recognises as one's own, and that ability is evident in every careful decision anyone makes.",
+    "I agree we act for our own reasons. But the proposition says free will exists independently of determinism, so you have to show it doesn't rest on how determinism turns out. Acting for your own reasons could itself be fully determined. Then what you've described is freedom that is compatible with determinism, not freedom that holds independently of it.",
+    "That is a careful distinction and I welcome it. Still, notice how much we share: you grant that reasons move us and that these practices are meaningful. Responsibility, on my account, comes in degrees, with maturity, information and pressure, which explains why we treat children and adults differently. No rival view explains so much with so little.",
+    "Explaining responsibility well isn't the point at issue. You've never said why this freedom would remain whatever is true about determinism. That was yours to show and it's missing.",
+  ].map((text, i) => ({ turn: i + 1, player: i % 2 ? "B" : "A", text })),
+};
 interface Preview { name: string; case: string; written?: Written; /** You argue as this player of the case. */ you: PlayerKey; over?: Partial<PublicJudgment>; reviewed?: boolean; source?: string }
 const PREVIEWS: Preview[] = [
   { name: "Narrow victory (you win)", case: "narrow-win", written: NARROW, you: "A" },
@@ -173,7 +183,7 @@ const PREVIEWS: Preview[] = [
   { name: "Overwhelming victory (you win)", case: "topic-drift", written: OVERWHELMING, you: "B" },
   { name: "Overwhelming victory (you lose)", case: "topic-drift", written: OVERWHELMING, you: "A" },
   { name: "Draw", case: "genuine-draw", written: DRAW, you: "A" },
-  { name: "Settled by the third judge; the loser scores higher", case: "higher-score-loses", written: REVIEWED, you: "A", reviewed: true },
+  { name: "Settled by the third judge; the loser scores higher", case: "free-will", written: REVIEWED, you: "A", reviewed: true },
   { name: "Words held for review", case: "concise-rebuttal", written: DECISIVE, you: "B", over: { moderation_hold: true } },
   { name: "Private debate, not rated", case: "narrow-win", written: NARROW, you: "B", source: "custom" },
   { name: "No contest (too little to judge)", case: "greetings-only", you: "A" },
@@ -215,15 +225,15 @@ const as = { [you]: await signIn("preview@test.local"), [them]: await signIn("pr
 let hoursAgo = 45;
 /** A debate argued through the app's own rules, and agreed to end unless `running`. The player called A in the case is debates.player1. */
 async function debate(id: string, mine: PlayerKey, { running = false, turns = Infinity }: { running?: boolean; turns?: number } = {}) {
-  const c = CASES.find((x) => x.id === id)!;
-  const d = debateFor(c, false, "");
+  const c = id === FREE_WILL.id ? FREE_WILL : CASES.find((x) => x.id === id)!;
+  const d = toDebate(c);
   const ids = { A: mine === "A" ? you : them, B: mine === "B" ? you : them };
   // The invite makes a real debate; then it becomes a ranked one, past the few seconds before its first clock.
   const invite = must(await as[ids.A].rpc("create_custom_game", { p_topic: c.motion, p_side: d.sides.A === "affirmative" ? "affirm" : "negate", p_time_limit: 300 }), `Inviting (${c.id})`);
   const debateId = must(await as[ids.B].rpc("join_custom_game", { p_invite_code: invite as string }), `Joining (${c.id})`) as string;
   const row = must(await admin.from("debates").update({
     source: "ranked", player1_id: ids.A, player2_id: ids.B, player1_side: d.sides.A === "affirmative" ? "affirm" : "negate", player2_side: d.sides.B === "affirmative" ? "affirm" : "negate",
-    current_turn: ids[c.first], turn_started_at: new Date(Date.now() - 1000).toISOString(),
+    current_turn: ids[c.first_speaker], turn_started_at: new Date(Date.now() - 1000).toISOString(),
   }).eq("id", debateId).select("id").single(), "Setting the debate up") as { id: string };
   for (const t of d.turns.slice(0, turns)) must(await as[ids[t.player]].rpc("submit_turn", { p_debate_id: row.id, p_message: t.text }), `Turn ${t.turn}`);
   const result = { id: row.id, ids, input: { ...d, matchId: row.id } };

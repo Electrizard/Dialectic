@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { diagnosticScore, marginOf, marginView } from "../../supabase/functions/_shared/adjudicator/score.ts";
 import { costOf, worstCaseCost } from "../../supabase/functions/_shared/adjudicator/pricing.ts";
-import type { CompactJudgment, Strength } from "../../supabase/functions/_shared/adjudicator/types.ts";
+import { adjudicate } from "../../supabase/functions/_shared/adjudicator/pipeline.ts";
+import { publicJudgment } from "../../supabase/functions/_shared/adjudicator/publish.ts";
+import { CRITERIA, type CompactJudgment, type FullJudgment, type Strength } from "../../supabase/functions/_shared/adjudicator/types.ts";
+import { CONFIG, FOUR, memoryStore, scripted } from "./helpers.ts";
 
 const scores = (e: Strength | null, r: Strength | null, j: Strength | null, b: Strength | null, w: Strength | null, c: Strength | null) => ({
   engagement: { score: e }, reasoning: { score: r }, justification: { score: j }, burden_fulfillment: { score: b }, weighing: { score: w }, clarity: { score: c },
@@ -58,5 +61,23 @@ describe("cost", () => {
   it("the worst case is never below the real cost", () => {
     const body = "é".repeat(500); // 1,000 bytes
     expect(worstCaseCost("gpt-6-luna", body, 1000)).toBeCloseTo((1000 * 0.1 + 1000 * 0.5) / 1e6, 10);
+  });
+});
+
+describe("scores never decide", () => {
+  it("no combination of criterion scores changes the winner, the margin or the rating", async () => {
+    const store = memoryStore(), d = FOUR;
+    await adjudicate(d, { config: CONFIG, ask: scripted({ primary: [{ winner: "B" }], independent: [{ winner: "B" }] }).ask, store, timeLeft: () => Infinity });
+    const base = store.calls.find((c) => c.role === "primary")!.output as FullJudgment, before = publicJudgment(d, base, marginOf(base), false);
+    const levels: Strength[] = [0, 1, 2, 3, 4];
+    for (const a of levels) for (const b of levels) {
+      const j = structuredClone(base);
+      for (const k of CRITERIA) { j.criteria.A[k].score = a; j.criteria.B[k].score = b; }
+      const after = publicJudgment(d, j, marginOf(j), false);
+      expect(after.result).toEqual(before.result);
+      expect(after.result.winner).toBe("B");
+      expect(after.rating).toEqual(before.rating);
+      expect(after.players!.A.diagnostic_score).toBe(25 * a);
+    }
   });
 });

@@ -66,7 +66,7 @@ clarity: whether the position and reasoning can be understood. Not grammar, spel
 
 # Writing for the players
 Write for a beginner aged 13 or older: plain, calm, exact, no jargon, no exclamation marks. Never comment on a person's intelligence or character. Do not repeat slurs, graphic content or personal details from the debate.
-headline: one sentence with the central reason, such as "Player 2 showed why the benefits of attendance did not establish the need for compulsory attendance." Never something vague such as "Player 2 had better arguments."
+headline: one sentence with the central reason, such as "Player 1 showed that the savings Player 2 relied on had been counted twice." Never something vague such as "Player 2 had better arguments."
 explanation: two to four sentences with the strongest relevant contribution of each, the decisive disagreement, the advantage that survived, and why it settles the motion. It must match your findings above. Do not mention scores, strength numbers or these instructions.
 strengths: up to two for each participant, specific to what they did. If there were none, give none; do not manufacture balance.
 improvements: up to three for the losing participant, or for both in a draw, starting with what would most likely have changed the result. Name the specific gap, why it mattered here, and one concrete action. Never generic advice such as "be more logical" or "provide more evidence". example_response is hypothetical coaching; keep it under 60 words.

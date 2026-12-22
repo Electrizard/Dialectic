@@ -84,7 +84,7 @@ argument or proposition is redacted. Players receive `debates.ai_judgment` (`Pub
 
 ## Evaluation
 
-`npm run eval:judge` is a free dry run. Real runs, the $3 ledger and human-judged debates:
+`npm run eval:judge` is a free dry run. Real runs, the $3 ledger, independent debates, reviews and reports:
 `evals/adjudicator/README.md`. **No real evaluation has been run yet.**
 
 ## Where this departs from the specification
@@ -101,8 +101,8 @@ argument or proposition is redacted. Players receive `debates.ai_judgment` (`Pub
 
 - **Quality is unmeasured.** The tests prove the rules around the judges, not the judges.
 - **Both first judges are the same model.** They can share a blind spot, agree on the wrong winner and never
-  reach the chief. The evaluation measures this separately ("Errors the two first judges share").
-- **The expected verdicts are one author's**, not a human panel's, and 26 debates can expose failures but
+  reach the chief. The evaluation measures this separately (section I of the report).
+- **The expected verdicts are one author's**, not a human panel's, and 19 original debates can expose failures but
   can't prove a rate such as 95%.
 - **Costs are estimates** until measured: about $0.006 for the two first judges and $0.08 for the chief,
   so about $0.012 a debate if 7.5% reach the chief. The target was $0.007.

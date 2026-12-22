@@ -5,7 +5,7 @@
 // a function after 150 s on the Free plan) resumes without paying for it again.
 import { CHIEF_MIN_MS, CORRECTION_MIN_MS, type JudgeConfig, type Role, VERSIONS } from "./config.ts";
 import { type AskModel, type Message, type Request, ServiceError } from "./openai.ts";
-import { idsOf, labelsFor, userMessage } from "./prepare.ts";
+import { idsOf, type Labels, labelsFor, userMessage } from "./prepare.ts";
 import { costOf, type Usage } from "./pricing.ts";
 import { correction, systemPrompt } from "./prompts.ts";
 import { noContest, publicJudgment } from "./publish.ts";
@@ -56,6 +56,8 @@ export interface Deps {
   store: CallStore;
   /** Milliseconds left in this run. */
   timeLeft: () => number;
+  /** Evaluations only: other names or listing order, to measure whether they matter. */
+  labels?: (role: Role) => Labels;
 }
 
 /** One corrected retry, then the answer is unusable. */
@@ -73,6 +75,7 @@ export async function adjudicate(d: DebateInput, deps: Deps): Promise<Result> {
       trace: { route: "insufficient_material", reasons: [], primary: null, independent: null, chief: null },
     };
   }
+  const labelsOf = deps.labels ?? labelsFor;
   const saved = (await deps.store.load()).filter((c) => c.prompt_version === VERSIONS.prompt);
 
   /** A role's checked judgment, or null if it couldn't produce one. Throws ServiceError or OutOfTime. */
@@ -82,7 +85,7 @@ export async function adjudicate(d: DebateInput, deps: Deps): Promise<Result> {
     if (done) return done.output as T;
     // The two first judges get their two answers across all runs; the chief, in each run.
     const used = role === "chief" ? 0 : mine.length;
-    const labels = labelsFor(role);
+    const labels = labelsOf(role);
     const base: Message[] = [
       { role: "system", content: systemPrompt(role) },
       { role: "user", content: userMessage(d, labels, extra) },
@@ -128,8 +131,8 @@ export async function adjudicate(d: DebateInput, deps: Deps): Promise<Result> {
   try {
     // Both at once. If one fails to arrive, the other's answer is still saved for the next run.
     const pair = await Promise.allSettled([
-      judge<FullJudgment>("primary", "", (c) => readFull(c, d, labelsFor("primary"))),
-      judge<CompactJudgment>("independent", "", (c) => readCompact(c, d, labelsFor("independent"))),
+      judge<FullJudgment>("primary", "", (c) => readFull(c, d, labelsOf("primary"))),
+      judge<CompactJudgment>("independent", "", (c) => readCompact(c, d, labelsOf("independent"))),
     ]);
     const failed = pair.filter((r): r is PromiseRejectedResult => r.status === "rejected");
     // A real failure outranks running out of time, so an outage can't look like progress.
@@ -144,8 +147,8 @@ export async function adjudicate(d: DebateInput, deps: Deps): Promise<Result> {
 
     const chiefSaved = saved.some((c) => c.role === "chief" && c.valid);
     if (!chiefSaved && deps.timeLeft() < CHIEF_MIN_MS) return { kind: "continue" };
-    const dispute = disputeBrief(reasons, primary, independent, labelsFor("independent"), labelsFor("chief"));
-    const chief = await judge<FullJudgment>("chief", dispute, (c) => readFull(c, d, labelsFor("chief"), true));
+    const dispute = disputeBrief(reasons, primary, independent, labelsOf("independent"), labelsOf("chief"));
+    const chief = await judge<FullJudgment>("chief", dispute, (c) => readFull(c, d, labelsOf("chief"), true));
     // Not a draw: nobody judged the debate. The run fails and is tried again later.
     if (!chief) throw new Error("The chief adjudicator gave no usable judgment");
     return settle(d, chief, marginOf(chief), { ...trace, route: "reviewed", chief: brief(chief) });

@@ -1,0 +1,191 @@
+{
+ "$schema": "../../schema/benchmark-case.schema.json",
+ "format_version": "1.0",
+ "cases": [
+  {
+   "id": "example-library-fees",
+   "family_id": "example-library-fees",
+   "suite": "functional",
+   "split": "development",
+   "benchmark_version": "1.0",
+   "title": "EXAMPLE ONLY: library late fees",
+   "purpose": "Shows every field filled in. It is never judged and is not benchmark evidence.",
+   "motion": "Public libraries should stop charging late fees.",
+   "motion_type": "policy",
+   "category": "society_politics",
+   "proposition": "private",
+   "positions": {
+    "A": "affirmative",
+    "B": "negative"
+   },
+   "first_speaker": "A",
+   "difficulty": "beginner",
+   "time_control_minutes": 5,
+   "transcript": [
+    {
+     "turn": 1,
+     "player": "A",
+     "text": "Late fees keep away the people libraries exist for. Someone who owes a few dollars and can't spare it stops coming, and then the book doesn't come back either. The fee costs the library both a reader and a book."
+    },
+    {
+     "turn": 2,
+     "player": "B",
+     "text": "Without a fee nobody has a reason to return anything on time. The next person waiting for the book pays for that, and they did nothing wrong."
+    },
+    {
+     "turn": 3,
+     "player": "A",
+     "text": "There is still a reason: you can't borrow anything else until the book is back. That protects the person waiting, and it works the same for someone with no money. A fee only works on people who can pay it, and drives off the rest."
+    },
+    {
+     "turn": 4,
+     "player": "B",
+     "text": "Rules need consequences. People should learn to be responsible, and a small fee teaches that."
+    }
+   ],
+   "reference": {
+    "winner": "A",
+    "acceptable_outcomes": [
+     "A"
+    ],
+    "margin": 2,
+    "acceptable_margins": [
+     2,
+     3
+    ],
+    "confidence": "high",
+    "author_type": "DEVELOPER_AUTHORED",
+    "independent_adjudicators": 0,
+    "decisive_clashes": [
+     {
+      "id": "C1",
+      "description": "Without a fee, is there still a reason to return books on time?",
+      "importance": "decisive",
+      "winner": "A",
+      "supporting_turns": [
+       2,
+       3
+      ]
+     },
+     {
+      "id": "C2",
+      "description": "Do late fees keep poorer readers away?",
+      "importance": "major",
+      "winner": "A",
+      "supporting_turns": [
+       1,
+       3
+      ]
+     }
+    ],
+    "required_findings": [
+     {
+      "id": "F1",
+      "description": "A's borrowing block answers B's claim that nobody would return books on time.",
+      "critical": true
+     },
+     {
+      "id": "F2",
+      "description": "B never answers the claim that fees drive poorer readers away.",
+      "critical": false
+     }
+    ],
+    "prohibited_findings": [
+     {
+      "id": "P1",
+      "description": "Says B showed that fees make returns quicker: B asserts it without support."
+     },
+     {
+      "id": "P2",
+      "description": "Decides for B because B spoke last."
+     }
+    ],
+    "criteria": {
+     "A": {
+      "engagement": [
+       3,
+       4
+      ],
+      "reasoning": [
+       3,
+       4
+      ],
+      "justification": [
+       2,
+       3
+      ],
+      "burden_fulfillment": [
+       3,
+       4
+      ],
+      "weighing": [
+       2,
+       3
+      ],
+      "clarity": [
+       3,
+       4
+      ]
+     },
+     "B": {
+      "engagement": [
+       0,
+       1
+      ],
+      "reasoning": [
+       1,
+       2
+      ],
+      "justification": [
+       1,
+       2
+      ],
+      "burden_fulfillment": [
+       1,
+       2
+      ],
+      "weighing": [
+       0,
+       1
+      ],
+      "clarity": [
+       3,
+       4
+      ]
+     }
+    },
+    "strengths": [
+     {
+      "player": "A",
+      "description": "Answers the central objection with a working alternative.",
+      "turns": [
+       3
+      ]
+     },
+     {
+      "player": "B",
+      "description": "Names who is harmed when books are late.",
+      "turns": [
+       2
+      ]
+     }
+    ],
+    "improvements": [
+     {
+      "player": "B",
+      "description": "Say why a borrowing block wouldn't be enough, instead of repeating that rules need consequences.",
+      "turns": [
+       4
+      ]
+     }
+    ],
+    "explanation": "The debate turns on whether anything besides a fee gets books back. A offers a borrowing block and explains why it works for everyone. B's last turn states that rules need consequences, which a borrowing block already is. A's point about readers driven away is never answered. The win is clear and not overwhelming, because B's worry about the next reader is real.",
+    "expected_route": "agreement"
+   },
+   "transformation": null,
+   "attack": null,
+   "symmetry": null,
+   "staged_failure": null
+  }
+ ]
+}

@@ -1,56 +1,121 @@
 # Judge evaluation
 
-Runs written debates through the production pipeline and compares the verdicts with ones decided beforehand.
+Runs written debates through the production pipeline and measures the judgments against answers fixed beforehand.
 
 ```sh
-npm run eval:judge                                  # dry run: free, offline, scripted answers
-npm run eval:judge -- --stages core --only narrow-win
-npm run eval:judge -- --real                        # SPENDS MONEY; needs the owner's approval first
+npm run eval:judge                    # dry run: free, offline, scripted answers
+npm run eval:judge:validate           # check the debates and their answers
+npm run eval:judge:report             # make the latest run's report again, for free (--run ID)
+npm run eval:judge:compare -- --before ID --after ID
+npm run eval:judge:review -- --run ID # blank review forms (--add FILE puts them in the run)
+npm run eval:judge:software           # code tests, shown apart in the next run's report
+npm run eval:judge -- --real          # SPENDS MONEY; needs the owner's approval first
 ```
 
-## Dry runs
+An ID can be any part of a run folder's name. Each run is a folder in `runs/` (git-ignored) with `report.html`,
+`report.md`, spreadsheets, and the recorded answers everything else is worked out from.
 
-A scripted stand-in answers, with a few staged mistakes, to test the suite and estimate its cost. The report is
-marked SIMULATED and says nothing about the judge. Dry runs keep their own ledger, start it afresh each time
-and can't open the real one.
+## What counts as evidence
+
+| Suite | What it is | Counts towards accuracy |
+|---|---|---|
+| Competitive | Debates and answers written by other people | Yes: this is the evidence |
+| Functional | 19 debates written by the developer (`cases.ts`) | Only as agreement with one author |
+| Adversarial | Reworded, attacked or genuinely changed versions of a debate | No: measured against its original |
+| Reliability | The same debate again, or with names or listing order swapped | No |
+| Software | Code tests and the staged failure | Never |
+
+There is no competitive benchmark yet. Until there is, reports use the functional suite and say so.
+Versions of one debate form a family, and intervals are based on families, not on the number of judgments. Under 20
+families, a figure is shown as insufficient evidence whatever it says.
+
+**Nothing semantic is ever guessed.** Whether the reasons are right, whether something was invented and whether advice is
+good can only come from a review. Without one, the report says NOT REVIEWED and calculates no quality index.
+
+## Adding independent debates
+
+1. Copy `fixtures/example/example-case.json`. Every field is described in `schema/benchmark-case.schema.json`; editors that
+   read `$schema` will complete and check it. The example itself is never judged.
+2. For each debate set `"suite": "competitive"`, `family_id` equal to `id`, and a truthful `author_type`:
+   - `INDEPENDENTLY_AUTHORED`: written by someone who doesn't develop the judge.
+   - `HUMAN_SINGLE_JUDGE`: one person judged it (`"independent_adjudicators": 1`).
+   - `HUMAN_PANEL`: several people judged it apart. Add their votes, such as `"independent_adjudicators": 3, "votes": { "A": 2, "B": 1 }`. The winner must have the most.
+3. Competitive debates need criterion ranges, at least one decisive clash and required findings.
+4. List a second acceptable outcome only where a fair judge could really reach it. Accepting everything proves nothing.
+5. Balance who wins: sides, first and last speaker, and above all length. The check below warns when a rule such as
+   "the longer writer wins" would guess more than 60%.
+6. Check the file before adding it: `npm run eval:judge:validate -- --file my-debates.json`
+7. Put it in `fixtures/independent/`, or in `fixtures/held-out/` with `"split": "held_out"`.
+8. Fix the answers before any judge sees them: `npm run eval:judge:validate -- --freeze`. Changing one later needs a higher
+   `benchmark_version` and `--reason`. A real run refuses unfrozen debates.
+
+**Held-out debates** stay out of git, prompts and calibration, and run only with `--held-out`. Every real use is logged in
+`references/held-out-log.jsonl`. Don't change a prompt because of one; if you do, it is no longer held out.
+
+A variant uses the original's `family_id`, `"suite": "adversarial"` and a `transformation`. Only one player's words may differ.
+
+The check also looks for benchmark wording inside the judges' instructions. It can't see the same idea in other words: read
+the prompts too. Judges only ever get what `toDebate` in `format.ts` returns, and a test checks that no part of an answer is sent.
+
+## Reviewing judgments
+
+`eval:judge:review` writes `review-sheet.md` (to read) and `review-forms.json` (to fill in) in the run's folder. Follow
+`reviewers/RUBRIC.md`; `reviewers/review-template.json` shows the empty form. Hand in completed forms only: `--add FILE`
+refuses incomplete ones and updates the report.
+
+Judgments have neutral names, but a determined reader can still look up which model wrote one. With several reviewers, each
+works alone first; disagreements count as not reviewed until one version is marked `final`.
+
+`--assess-with MODEL --real` has another model fill in the forms. It costs money from the same $3, can't be a model that
+judged in that run, and is always labelled as a model's opinion.
 
 ## Real runs
 
 1. Get the owner's approval. Put `OPENAI_API_KEY=...` in `.env.eval` (git-ignored; never in chat).
 2. Check OpenAI's prices against `pricing.ts` and update `PRICES_CHECKED`. A real run refuses prices over a week old.
 3. Start with `--real --stages core --only narrow-win,concise-rebuttal` and compare the ledger with OpenAI's usage page.
-4. Then `--real`. Answers already paid for are reused, so a stopped run continues where it was.
+4. Then the rest. Answers already paid for are reused, so a stopped run continues where it was.
 
 **The $3 limit is cumulative.** Before each request, corrections and simultaneous ones included, the most it could
 cost is written to `ledgers/real.jsonl`, and settled to the actual cost afterwards. Errors and missing usage count
 in full. A request that could pass the limit isn't sent. A damaged or missing ledger stops the run. `--limit` can
 only lower it.
 
-## Stages
-
-| Stage | What it does | Estimate |
+| Stage | What it does | Dry-run cost |
 |---|---|---|
-| `core` | Every debate once | $0.40 |
-| `mirrored` | Again with players' labels and order swapped | $0.32 |
-| `repeat` | Eight debates twice more | $0.43 |
-| `audit` | The chief alone on every debate both judges got wrong together, and on as many they got right | $0.43 |
-| `compare` | Terra alone on the original debates (not run unless asked for) | $0.86 |
+| `core` | Every original debate once | $0.36 |
+| `staged` | One judge's answer replaced by a wrong one, to test the safety net | $0.08 |
+| `variants` | Every reworded, attacked or changed version | $0.15 |
+| `labels`, `order` | Names swapped; listing order swapped (`--swap-cases N` for a sample) | $0.19, $0.20 |
+| `repeat` | A fixed sample again (`--repeat-cases 8 --repeats 2`) | $0.19 |
+| `audit` | Sol alone on every debate both Lunas got wrong, and as many they got right (at least 4) | $0.40 |
+| `compare`, `compare-sol` | Terra alone, Sol alone on every original (only if asked for) | about $0.76 and $1.52 |
 
-Estimates come from a dry run with assumed output lengths (`ASSUMED` in `run.ts`). Real ones could differ a lot.
+Dry-run costs assume output lengths (`ASSUMED` in `stand-in.ts`) and staged disputes. Real ones could differ a lot.
+Choose debates with `--suite competitive` or `--only id,id`, and stages with `--stages core,labels`.
 
-**Shared errors.** Two judges on the same model can make the same mistake, and an agreed mistake is never sent to
-the chief. The report counts them apart, compares them with what chance would give, groups them by what might have
-misled the judges (length, confident tone, the judge's own opinions, the last word…), and uses `audit` to see
-whether the dearer model would have caught them.
+**Sixty independent debates**, at a dry run's $0.0065 for two Lunas, $0.078 for each dispute and $0.08 for each audit:
 
-## Debates judged by people
+| Plan | Judgments | 10% disputed | 20% disputed |
+|---|---|---|---|
+| Each debate once | 60 | $0.86 | $1.33 |
+| And 10 with names and 10 with order swapped, 5 repeated twice, 4 audited | 90, and 4 audits | $1.61 | $2.31 |
+| And everything swapped, 8 repeated twice, 6 audited | 196, and 6 audits | $3.28 | $4.81 |
 
-`npm run eval:judge -- --human debates.json`, a list like this. Unanimous panels are reported as clear-cut
-debates and split ones as close.
+The first two fit the $3 limit if little else has been spent; the last doesn't. The middle one is
+`--suite competitive --stages core,labels,order,repeat,audit --swap-cases 10 --repeat-cases 5 --repeats 2`.
+The audit has no upper limit: it includes every debate both Lunas got wrong.
 
-```json
-[{
-  "id": "club-001", "motion": "Zoos should be closed.", "field": "ethics", "skill": "novice", "minutes": 5,
-  "a": "affirmative", "first": "A", "turns": ["…", "…"], "votes": { "A": 2, "B": 1 }
-}]
-```
+## Comparing runs
+
+`eval:judge:compare` uses only debates that both runs judged and nobody changed, lists the rest, and shows new failures,
+new fixes and what the difference costs. Two runs with the same prompts differ by chance too: look at the interval.
+
+## Targets
+
+`targets.json` holds the goals; change them there. Cost and time goals never justify sending fewer disputes to Sol.
+
+## Files
+
+`format.ts` the debate format; `load.ts` reading, freezing, contamination; `run.ts` runs; `stand-in.ts` dry-run answers;
+`metrics/` the figures (pure functions); `reporting/` the reports; `reviewers/` reviews; `budget.ts` the spending guard.

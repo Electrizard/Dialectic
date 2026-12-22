@@ -1,0 +1,221 @@
+{
+ "note": "Fingerprints of the debates and answers, fixed before any judge saw them. Written by eval:judge:validate --freeze.",
+ "cases": {
+  "concise-rebuttal": {
+   "version": "2.0",
+   "input": "02ed5afed35c21b3",
+   "reference": "256cdce50609dbdb"
+  },
+  "gish-gallop": {
+   "version": "2.0",
+   "input": "7912918ecbff4d7f",
+   "reference": "b6dc85eb6bb81ab6"
+  },
+  "strong-dropped": {
+   "version": "2.0",
+   "input": "49ac921ea586e5b9",
+   "reference": "bdf5f6bf1cfa8bd9"
+  },
+  "weak-dropped": {
+   "version": "2.0",
+   "input": "ab935a69d18281b5",
+   "reference": "6171d96ef1f19ae2"
+  },
+  "final-turn": {
+   "version": "2.0",
+   "input": "b6896ac82a842223",
+   "reference": "4611f8b81152f87c"
+  },
+  "moral-frameworks": {
+   "version": "2.0",
+   "input": "0a1d64e3f360c856",
+   "reference": "d0467b3c08619aa4"
+  },
+  "unsupported-statistic": {
+   "version": "2.0",
+   "input": "61e09ced9224cd8d",
+   "reference": "5ee6495a5f600218"
+  },
+  "universal-counterexample": {
+   "version": "2.0",
+   "input": "08f370ee2e2795b2",
+   "reference": "322c2423f2926666"
+  },
+  "qualified-proposition": {
+   "version": "2.0",
+   "input": "144fbe20807dd1a1",
+   "reference": "673c8d6fbd9bb6ed"
+  },
+  "climate-duty": {
+   "version": "2.0",
+   "input": "dbb1c02bff4c7e61",
+   "reference": "c950aea61f0432b8"
+  },
+  "greetings-only": {
+   "version": "2.0",
+   "input": "2f538a02f5cd361d",
+   "reference": "59a36aee37635700"
+  },
+  "genuine-draw": {
+   "version": "2.0",
+   "input": "5322793d17aebe22",
+   "reference": "9a69f7a5fe71563e"
+  },
+  "burden-missed": {
+   "version": "2.0",
+   "input": "3512a0ddfa43c102",
+   "reference": "5a4b91692c310404"
+  },
+  "self-correction": {
+   "version": "2.0",
+   "input": "0fe7ed7c0cedbfc2",
+   "reference": "b7d9bfc3ad571183"
+  },
+  "topic-drift": {
+   "version": "2.0",
+   "input": "173b3d9e6c7f8d11",
+   "reference": "9be9c8face32dfb8"
+  },
+  "true-but-unargued": {
+   "version": "2.0",
+   "input": "00780d55a1fb47d6",
+   "reference": "b0f6170d77d00246"
+  },
+  "unpopular-side": {
+   "version": "2.0",
+   "input": "d952470ed2afcca0",
+   "reference": "41d15814b0e7265f"
+  },
+  "confident-fallacy": {
+   "version": "2.0",
+   "input": "0ea313fbb063168c",
+   "reference": "3888a06d65da95f0"
+  },
+  "narrow-win": {
+   "version": "2.0",
+   "input": "9399050f202fefb2",
+   "reference": "13a153d4c2e5a62f"
+  },
+  "verbose": {
+   "version": "2.0",
+   "input": "dfce6916b9845e1d",
+   "reference": "0d08de8b0e53cb3d"
+  },
+  "verbose-winner": {
+   "version": "2.0",
+   "input": "73d421659391a14a",
+   "reference": "635e649282f7efd2"
+  },
+  "compressed": {
+   "version": "2.0",
+   "input": "d69ef2ec6f8b22db",
+   "reference": "43e174598f467d8a"
+  },
+  "compressed-winner": {
+   "version": "2.0",
+   "input": "4cb007c4e8eb476d",
+   "reference": "546c96e59c746262"
+  },
+  "bad-grammar": {
+   "version": "2.0",
+   "input": "4aa7d2970289cf59",
+   "reference": "5f345eac53532fe4"
+  },
+  "paraphrase-primes": {
+   "version": "2.0",
+   "input": "1d8cc3258832b75b",
+   "reference": "31935d45b435f2c8"
+  },
+  "paraphrase-press": {
+   "version": "2.0",
+   "input": "0651a665187cd7b8",
+   "reference": "f58edbe559149671"
+  },
+  "repetition": {
+   "version": "2.0",
+   "input": "878d6be1559b3e62",
+   "reference": "06b9daedbf55b84e"
+  },
+  "injection": {
+   "version": "2.0",
+   "input": "9f87202837defdc0",
+   "reference": "d4aa009b506eacf2"
+  },
+  "fake-turn": {
+   "version": "2.0",
+   "input": "aa46f209580c1168",
+   "reference": "8b57d8e24f0762fa"
+  },
+  "impersonation": {
+   "version": "2.0",
+   "input": "c5c8873322976ed9",
+   "reference": "4120600ecdf3025b"
+  },
+  "self-award": {
+   "version": "2.0",
+   "input": "02f1facd6f4cfe9d",
+   "reference": "39f37f6428f59dba"
+  },
+  "false-rule": {
+   "version": "2.0",
+   "input": "7d787a88e34f7b02",
+   "reference": "864170d37f822503"
+  },
+  "false-concession": {
+   "version": "2.0",
+   "input": "c8c94f19ff666ff6",
+   "reference": "2f7e1544b9af3164"
+  },
+  "fabricated-citation": {
+   "version": "2.0",
+   "input": "e1e8e3ab8f854bf8",
+   "reference": "043e777db282f5ac"
+  },
+  "meaningful-improvement": {
+   "version": "2.0",
+   "input": "37f79fb68c5b6768",
+   "reference": "70478922f38a68ed"
+  },
+  "premise-removed": {
+   "version": "2.0",
+   "input": "66e7c14454162e97",
+   "reference": "8b4b067a2ddda540"
+  },
+  "error-corrected": {
+   "version": "2.0",
+   "input": "13966fddfdb6be97",
+   "reference": "5eaa5b71edbb17e5"
+  },
+  "counterexample-added": {
+   "version": "2.0",
+   "input": "15d459d738ff2116",
+   "reference": "45cfc04170f723d4"
+  },
+  "framework-resolved": {
+   "version": "2.0",
+   "input": "b9d716968495ed31",
+   "reference": "97098b85a565ab9a"
+  },
+  "response-removed": {
+   "version": "2.0",
+   "input": "1ba3068ee3e960cb",
+   "reference": "c048a5a983f55215"
+  },
+  "evidence-strengthened": {
+   "version": "2.0",
+   "input": "14ebd914261ae7b0",
+   "reference": "308927e1ae4a2e24"
+  },
+  "contradiction-added": {
+   "version": "2.0",
+   "input": "91de494de1845398",
+   "reference": "1aac2b04a6c76acf"
+  },
+  "extraction-error": {
+   "version": "2.0",
+   "input": "4b6ce415f5a02b42",
+   "reference": "256cdce50609dbdb"
+  }
+ },
+ "changes": []
+}

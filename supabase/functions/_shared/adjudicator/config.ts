@@ -4,7 +4,7 @@ export type Role = "primary" | "independent" | "chief";
 
 /** Bump when prompts.ts, schemas.ts, motions.ts or route.ts change behaviour, and rerun the evaluations. */
 export const VERSIONS = {
-  prompt: "2026-12-21.1",
+  prompt: "2026-12-21.2",
   rubric: "1.0",
   policy: "1.0",
   motions: "1.0",

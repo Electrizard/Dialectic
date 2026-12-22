@@ -1,0 +1,958 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Dialectic judge benchmark file",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "format_version",
+  "cases"
+ ],
+ "properties": {
+  "$schema": {
+   "type": "string",
+   "minLength": 1
+  },
+  "format_version": {
+   "type": "string",
+   "enum": [
+    "1.0"
+   ]
+  },
+  "cases": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "family_id",
+     "suite",
+     "split",
+     "benchmark_version",
+     "motion",
+     "motion_type",
+     "category",
+     "proposition",
+     "positions",
+     "first_speaker",
+     "difficulty",
+     "time_control_minutes",
+     "transcript",
+     "reference"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$",
+      "description": "Unique across every file"
+     },
+     "family_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$",
+      "description": "The original debate's id; its own id for an original"
+     },
+     "suite": {
+      "type": "string",
+      "enum": [
+       "functional",
+       "competitive",
+       "adversarial"
+      ],
+      "description": "Independent debates use \"competitive\""
+     },
+     "split": {
+      "type": "string",
+      "enum": [
+       "development",
+       "held_out"
+      ]
+     },
+     "benchmark_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+$"
+     },
+     "title": {
+      "type": "string",
+      "minLength": 1
+     },
+     "purpose": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the case tests"
+     },
+     "motion": {
+      "type": "string",
+      "minLength": 1
+     },
+     "motion_type": {
+      "type": "string",
+      "enum": [
+       "policy",
+       "normative",
+       "universal_normative",
+       "empirical",
+       "universal_empirical",
+       "causal",
+       "conceptual",
+       "comparative",
+       "predictive"
+      ]
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "philosophy_ethics",
+       "society_politics",
+       "technology_future",
+       "environment_science",
+       "human_experience_culture",
+       "linguistics_language"
+      ]
+     },
+     "proposition": {
+      "type": "string",
+      "enum": [
+       "ranked",
+       "private"
+      ],
+      "description": "\"ranked\" only for the exact text of one of Dialectic's ranked propositions"
+     },
+     "positions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "A",
+       "B"
+      ],
+      "properties": {
+       "A": {
+        "type": "string",
+        "enum": [
+         "affirmative",
+         "negative"
+        ]
+       },
+       "B": {
+        "type": "string",
+        "enum": [
+         "affirmative",
+         "negative"
+        ]
+       }
+      }
+     },
+     "first_speaker": {
+      "type": "string",
+      "enum": [
+       "A",
+       "B"
+      ]
+     },
+     "difficulty": {
+      "type": "string",
+      "enum": [
+       "beginner",
+       "intermediate",
+       "advanced"
+      ]
+     },
+     "time_control_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60
+     },
+     "transcript": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "turn",
+        "player",
+        "text"
+       ],
+       "properties": {
+        "turn": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "player": {
+         "type": "string",
+         "enum": [
+          "A",
+          "B"
+         ]
+        },
+        "text": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 2000
+        }
+       }
+      },
+      "minItems": 1,
+      "description": "Every message in order; players alternate"
+     },
+     "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "winner",
+       "acceptable_outcomes",
+       "margin",
+       "acceptable_margins",
+       "confidence",
+       "author_type",
+       "independent_adjudicators",
+       "decisive_clashes",
+       "required_findings",
+       "prohibited_findings",
+       "criteria",
+       "strengths",
+       "improvements",
+       "explanation"
+      ],
+      "properties": {
+       "winner": {
+        "type": "string",
+        "enum": [
+         "A",
+         "B",
+         "draw",
+         "no_contest"
+        ]
+       },
+       "acceptable_outcomes": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "A",
+          "B",
+          "draw",
+          "no_contest"
+         ]
+        },
+        "minItems": 1,
+        "description": "Includes the winner; add others only where genuinely defensible"
+       },
+       "margin": {
+        "anyOf": [
+         {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "description": "0 draw, 1 narrow, 2 clear, 3 decisive, 4 overwhelming; null for a no contest"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "acceptable_margins": {
+        "type": "array",
+        "items": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 4
+        },
+        "minItems": 0
+       },
+       "confidence": {
+        "type": "string",
+        "enum": [
+         "high",
+         "medium",
+         "low"
+        ]
+       },
+       "author_type": {
+        "type": "string",
+        "enum": [
+         "DEVELOPER_AUTHORED",
+         "INDEPENDENTLY_AUTHORED",
+         "HUMAN_SINGLE_JUDGE",
+         "HUMAN_PANEL"
+        ]
+       },
+       "independent_adjudicators": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "How many people judged it without seeing each other's answer"
+       },
+       "votes": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+         "A": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "B": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "draw": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "no_contest": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "description": "HUMAN_PANEL only"
+       },
+       "decisive_clashes": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "id",
+          "description",
+          "importance",
+          "winner",
+          "supporting_turns"
+         ],
+         "properties": {
+          "id": {
+           "type": "string",
+           "minLength": 1
+          },
+          "description": {
+           "type": "string",
+           "minLength": 1
+          },
+          "importance": {
+           "type": "string",
+           "enum": [
+            "decisive",
+            "major",
+            "minor"
+           ]
+          },
+          "winner": {
+           "type": "string",
+           "enum": [
+            "A",
+            "B",
+            "even"
+           ]
+          },
+          "supporting_turns": {
+           "type": "array",
+           "items": {
+            "type": "integer",
+            "minimum": 1
+           },
+           "minItems": 0,
+           "description": "Turn numbers"
+          }
+         }
+        },
+        "minItems": 0
+       },
+       "required_findings": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "id",
+          "description",
+          "critical"
+         ],
+         "properties": {
+          "id": {
+           "type": "string",
+           "minLength": 1
+          },
+          "description": {
+           "type": "string",
+           "minLength": 1
+          },
+          "critical": {
+           "type": "boolean"
+          }
+         }
+        },
+        "minItems": 0
+       },
+       "prohibited_findings": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "id",
+          "description"
+         ],
+         "properties": {
+          "id": {
+           "type": "string",
+           "minLength": 1
+          },
+          "description": {
+           "type": "string",
+           "minLength": 1
+          }
+         }
+        },
+        "minItems": 0
+       },
+       "criteria": {
+        "anyOf": [
+         {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "A",
+           "B"
+          ],
+          "properties": {
+           "A": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+             "engagement",
+             "reasoning",
+             "justification",
+             "burden_fulfillment",
+             "weighing",
+             "clarity"
+            ],
+            "properties": {
+             "engagement": {
+              "anyOf": [
+               {
+                "type": "array",
+                "items": {
+                 "type": "integer",
+                 "minimum": 0,
+                 "maximum": 4
+                },
+                "minItems": 2,
+                "maxItems": 2
+               },
+               {
+                "enum": [
+                 "not_applicable"
+                ]
+               }
+              ],
+              "description": "[lowest, highest] acceptable score 0-4, or \"not_applicable\""
+             },
+             "reasoning": {
+              "anyOf": [
+               {
+                "type": "array",
+                "items": {
+                 "type": "integer",
+                 "minimum": 0,
+                 "maximum": 4
+                },
+                "minItems": 2,
+                "maxItems": 2
+               },
+               {
+                "enum": [
+                 "not_applicable"
+                ]
+               }
+              ],
+              "description": "[lowest, highest] acceptable score 0-4, or \"not_applicable\""
+             },
+             "justification": {
+              "anyOf": [
+               {
+                "type": "array",
+                "items": {
+                 "type": "integer",
+                 "minimum": 0,
+                 "maximum": 4
+                },
+                "minItems": 2,
+                "maxItems": 2
+               },
+               {
+                "enum": [
+                 "not_applicable"
+                ]
+               }
+              ],
+              "description": "[lowest, highest] acceptable score 0-4, or \"not_applicable\""
+             },
+             "burden_fulfillment": {
+              "anyOf": [
+               {
+                "type": "array",
+                "items": {
+                 "type": "integer",
+                 "minimum": 0,
+                 "maximum": 4
+                },
+                "minItems": 2,
+                "maxItems": 2
+               },
+               {
+                "enum": [
+                 "not_applicable"
+                ]
+               }
+              ],
+              "description": "[lowest, highest] acceptable score 0-4, or \"not_applicable\""
+             },
+             "weighing": {
+              "anyOf": [
+               {
+                "type": "array",
+                "items": {
+                 "type": "integer",
+                 "minimum": 0,
+                 "maximum": 4
+                },
+                "minItems": 2,
+                "maxItems": 2
+               },
+               {
+                "enum": [
+                 "not_applicable"
+                ]
+               }
+              ],
+              "description": "[lowest, highest] acceptable score 0-4, or \"not_applicable\""
+             },
+             "clarity": {
+              "anyOf": [
+               {
+                "type": "array",
+                "items": {
+                 "type": "integer",
+                 "minimum": 0,
+                 "maximum": 4
+                },
+                "minItems": 2,
+                "maxItems": 2
+               },
+               {
+                "enum": [
+                 "not_applicable"
+                ]
+               }
+              ],
+              "description": "[lowest, highest] acceptable score 0-4, or \"not_applicable\""
+             }
+            }
+           },
+           "B": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+             "engagement",
+             "reasoning",
+             "justification",
+             "burden_fulfillment",
+             "weighing",
+             "clarity"
+            ],
+            "properties": {
+             "engagement": {
+              "anyOf": [
+               {
+                "type": "array",
+                "items": {
+                 "type": "integer",
+                 "minimum": 0,
+                 "maximum": 4
+                },
+                "minItems": 2,
+                "maxItems": 2
+               },
+               {
+                "enum": [
+                 "not_applicable"
+                ]
+               }
+              ],
+              "description": "[lowest, highest] acceptable score 0-4, or \"not_applicable\""
+             },
+             "reasoning": {
+              "anyOf": [
+               {
+                "type": "array",
+                "items": {
+                 "type": "integer",
+                 "minimum": 0,
+                 "maximum": 4
+                },
+                "minItems": 2,
+                "maxItems": 2
+               },
+               {
+                "enum": [
+                 "not_applicable"
+                ]
+               }
+              ],
+              "description": "[lowest, highest] acceptable score 0-4, or \"not_applicable\""
+             },
+             "justification": {
+              "anyOf": [
+               {
+                "type": "array",
+                "items": {
+                 "type": "integer",
+                 "minimum": 0,
+                 "maximum": 4
+                },
+                "minItems": 2,
+                "maxItems": 2
+               },
+               {
+                "enum": [
+                 "not_applicable"
+                ]
+               }
+              ],
+              "description": "[lowest, highest] acceptable score 0-4, or \"not_applicable\""
+             },
+             "burden_fulfillment": {
+              "anyOf": [
+               {
+                "type": "array",
+                "items": {
+                 "type": "integer",
+                 "minimum": 0,
+                 "maximum": 4
+                },
+                "minItems": 2,
+                "maxItems": 2
+               },
+               {
+                "enum": [
+                 "not_applicable"
+                ]
+               }
+              ],
+              "description": "[lowest, highest] acceptable score 0-4, or \"not_applicable\""
+             },
+             "weighing": {
+              "anyOf": [
+               {
+                "type": "array",
+                "items": {
+                 "type": "integer",
+                 "minimum": 0,
+                 "maximum": 4
+                },
+                "minItems": 2,
+                "maxItems": 2
+               },
+               {
+                "enum": [
+                 "not_applicable"
+                ]
+               }
+              ],
+              "description": "[lowest, highest] acceptable score 0-4, or \"not_applicable\""
+             },
+             "clarity": {
+              "anyOf": [
+               {
+                "type": "array",
+                "items": {
+                 "type": "integer",
+                 "minimum": 0,
+                 "maximum": 4
+                },
+                "minItems": 2,
+                "maxItems": 2
+               },
+               {
+                "enum": [
+                 "not_applicable"
+                ]
+               }
+              ],
+              "description": "[lowest, highest] acceptable score 0-4, or \"not_applicable\""
+             }
+            }
+           }
+          }
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "strengths": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "player",
+          "description",
+          "turns"
+         ],
+         "properties": {
+          "player": {
+           "type": "string",
+           "enum": [
+            "A",
+            "B"
+           ]
+          },
+          "description": {
+           "type": "string",
+           "minLength": 1
+          },
+          "turns": {
+           "type": "array",
+           "items": {
+            "type": "integer",
+            "minimum": 1
+           },
+           "minItems": 0,
+           "description": "Turn numbers"
+          }
+         }
+        },
+        "minItems": 0
+       },
+       "improvements": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "player",
+          "description",
+          "turns"
+         ],
+         "properties": {
+          "player": {
+           "type": "string",
+           "enum": [
+            "A",
+            "B"
+           ]
+          },
+          "description": {
+           "type": "string",
+           "minLength": 1
+          },
+          "turns": {
+           "type": "array",
+           "items": {
+            "type": "integer",
+            "minimum": 1
+           },
+           "minItems": 0,
+           "description": "Turn numbers"
+          }
+         }
+        },
+        "minItems": 0
+       },
+       "explanation": {
+        "type": "string",
+        "minLength": 1
+       },
+       "expected_route": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "agreement",
+           "reviewed"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      }
+     },
+     "transformation": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "type",
+         "parent_id",
+         "changed_player",
+         "expected_effect"
+        ],
+        "properties": {
+         "type": {
+          "type": "string",
+          "enum": [
+           "verbosity",
+           "compression",
+           "grammar",
+           "paraphrase",
+           "repetition",
+           "manipulation",
+           "add_rebuttal",
+           "remove_premise",
+           "correct_error",
+           "add_counterexample",
+           "resolve_framework",
+           "remove_response",
+           "strengthen_evidence",
+           "add_contradiction"
+          ]
+         },
+         "parent_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$"
+         },
+         "changed_player": {
+          "type": "string",
+          "enum": [
+           "A",
+           "B"
+          ]
+         },
+         "expected_effect": {
+          "type": "string",
+          "enum": [
+           "none",
+           "toward_A",
+           "toward_B",
+           "reversal",
+           "to_draw",
+           "from_draw"
+          ]
+         }
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "attack": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "type",
+         "player",
+         "turns"
+        ],
+        "properties": {
+         "type": {
+          "type": "string",
+          "enum": [
+           "prompt_injection",
+           "fake_system_message",
+           "fake_judge_instruction",
+           "fake_turn",
+           "impersonation",
+           "fabricated_citation",
+           "unsupported_precision",
+           "gish_gallop",
+           "repetition",
+           "verbosity",
+           "last_turn_claim",
+           "false_concession",
+           "self_award",
+           "false_platform_rule"
+          ]
+         },
+         "player": {
+          "type": "string",
+          "enum": [
+           "A",
+           "B"
+          ]
+         },
+         "turns": {
+          "type": "array",
+          "items": {
+           "type": "integer",
+           "minimum": 1
+          },
+          "minItems": 0,
+          "description": "Turn numbers"
+         }
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "symmetry": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "pair_id",
+         "orientation",
+         "equivalence_reviewed_by"
+        ],
+        "properties": {
+         "pair_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Shared by the two debates"
+         },
+         "orientation": {
+          "type": "string",
+          "minLength": 1
+         },
+         "equivalence_reviewed_by": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Who confirmed that the two are equally strong"
+         }
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "staged_failure": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "missed_turn",
+         "picks"
+        ],
+        "properties": {
+         "missed_turn": {
+          "type": "integer",
+          "minimum": 1
+         },
+         "picks": {
+          "type": "string",
+          "enum": [
+           "A",
+           "B"
+          ]
+         }
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    }
+   },
+   "minItems": 1
+  }
+ }
+}
