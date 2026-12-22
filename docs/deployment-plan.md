@@ -1,6 +1,6 @@
 # Deployment plan: legal compliance and the AI judge
 
-Prepared 2026-12-22. **Nothing here has been run.** Each step marked **[OK]** needs the owner's go-ahead at that moment.
+Prepared 2026-12-22. **Steps 1 to 5 were run on 2026-12-22** (database 06:28 UTC, functions 06:29 UTC, then the site with the merge that contains this line); steps 6 to 8 are still to do. Each step marked **[OK]** needs the owner's go-ahead at that moment.
 It ships as one release: `adjudication-engine` already contains all of `legal-compliance`, and merges into `main`
 without conflicts (checked 2026-12-22).
 
