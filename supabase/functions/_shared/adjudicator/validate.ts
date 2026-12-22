@@ -127,12 +127,12 @@ class Checker {
   /** Advice that is fair to give, each piece with an example of its own. */
   private improvements(raw: Raw[], p: PlayerKey, args: ArgumentRecord[]): FullJudgment["feedback"][PlayerKey]["improvements"] {
     const who = this.labels.name[p], where = (i: number) => `feedback improvements[${i}] for ${who}`;
-    const late = raw.map((x) => x.unmet_argument !== null && this.missable(p, x.unmet_argument, args) === "too_late");
+    const late = raw.map((x) => x.exposed_by !== null && this.missable(p, x.exposed_by, args) === "too_late");
     // One about an argument they couldn't answer gives way to one that is fair. If it is the only one, the judge looks again.
     const some = late.includes(false);
-    if (!some && raw.length) this.blamedForSilence(p, raw[0].unmet_argument, args, where(0));
+    if (!some && raw.length) this.blamedForSilence(p, raw[0].exposed_by, args, where(0));
     const list = raw.map((x, i) => ({ x, i })).filter(({ i }) => {
-      if (late[i] && some) this.notes.push(`${where(i)}: removed, ${raw[i].unmet_argument} could not be answered`);
+      if (late[i] && some) this.notes.push(`${where(i)}: removed, ${raw[i].exposed_by} could not be answered`);
       return !late[i] || !some;
     }).slice(0, 2).map(({ x, i }) => {
       const about = (s: string, max?: number) => this.prose(s, max, p);

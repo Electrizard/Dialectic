@@ -73,7 +73,7 @@ describe("the last turn", () => {
 
   const advise = (...unmet: (string | null)[]): Script => ({ winner: "B", edit: (a) => {
     const one = a.feedback.player_1.improvements[0];
-    a.feedback.player_1.improvements = unmet.map((unmet_argument, i) => ({ ...one, unmet_argument, title: `Advice ${i + 1}`, problem: i ? "The cost was never compared with the benefit." : one.problem, example_response: null }));
+    a.feedback.player_1.improvements = unmet.map((exposed_by, i) => ({ ...one, exposed_by, title: `Advice ${i + 1}`, problem: i ? "The cost was never compared with the benefit." : one.problem, example_response: null }));
   } });
   it("advice about an argument they couldn't answer gives way to fair advice", async () => {
     const r = judge({ primary: [advise("A4", null)] });

@@ -157,7 +157,7 @@ cost by route (`cost_usd_by_route`), and works out disagreement and escalation f
 | prompt 2026-12-21.3, rubric 1.1, policy 1.1, schema 2.0 | After Phase 1: margins and how two become one; strength and weighing anchors; neutrality between values; limits of an inference; complete, honest coaching; shorter answers. What the independent benchmark ran |
 | policy 1.2 | One judge by default. Prompts, rubric, schema, margins, model and effort unchanged |
 | prompt 2026-12-21.4 | Fairness on the last turn, reading motions by their form, coaching that repairs the named weakness, neutral references to players. Rubric, margins, schema, model and effort unchanged. First real run: the regression comparison of 2026-12-21 (`roadmap.md`) |
-| prompt 2026-12-22.1, schema 2.1 | Omissions and advice name the argument they are about, so code can check that it could be answered; "no opportunity to answer" is a status the judge gives; coaching names unsettled facts before the example. Rubric, margins, model and effort unchanged |
+| prompt 2026-12-22.2, schema 2.2 (22.1 and 2.1 for one small run) | Omissions and advice name the argument they are about, so code can check that it could be answered; "no opportunity to answer" is a status the judge gives; coaching names unsettled facts before the example. Rubric, margins, model and effort unchanged |
 
 - Changing a model: add its price to `pricing.ts` from OpenAI's pricing page and run the evaluation.
 

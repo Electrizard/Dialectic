@@ -85,7 +85,7 @@ export function fakeAnswer(r: SeenRequest, s: Script = {}): string {
     : { score: null, assessment: "They never had a turn.", turns: [] };
   const couldEngage = (id: string) => turnsOf(id).some((t) => all.some((o) => o < t && !turnsOf(id).includes(o)));
   const improvement = (id: string) => ({
-    criterion: "engagement", unmet_argument: null, title: "Answer the central objection", problem: "The main objection was left standing.",
+    criterion: "engagement", exposed_by: null, title: "Answer the central objection", problem: "The main objection was left standing.",
     impact: "It decided the debate.", action: "Take the objection first and say why it fails.",
     unsettled_facts: [], states_unsettled_fact: false, example_response: "That would be true only if every case were alike.", turns: [firstTurn(id)],
   });

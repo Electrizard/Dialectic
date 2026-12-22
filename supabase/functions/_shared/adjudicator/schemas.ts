@@ -106,7 +106,7 @@ export function fullSchema(ids: [string, string], preparedMotion = false): Schem
       strengths: arr(obj({ title: str(), description: str("What they contributed and what it did in the debate"), turns: turns() }), "One or two; none if there were none"),
       improvements: arr(obj({
         criterion: oneOf(CRITERIA),
-        unmet_argument: orNull(str("Id of the opposing argument this is about not meeting, one they had a turn to answer; null if the weakness is in their own case")),
+        exposed_by: orNull(str("Id of the opposing argument that shows this weakness or that the action would answer, one they had a turn to answer; null only if no opposing argument did")),
         title: str(), problem: str("What went wrong"), impact: str("Why it mattered here"),
         action: str("What to do differently"),
         unsettled_facts: arr(str(), "Up to three claims of fact, few words each, that the opponent disputed or nobody supported and the example must not state as settled"),
