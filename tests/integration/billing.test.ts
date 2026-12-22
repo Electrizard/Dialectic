@@ -5,7 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import { createHmac, randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { LEGAL } from "./fixtures";
+import { CRON_HEADERS, LEGAL } from "./fixtures";
 
 const url = process.env.LOCAL_SUPABASE_URL!;
 const anonKey = process.env.LOCAL_SUPABASE_ANON_KEY!;
@@ -537,6 +537,61 @@ describe("delete-account", () => {
     const retry = await callFunction("delete-account", user.token, { password: user.password });
     expect(retry.body.status).toBe("completed");
     expect(user.sub.status).toBe("canceled");
+  });
+});
+
+describe("a deletion Stripe held up", () => {
+  const sweep = () => callFunction("auto-abort-check", null, {}, CRON_HEADERS);
+  const request = async (id: string) => (await admin.from("account_deletions").select("attempts, completed_at").eq("user_id", id).single()).data!;
+  const until = async (ok: () => Promise<boolean>) => {
+    for (let i = 0; i < 50 && !(await ok()); i++) await new Promise((r) => setTimeout(r, 200));
+    expect(await ok()).toBe(true);
+  };
+  /** As if the player had asked `minutes` ago. */
+  const age = async (id: string, minutes: number) => {
+    const { error } = await admin.from("account_deletions").update({ requested_at: new Date(Date.now() - minutes * 60_000).toISOString() }).eq("user_id", id);
+    expect(error).toBeNull();
+  };
+  const openAlerts = async (id: string) => (await admin.from("billing_alerts").select("id").eq("user_id", id).is("resolved_at", null)).data!;
+
+  it("is finished by the maintenance job, five minutes apart, with one alert that closes itself", async () => {
+    const user = await subscriber("heldup");
+    stripe.failCancels = true;
+    try {
+      expect((await callFunction("delete-account", user.token, { password: user.password })).status).toBe(202);
+      // Too soon: nothing is tried.
+      expect((await sweep()).status).toBe(200);
+      await new Promise((r) => setTimeout(r, 1000));
+      expect((await request(user.id)).attempts).toBe(0);
+      // Due, but Stripe is still down: the maintenance job itself is fine, and nobody is alerted twice.
+      await age(user.id, 6);
+      expect((await sweep()).status).toBe(200);
+      await until(async () => (await request(user.id)).attempts === 1);
+      await new Promise((r) => setTimeout(r, 1500));
+      expect((await request(user.id)).completed_at).toBeNull();
+      expect(await openAlerts(user.id)).toHaveLength(1);
+    } finally {
+      stripe.failCancels = false;
+    }
+    await age(user.id, 11);
+    expect((await sweep()).status).toBe(200);
+    await until(async () => (await request(user.id)).completed_at !== null);
+    expect(user.sub.status).toBe("canceled");
+    expect(await openAlerts(user.id)).toHaveLength(0);
+  });
+
+  it("is left to the admin when an admin closed the account", async () => {
+    const user = await subscriber("heldadmin");
+    stripe.failCancels = true;
+    try {
+      await callFunction("admin-account", serviceKey, { action: "close_account", user_id: user.id, refund_latest_payment: true });
+    } finally {
+      stripe.failCancels = false;
+    }
+    await age(user.id, 30);
+    expect((await sweep()).status).toBe(200);
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(await request(user.id)).toMatchObject({ attempts: 0, completed_at: null });
   });
 });
 

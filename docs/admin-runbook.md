@@ -31,7 +31,8 @@ account twice.** Answer from the support address, keep the email thread, and not
 2. **Billing alerts**: `select * from public.billing_alerts where resolved_at is null order by created_at;`
    Mark each one handled with `update public.billing_alerts set resolved_at = now() where id = <id>;`
 3. **Stuck closures**: `select * from public.account_deletions where completed_at is null;`
-   A row with `last_error` needs a retry (see "Closing an account").
+   When a player asked for it (`requested_by = 'user'`) and Stripe failed, it is tried again every 5 minutes: act only if it's
+   more than a day old. One an admin started needs a retry by hand (see "Closing an account").
 4. **Requests about a player's own account**: there is no support email yet, so the documents send players to **Report**, "Something
    else". Read `details` before acting on any `other` report: it may be a refund, privacy or appeal request, not a complaint about
    the opponent it names. Reply to the reporter's account email.
@@ -115,7 +116,7 @@ request, an account we must close):
 - It cancels every Stripe subscription at once, then closes the account, or waits for the player's
   current debate to end (the 5-minute job finishes it).
 - Safe to repeat. If Stripe fails, the request stays pending with `last_error` and a
-  `deletion_billing_failed` alert; run it again once Stripe is reachable.
+  `deletion_billing_failed` alert; run it again once Stripe is reachable (a player's own request is retried for you).
 - **Never delete a user from the Supabase Authentication page.** It skips Stripe and the neutral
   name in verdicts.
 

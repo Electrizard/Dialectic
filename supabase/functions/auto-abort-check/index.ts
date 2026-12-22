@@ -5,6 +5,8 @@
 //      if nobody has the page open.
 //   3. Ask ai-judge to judge finished debates that are still unjudged (new
 //      timeouts, and retries of failed judging).
+//   4. Finish account deletions whose subscription couldn't be canceled because
+//      Stripe was unreachable, in the background so debates never wait for it.
 // Every step is idempotent, so extra invocations are harmless.
 //
 // Callers: the cron job only. It must send either the header
@@ -15,6 +17,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { MAX_JUDGING_ATTEMPTS } from "../_shared/adjudicator/config.ts";
 import { isServiceRole, safeEqual } from "../_shared/billing.ts";
+import { retryPendingClosures } from "../_shared/closure.ts";
 
 function authorized(req: Request): boolean {
   const secret = Deno.env.get("CRON_SECRET") ?? "";
@@ -45,6 +48,11 @@ Deno.serve(async (req) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
   const summary = { aborted: 0, timed_out: 0, judging_requested: 0, errors: 0 };
+  const runtime = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
+
+  const closures = retryPendingClosures(admin)
+    .catch((e) => console.error("Retrying account deletions failed", e instanceof Error ? e.message : e));
+  if (runtime?.waitUntil) runtime.waitUntil(closures);
 
   try {
     // 1. First-move inactivity.
@@ -127,7 +135,6 @@ Deno.serve(async (req) => {
     );
     summary.judging_requested = requests.length;
     // Keep the function alive until the requests are sent.
-    const runtime = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
     if (runtime?.waitUntil) runtime.waitUntil(Promise.all(requests));
     else await Promise.all(requests);
 

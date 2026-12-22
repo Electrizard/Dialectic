@@ -65,7 +65,7 @@ export interface AccountState {
 /** One line about a restriction on the account, or null when there is none. */
 export function accountRestriction(s: AccountState | null | undefined, now = Date.now()): string | null {
   if (!s) return null;
-  if (s.deletion_requested_at) return 'Your account is being deleted. It finishes when your last debate ends.';
+  if (s.deletion_requested_at) return 'Your account is being deleted. You can\u2019t start new debates.';
   if (s.banned) return 'This account has been banned for breaking the rules. You can appeal with Report on any of your debates.';
   if (s.ineligible) return 'This account can\u2019t play because of the age requirements in our Terms of Service.';
   if (s.suspended_until && new Date(s.suspended_until).getTime() > now) {

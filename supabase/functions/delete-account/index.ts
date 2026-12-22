@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
       // Nothing is lost: the request is recorded and charges after it are refunded.
       return json({
         status: "pending",
-        message: "Your request is recorded, but we couldn't cancel your subscription just now. Try again in a few minutes; any charge after today will be refunded.",
+        message: "We couldn't reach Stripe to cancel your subscription just now. You don't need to do anything: we'll keep trying every few minutes, and refund any charge made after your request.",
       }, 202);
     }
     return json({ status: result.status });

@@ -58,7 +58,7 @@ export default function Account() {
         <section className="acct-sec" aria-labelledby="close-h">
           <h2 id="close-h">Delete account</h2>
           {closing ? (
-            <p>Your account is being deleted. It finishes when your last debate ends; you’ll be signed out then.</p>
+            <p>Your account is being deleted. If you’re in a debate, it finishes when that ends. If you have a subscription we couldn’t cancel yet, we keep trying every few minutes. You’ll be signed out when it’s done.</p>
           ) : (
             <CloseAccount premium={premium} />
           )}
@@ -142,7 +142,7 @@ function CloseAccount({ premium }: { premium: boolean }) {
     }
     await Promise.all([refreshAccountState(), refreshProfile()]);
     toast({
-      title: data?.status === 'waiting_for_debate' ? 'Your account will be deleted after your debate' : 'Your request is recorded',
+      title: data?.status === 'waiting_for_debate' ? 'Your account will be deleted after your debate' : 'We’re deleting your account',
       description: data?.message ?? 'You can’t start new debates now. We finish deleting it when your current debate ends.',
     });
   };
