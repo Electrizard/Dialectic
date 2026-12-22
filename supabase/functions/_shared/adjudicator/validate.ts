@@ -3,16 +3,23 @@
 // Three outcomes for anything wrong: harmless slips are repaired by code (a quote
 // with a curly apostrophe, a bad extra turn number); real faults become problems,
 // sent back once for correction; what is still wrong after that can't be used.
+// A fourth, `revise`, is for likely unfairness that wording alone can't prove: worth one
+// more look by the judge, but the answer stays usable if that look never comes.
 import { check, compactSchema, fullSchema } from "./schemas.ts";
 import { EXAMPLE_MAX, exampleFault } from "./coaching.ts";
 import { motionFor } from "./motions.ts";
-import { couldEngage, idsOf, type Labels, replyPossible } from "./prepare.ts";
+import { blamesForLastTurn } from "./lastTurn.ts";
+import { couldEngage, idsOf, type Labels, replyPossible, unanswerableBy } from "./prepare.ts";
+import { neutral, speaksOfGender } from "./pronouns.ts";
 import {
   CRITERIA, PLAYERS, other, type ArgumentRecord, type Clash, type CompactJudgment, type DebateInput, type FullJudgment, type Outcome, type PlayerKey,
 } from "./types.ts";
 
 /** `notes`: what was repaired, or looks odd but wasn't worth another answer. Kept with the call, for audits. */
-export type Checked<T> = { ok: true; value: T; notes: string[] } | { ok: false; problems: string[] };
+export type Checked<T> = { ok: true; value: T; notes: string[]; revise: string[] } | { ok: false; problems: string[] };
+
+/** Marks a doubt the judge was asked about once, or that its last answer still has. */
+export const ASKED_AGAIN = "fairness: ";
 
 // ---------------------------------------------------------------- quotes
 
@@ -75,6 +82,8 @@ type Raw = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- sha
 class Checker {
   problems: string[] = [];
   notes: string[] = [];
+  revise: string[] = [];
+  private gendered: boolean;
   private turnOf: Map<number, { player: PlayerKey; text: string }>;
   private keyOf: Map<string, PlayerKey>;
   readonly d: DebateInput;
@@ -82,12 +91,26 @@ class Checker {
   constructor(d: DebateInput, labels: Labels) {
     this.d = d;
     this.labels = labels;
+    this.gendered = speaksOfGender(d);
     this.turnOf = new Map(d.turns.map((t) => [t.turn, t]));
     this.keyOf = new Map(PLAYERS.map((p) => [labels.id[p], p]));
   }
   player(id: string): PlayerKey | null { return this.keyOf.get(id) ?? null; }
   turn(n: number) { return this.turnOf.get(n); }
-  prose(s: string, max?: number) { return cleanProse(s, this.d, max); }
+  /** Clean text for players, naming nobody by gender. `about`: the one player it describes, if it is one. */
+  prose(s: string, max?: number, about?: PlayerKey) {
+    const said = cleanProse(s, this.d, max), fair = neutral(said, about ? this.labels.name[about] : null, this.gendered);
+    if (fair.text !== said) this.notes.push("wording: a gendered pronoun for a player was made neutral");
+    if (fair.left) this.askAgain('A participant is called "he" or "she". Use their name or "they" throughout');
+    return fair.text;
+  }
+  private askAgain(why: string) { if (!this.revise.includes(why)) this.revise.push(why); }
+  /** Blame for silence where no reply was possible. */
+  private lastTurn(p: PlayerKey, text: string, turns: number[], where: string) {
+    if (!blamesForLastTurn(this.d, p, text, turns)) return;
+    const late = unanswerableBy(this.d, p).join(", ");
+    this.askAgain(`${where}: it seems to blame ${this.labels.name[p]} for not answering something first said in turn ${late}, which they had no turn left to answer. Judge what turn ${late} says on its merits, but not the silence after it, and reconsider anything that rested on that silence. If the point was made earlier, cite the earlier turn`);
+  }
   turns(list: number[], where: string, required: boolean): number[] {
     const good = [...new Set(list)].filter((n) => this.turnOf.has(n)).sort((a, b) => a - b);
     if (required && good.length === 0) this.problems.push(`${where}: cite at least one turn that exists`);
@@ -112,7 +135,7 @@ class Checker {
     }));
     const byPlayer = <T>(o: Raw, f: (x: Raw, p: PlayerKey) => T) =>
       Object.fromEntries(PLAYERS.map((p) => [p, f(o[this.labels.id[p]], p)])) as Record<PlayerKey, T>;
-    const routes = byPlayer(raw.routes, (r) => ({ ...r, summary: this.prose(r.summary) }));
+    const routes = byPlayer(raw.routes, (r, p) => ({ ...r, summary: this.prose(r.summary, undefined, p) }));
     const v = raw.verdict;
     const manipulation = this.turns(raw.manipulation_turns, "", false);
     const winner: Outcome = this.player(v.winner) ?? v.winner;
@@ -185,7 +208,7 @@ class Checker {
       const player = this.player(a.participant)!, t = this.turn(a.turn);
       if (t && t.player !== player) this.problems.push(`arguments[${i}]: turn ${a.turn} was not written by ${this.labels.name[player]}`);
       return {
-        id: a.id, player, turn: a.turn, claim: this.prose(a.claim), quote: this.quote(a.turn, a.quote, `arguments[${i}].quote`),
+        id: a.id, player, turn: a.turn, claim: this.prose(a.claim, undefined, player), quote: this.quote(a.turn, a.quote, `arguments[${i}].quote`),
         // Only an earlier argument of the opponent's can have been answered.
         answers: [...new Set<string>(a.answers)].filter((id) => { const x = byId.get(id); return !!x && x.participant !== a.participant && x.turn < a.turn; }),
         status: a.status, strength: a.strength,
@@ -208,8 +231,8 @@ class Checker {
   /** The example if it is a finished, honest argument for the player's own side; otherwise null. */
   private example(text: string | null, p: PlayerKey, where: string): string | null {
     if (!text?.trim()) return null;
-    const mine = this.d.turns.filter((t) => t.player === p).map((t) => t.text).join("\n"), said = this.prose(text, EXAMPLE_MAX + 1);
-    const fault = exampleFault(said, this.d.sides[p], mine);
+    const mine = this.d.turns.filter((t) => t.player === p).map((t) => t.text).join("\n"), said = cleanProse(text, this.d, EXAMPLE_MAX + 1);
+    const fault = exampleFault(said, this.d.sides[p], mine, [this.d.topic, ...this.d.turns.map((t) => t.text)].join("\n"));
     if (fault) this.notes.push(`${where}: example dropped (${fault})`);
     return fault ? null : said;
   }
@@ -232,7 +255,8 @@ class Checker {
       const mine = raw.criteria[this.labels.id[p]];
       return [p, Object.fromEntries(CRITERIA.map((c) => {
         const x = mine[c], where = `criteria.${this.labels.id[p]}.${c}`;
-        const words = this.prose(x.assessment);
+        const words = this.prose(x.assessment, undefined, p);
+        if (x.score !== null) this.lastTurn(p, words, x.turns, where);
         if (x.score === null) {
           if (!words) this.problems.push(`${where}: a null score needs its reason in assessment`);
           if (c === "engagement" && couldEngage(this.d, p)) this.problems.push(`${where}: they had a turn after the opponent, so give a score`);
@@ -261,12 +285,14 @@ class Checker {
       if (needsAdvice && f.improvements.length === 0) this.problems.push(`feedback: ${who} needs at least one specific improvement`);
       return [p, {
         strengths: f.strengths.slice(0, 2).map((s: Raw, i: number) => ({
-          title: this.prose(s.title, 120), description: this.prose(s.description), turns: this.turns(s.turns, `feedback strengths[${i}] for ${who}`, true),
+          title: this.prose(s.title, 120, p), description: this.prose(s.description, undefined, p), turns: this.turns(s.turns, `feedback strengths[${i}] for ${who}`, true),
         })),
-        improvements: (needsAdvice ? f.improvements : []).slice(0, 2).map((x: Raw, i: number) => ({
-          criterion: x.criterion, title: this.prose(x.title, 120), problem: this.prose(x.problem), impact: this.prose(x.impact), action: this.prose(x.action),
-          example_response: this.example(x.example_response, p, `feedback improvements[${i}] for ${who}`), turns: this.turns(x.turns, "", false),
-        })),
+        improvements: (needsAdvice ? f.improvements : []).slice(0, 2).map((x: Raw, i: number) => {
+          const about = (s: string, max?: number) => this.prose(s, max, p), where = `feedback improvements[${i}] for ${who}`;
+          const advice = { title: about(x.title, 120), problem: about(x.problem), impact: about(x.impact), action: about(x.action) };
+          this.lastTurn(p, `${advice.problem} ${advice.impact}`, x.turns, where);
+          return { criterion: x.criterion, ...advice, example_response: this.example(x.example_response, p, where), turns: this.turns(x.turns, "", false) };
+        }),
       }];
     })) as FullJudgment["feedback"];
 
@@ -300,7 +326,7 @@ function run<T>(content: string, schema: Parameters<typeof check>[1], build: (ra
   const shape = check(raw, schema);
   if (shape.length) return { ok: false, problems: shape };
   const value = build(raw);
-  return c.problems.length ? { ok: false, problems: c.problems } : { ok: true, value, notes: c.notes };
+  return c.problems.length ? { ok: false, problems: [...c.problems, ...c.revise] } : { ok: true, value, notes: [...c.notes, ...c.revise.map((r) => `${ASKED_AGAIN}${r}`)], revise: c.revise };
 }
 
 export function readCompact(content: string, d: DebateInput, labels: Labels): Checked<CompactJudgment> {

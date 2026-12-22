@@ -88,7 +88,7 @@ export async function judgeItem(item: Item, config: JudgeConfig, send: AskModel)
       const result = await adjudicate(d, { mode: item.config === PANEL ? "panel" : "single", config, ask, store, timeLeft: () => Infinity, labels });
       if (result.kind !== "final") throw new Error("Ran out of time");
       const { judgment: j, trace } = result, none = j.result.type === "no_contest";
-      const by = saved.find((x) => x.valid && x.role === (trace.chief ? "chief" : "primary"));
+      const by = saved.filter((x) => x.valid && x.role === (trace.chief ? "chief" : "primary")).at(-1);
       Object.assign(row, {
         verdict: none ? "no_contest" : j.result.winner ?? "draw", margin: none ? null : j.result.margin?.level ?? 0, route: trace.route, reasons: trace.reasons,
         primary: opinion(trace.primary), independent: opinion(trace.independent), chief: opinion(trace.chief), final: none ? null : (by?.output as FullJudgment | undefined) ?? null,

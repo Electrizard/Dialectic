@@ -30,6 +30,11 @@ export function replyPossible(d: DebateInput, turn: number): boolean {
   return !!t && d.turns.some((x) => x.turn > turn && x.player === other(t.player));
 }
 
+/** The opponent's turns that came after this player's own last one: they never had a chance to answer them. */
+export function unanswerableBy(d: DebateInput, p: PlayerKey): number[] {
+  return d.turns.filter((t) => t.player === other(p) && !replyPossible(d, t.turn)).map((t) => t.turn);
+}
+
 /** True if the player had a turn after hearing from the opponent. */
 export function couldEngage(d: DebateInput, p: PlayerKey): boolean {
   return d.turns.some((t) => t.player === p && d.turns.some((o) => o.player === other(p) && o.turn < t.turn));
@@ -48,6 +53,7 @@ export function debateData(d: DebateInput, labels: Labels): string {
     participants: labels.order.map((p) => ({
       id: labels.id[p], name: labels.name[p], assigned_side: d.sides[p],
       turns: d.turns.filter((t) => t.player === p).map((t) => t.turn),
+      had_no_chance_to_answer: unanswerableBy(d, p),
     })),
     // Always in the order it happened, whichever participant is listed first.
     transcript: d.turns.map((t) => ({

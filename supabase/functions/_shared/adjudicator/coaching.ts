@@ -4,7 +4,7 @@
 // the advice stands without it: that costs the player less than waiting for another answer.
 import type { Side } from "./types.ts";
 
-export type ExampleFault = "unfinished" | "advice_not_argument" | "invented_evidence" | "abandons_position";
+export type ExampleFault = "unfinished" | "advice_not_argument" | "invented_evidence" | "abandons_position" | "already_said";
 
 /** Longer than this can't be typed or read under a clock (a turn holds 2,000 characters). */
 export const EXAMPLE_MAX = 900;
@@ -56,10 +56,28 @@ const AGAINST = /\b(i|we) (oppose|reject|negate|disagree with) (the|this) (motio
 const abandons = (text: string, side: Side) => SURRENDER.test(text)
   || sentences(text).some((s) => !HYPOTHETICAL.test(s) && (side === "affirmative" ? AGAINST : FOR).test(s) && !/\bnot\b|n't\b/i.test(s));
 
-/** What is wrong with an example for a player on `side`, or null. `theirs` is everything they wrote in the debate. */
-export function exampleFault(text: string, side: Side, theirs: string): ExampleFault | null {
+const runs = (s: string, n = 4) => { const w = plain(s).match(/[\p{L}\p{N}']+/gu) ?? []; return w.slice(n - 1).map((_, i) => w.slice(i, i + n).join(" ")); };
+/** Mostly the player's own sentences again: they were there when the weakness was found, so they can't repair it. */
+function alreadySaid(text: string, theirs: string): boolean {
+  const mine = runs(text), said = new Set(runs(theirs));
+  return mine.length >= 5 && mine.filter((r) => said.has(r)).length / mine.length > 0.6;
+}
+
+const figures = (s: string) => (s.match(/\d[\d,.]*/g) ?? []).map((n) => n.replace(/[,.]+$/, ""));
+/** An amount nobody gave, stated as a fact. Small counts ("2 reasons") are only words. */
+function newFigure(text: string, debate: string): boolean {
+  const known = new Set(figures(debate));
+  return sentences(text).some((s) => !HYPOTHETICAL.test(s) && figures(s).some((n) => Number(n.replace(/,/g, "")) > 10 && !known.has(n)));
+}
+
+/**
+ * What is wrong with an example for a player on `side`, or null. `theirs` is everything they wrote in the debate,
+ * and `debate` everything anyone wrote, the motion included.
+ */
+export function exampleFault(text: string, side: Side, theirs: string, debate = theirs): ExampleFault | null {
   if (text.length > EXAMPLE_MAX || unfinished(text)) return "unfinished";
   if (adviceNotArgument(text)) return "advice_not_argument";
-  if (inventedEvidence(text, theirs)) return "invented_evidence";
-  return abandons(text, side) ? "abandons_position" : null;
+  if (inventedEvidence(text, theirs) || newFigure(text, debate)) return "invented_evidence";
+  if (abandons(text, side)) return "abandons_position";
+  return alreadySaid(text, theirs) ? "already_said" : null;
 }

@@ -44,6 +44,21 @@ describe("coaching examples", () => {
     ["abandons_position", "The ferry works well enough, so the motion fails."],
   ])("drops one that is %s: %s", (kind, text) => { expect(fault(text)).toBe(kind); });
 
+  it.each([
+    ["The bridge cost 4200 a month to staff last year, so it should close.", "invented_evidence"],
+    ["Suppose the bridge cost 4200 a month. It would still be worth it, because the ferry strands people all winter.", null],
+    ["You said the ferry needs 250 crossings to pay. It strands people all winter, so that is not the only cost that counts.", null],
+    ["There are 2 reasons to keep it, and the stronger is that the ferry stops in winter.", null],
+  ])("an amount stated as a fact must come from the debate: %s", (text, kind) => {
+    expect(exampleFault(text, "affirmative", said, `${said} The ferry needs 250 crossings to pay.`)).toBe(kind);
+  });
+
+  it("drops one that only repeats what the player had already sent", () => {
+    const mine = "The bridge should stay open because the ferry stops running every winter and people cannot get to work.";
+    expect(exampleFault("The bridge should stay open because the ferry stops running every winter.", "affirmative", mine)).toBe("already_said");
+    expect(exampleFault("The ferry stops running every winter. Buses would not fix that, since the only road round takes two hours.", "affirmative", mine)).toBeNull();
+  });
+
   it("each side may say what its own side says", () => {
     expect(fault("The ferry works well enough, so the motion fails.", "negative")).toBeNull();
     expect(fault("The bridge is needed all year, so the motion is right.", "negative")).toBe("abandons_position");

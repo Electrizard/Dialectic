@@ -118,7 +118,8 @@ The judge is an AI that reads the whole transcript and assesses each side on six
 | Clarity | Can their position and reasons be followed? Grammar and style don't count. |
 
 One AI judge reads the whole debate and decides it. Before anything is shown, the app checks that its quotes
-are real and that its verdict follows from its own findings. Free and Premium players get exactly the same judging.
+are real and that its verdict follows from its own findings. Nobody is marked down for not answering a point they
+had no turn left to answer, though a strong last argument still counts. Free and Premium players get exactly the same judging.
 
 The winner is whoever's case holds up on the question that decides the debate. The scores describe
 how each player argued and don't decide the winner, so a player can score higher and still lose. If

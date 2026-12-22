@@ -1,6 +1,7 @@
 // Time, failures, tokens and money, and what they would mean in production.
 import { isStaged } from "../format.ts";
 import { isMain, type CallRow, type Row } from "../rows.ts";
+import { ASKED_AGAIN } from "../../../supabase/functions/_shared/adjudicator/validate.ts";
 import { average, groupBy, mean, quantile, rate, sum, type Metric } from "./stats.ts";
 import type { Pair } from "./verdicts.ts";
 
@@ -36,6 +37,7 @@ export function latency(all: Pair[]) {
     rates: {
       Retried: share((c) => c.attempt > 1), "Timed out": share((c) => !!c.error && /too long/.test(c.error)), Refused: share((c) => c.refused),
       "Not valid JSON": share((c) => c.problems.some((p) => /not valid JSON/.test(p))), "Failed our checks": share((c) => !c.valid && !c.error),
+      "Asked to reconsider for fairness": share((c) => c.valid && c.problems.some((p) => p.startsWith(ASKED_AGAIN))),
       "Recovered after a bad answer": rate(tasks.filter((t) => !t.first.valid).map((t) => ({ family: t.family, ok: t.ok }))),
       "Debates with a final technical failure": rate(ps.map((p) => ({ family: p.c.family_id, ok: p.row.status !== "completed" }))),
     } as Record<string, Metric>,

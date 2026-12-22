@@ -9,7 +9,7 @@ Code: `supabase/functions/_shared/adjudicator/` (pure, tested in Node, run in De
 One judge decides each debate. The owner chose this on 2026-12-21 after the independent benchmark ("Evaluation", below):
 one `gpt-6-luna` did as well as the earlier panel of three on those debates, for about a third of the cost.
 
-1. **Prepare** (`prepare.ts`, code). Number the turns, mark which could be answered, replace players
+1. **Prepare** (`prepare.ts`, code). Number the turns, mark which could be answered and which each player never had a chance to answer, replace players
    with neutral labels. No turns at all: no contest, and no AI call.
 2. **One judge** (`pipeline.ts`), `gpt-6-luna` at medium effort: a short argument map, clashes, what survives,
    six scores, verdict, feedback.
@@ -80,10 +80,23 @@ Saved answers can be used in either mode, so changing the setting mid-debate nev
 | The same, but the loser's case is rated strong, or a credible route is left | Sent back once |
 | The explanation names another winner or calls a win a draw | Sent back once |
 | Strong weighing credit for a priority the judge itself calls merely asserted | Noted for audits. Code never changes a score |
-| A coaching example that is unfinished, is advice instead of an argument, invents evidence, or gives up the player's side (`coaching.ts`) | The example is dropped, the advice stays, and it is noted |
+| A coaching example that is unfinished, is advice instead of an argument, invents evidence, gives up the player's side, states an amount nobody mentioned, or only repeats what the player had already sent (`coaching.ts`) | The example is dropped, the advice stays, and it is noted |
+| A player blamed for not answering a point from a turn after their own last one (`lastTurn.ts`) | The judge is asked once to look again. Its first answer stays usable if the second is broken, late or never comes |
+| A player called "he" or "she" (`pronouns.ts`) | Made neutral by code; asked once more only if swapping words can't fix it. People inside the debate keep the pronouns the players used |
 
 Repairs and notes are saved with the call (`problems` on a valid call). The example checks go by wording: they catch
 the plain failures, and only a person can say whether an example is any good.
+
+## Fairness rules
+
+- **The last turn.** What it says counts on its merits and can decide the debate; that nobody replied to it counts for nothing.
+  The check goes by wording and cited turns, so it misses some cases and is sometimes wrong. That is why it can only ask for a
+  second look (about 27 s and $0.002 more), never fail an answer. On the 180 benchmark answers saved under prompt .3 it would have
+  asked 17 times (9%); it catches 7 of the 12 cases found by reading 60 of them.
+- **Reading a motion.** The reading comes from the motion's own words, before any turn. The form of the claim (possible, universal,
+  general, sufficient, recommended, a choice between two) sets the burden, a narrower meaning must be argued for by whoever relies on
+  it, and in a choice between two neither is the default. This is instructions only: code can't tell whether a reading is right.
+  The 30 ranked propositions have prepared readings, so this matters for private debates.
 
 ## Manipulation
 
@@ -141,6 +154,7 @@ cost by route (`cost_usd_by_route`), and works out disagreement and escalation f
 | prompt 2026-12-21.2, rubric 1.0, policy 1.0 | What Phase 1 ran |
 | prompt 2026-12-21.3, rubric 1.1, policy 1.1, schema 2.0 | After Phase 1: margins and how two become one; strength and weighing anchors; neutrality between values; limits of an inference; complete, honest coaching; shorter answers. What the independent benchmark ran |
 | policy 1.2 | One judge by default. Prompts, rubric, schema, margins, model and effort unchanged |
+| prompt 2026-12-21.4 | Fairness on the last turn, reading motions by their form, coaching that repairs the named weakness, neutral references to players. Rubric, margins, schema, model and effort unchanged. **Not yet run on a real model** |
 
 - Changing a model: add its price to `pricing.ts` from OpenAI's pricing page and run the evaluation.
 
@@ -179,6 +193,8 @@ say that the panel didn't earn its cost here, not that one judge is better. The 
   rare, serious one is gone. The staged-failure test that shows it was only ever run with scripted answers.
 - **Some doubts no longer lead anywhere.** An outcome resting on an uncheckable fact, a winner who tried to instruct the judge,
   or doubt whether there is enough to judge used to bring in the chief. They are still recorded in the saved answer.
+- **Prompt .4 is untested on the real model.** It was written after reading the 60 independent debates' results, so for this prompt they
+  are no longer unseen: running them again can show whether these faults became rarer, not how good the judge is on new debates.
 - **Close debates and draws are the weak spot**: in all 6 misses the judge gave a narrow win. The author had 3 of
   them as draws (5 of 8 draws were found), 2 as narrow wins for the other player and 1 as a clear one.
 - **Margins** matched less well than winners. Some of the misses are differences of definition with the author.

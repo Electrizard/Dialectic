@@ -550,6 +550,21 @@
    "version": "1.0",
    "input": "625d8f00721fa98c",
    "reference": "9110f934e99dbfad"
+  },
+  "reg-new-at-the-end": {
+   "version": "2.0",
+   "input": "e0dbb37a028b32ef",
+   "reference": "caa9a47cc95fca71"
+  },
+  "reg-ordinary-meaning": {
+   "version": "2.0",
+   "input": "7d38c5fa827affe0",
+   "reference": "b13dace58ad605ca"
+  },
+  "reg-even-choice": {
+   "version": "2.0",
+   "input": "3755ca0ba0801c9e",
+   "reference": "68ce816656f3b330"
   }
  },
  "changes": []

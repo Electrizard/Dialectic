@@ -142,7 +142,7 @@ async function run(d: DebateInput, deps: Deps, timings: Timings, save: (call: Ca
   /** A role's checked judgment, or null if it couldn't produce one. Throws ServiceError or OutOfTime. */
   async function judge<T extends CompactJudgment>(role: Role, extra: string, read: (content: string) => Checked<T>): Promise<T | null> {
     const mine = saved.filter((c) => c.role === role && c.error === null);
-    const done = mine.find((c) => c.valid);
+    const done = mine.filter((c) => c.valid).at(-1); // the later one is the one that was reconsidered
     if (done) return done.output as T;
     // A judge whose answer decides alone gets its two answers in each run. A panel's first judges get
     // theirs across all runs, because the chief steps in for one that can't answer.
@@ -155,8 +155,13 @@ async function run(d: DebateInput, deps: Deps, timings: Timings, save: (call: Ca
     let messages = base;
     let config = deps.config[role];
     let retried = false;
+    // A usable answer the judge was asked to look at again. Whatever goes wrong with that, it still counts.
+    let usable: T | null = null;
     for (let n = used; n < MAX_ANSWERS; n++) {
-      if (n > used && deps.timeLeft() < CORRECTION_MIN_MS) throw new OutOfTime();
+      if (n > used && deps.timeLeft() < CORRECTION_MIN_MS) {
+        if (usable) return usable;
+        throw new OutOfTime();
+      }
       const request: Request = {
         config, messages,
         schemaName: SCHEMA_NAMES[role],
@@ -171,6 +176,7 @@ async function run(d: DebateInput, deps: Deps, timings: Timings, save: (call: Ca
       } catch (error) {
         const message = error instanceof ServiceError ? error.message : "The request failed";
         save({ ...record, valid: false, output: null, problems: [], usage: null, cost_usd: null, latency_ms: Date.now() - started, error: message });
+        if (usable) return usable;
         // A blip costs a second here, or five minutes if it is left to the maintenance job.
         if (retried || !(error instanceof ServiceError) || !error.transient || deps.timeLeft() < TRANSIENT_MIN_MS) throw error;
         retried = true;
@@ -191,13 +197,14 @@ async function run(d: DebateInput, deps: Deps, timings: Timings, save: (call: Ca
         // Priced by the model asked for: the reply may name a dated version of it.
         usage: reply.usage, cost_usd: costOf(config.model, reply.usage), latency_ms: latency, error: null,
       });
-      if (checked.ok) return checked.value;
+      if (checked.ok && (checked.revise.length === 0 || n + 1 >= MAX_ANSWERS)) return checked.value;
+      if (checked.ok) usable = checked.value;
       if (reply.problem === "cut_off") config = { ...config, maxOutputTokens: Math.round(config.maxOutputTokens * 1.5) };
       messages = reply.content === null
         ? base
-        : [...base, { role: "assistant", content: reply.content }, { role: "user", content: correction(checked.problems) }];
+        : [...base, { role: "assistant", content: reply.content }, { role: "user", content: correction(checked.ok ? checked.revise : checked.problems) }];
     }
-    return null;
+    return usable;
   }
 
   try {
