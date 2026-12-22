@@ -38,7 +38,7 @@ async function follow(link: string): Promise<URL> {
 describe("password reset", () => {
   it("the reset link redirects to /reset-password with a recovery session", async () => {
     const { data: created, error } = await admin.auth.admin.createUser({
-      email, password: oldPassword, email_confirm: true, user_metadata: { username: `reset_${randomUUID().slice(0, 8)}`, terms_version: "draft-2026-12-20", privacy_version: "draft-2026-12-20" },
+      email, password: oldPassword, email_confirm: true, user_metadata: { username: `reset_${randomUUID().slice(0, 8)}`, terms_version: "2026-12-22", privacy_version: "2026-12-22" },
     });
     if (error) throw error;
     userId = created.user.id;

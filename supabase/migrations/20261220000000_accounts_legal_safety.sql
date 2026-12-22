@@ -39,11 +39,11 @@ create table public.legal_documents (
   primary key (kind, version)
 );
 
--- The drafts in legal/. At publication, add a row per document with the final
+-- The first published versions. For later ones, add a row per document with the final
 -- version (the same string as the document's "Version:" line) and effective date.
 insert into public.legal_documents (kind, version, effective_at) values
-  ('terms', 'draft-2026-12-20', '2026-12-20T00:00:00Z'),
-  ('privacy', 'draft-2026-12-20', '2026-12-20T00:00:00Z');
+  ('terms', '2026-12-22', '2026-12-22T00:00:00Z'),
+  ('privacy', '2026-12-22', '2026-12-22T00:00:00Z');
 
 create table public.legal_acceptances (
   id bigint generated always as identity primary key,

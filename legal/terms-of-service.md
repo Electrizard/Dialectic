@@ -1,7 +1,7 @@
 # Terms of Service
 
-**Effective date:** [EFFECTIVE DATE]
-**Version:** draft-2026-12-20
+**Effective date:** December 22, 2026
+**Version:** 2026-12-22
 
 These terms are an agreement between you and Dialectic ("we", "us") about your use of Dialectic, including its website, debates and Premium subscription. By creating an account or agreeing to these terms when asked, you accept them. If you don't agree, don't use Dialectic.
 

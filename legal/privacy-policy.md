@@ -1,7 +1,7 @@
 # Privacy Policy
 
-**Effective date:** [EFFECTIVE DATE]
-**Version:** draft-2026-12-20
+**Effective date:** December 22, 2026
+**Version:** 2026-12-22
 
 Dialectic is an online game of one-on-one debates judged by AI. In this policy, "we" and "us" mean Dialectic. This policy explains what we collect, why, who receives it, and what you can ask us to do with it.
 

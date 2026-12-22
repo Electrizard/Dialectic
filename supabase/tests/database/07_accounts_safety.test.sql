@@ -12,10 +12,10 @@ $$;
 
 -- kim and lee accepted at sign-up; max signed up without the versions.
 insert into auth.users (id, email, raw_user_meta_data, aud, role) values
-  ('a7000000-0000-0000-0000-00000000000a', 'kim@test.local', '{"username":"kim","terms_version":"draft-2026-12-20","privacy_version":"draft-2026-12-20"}', 'authenticated', 'authenticated'),
-  ('b7000000-0000-0000-0000-00000000000b', 'lee@test.local', '{"username":"lee","terms_version":"draft-2026-12-20","privacy_version":"draft-2026-12-20"}', 'authenticated', 'authenticated'),
+  ('a7000000-0000-0000-0000-00000000000a', 'kim@test.local', '{"username":"kim","terms_version":"2026-12-22","privacy_version":"2026-12-22"}', 'authenticated', 'authenticated'),
+  ('b7000000-0000-0000-0000-00000000000b', 'lee@test.local', '{"username":"lee","terms_version":"2026-12-22","privacy_version":"2026-12-22"}', 'authenticated', 'authenticated'),
   ('c7000000-0000-0000-0000-00000000000c', 'max@test.local', '{"username":"max"}', 'authenticated', 'authenticated'),
-  ('d7000000-0000-0000-0000-00000000000d', 'ned@test.local', '{"username":"ned","terms_version":"old-version","privacy_version":"draft-2026-12-20"}', 'authenticated', 'authenticated');
+  ('d7000000-0000-0000-0000-00000000000d', 'ned@test.local', '{"username":"ned","terms_version":"old-version","privacy_version":"2026-12-22"}', 'authenticated', 'authenticated');
 delete from public.matchmaking_queue;
 
 create temp table t (k text primary key, v text);
@@ -40,9 +40,9 @@ select throws_ok($$ select public.join_queue('quick_play') $$, 'P0001',
 select throws_ok($$ select public.create_custom_game('Is tea better than coffee?', 'any', 180) $$, 'P0001',
                  'Accept the updated Terms of Service and Privacy Policy to keep playing',
                  'without acceptance, max cannot create a private debate');
-select throws_ok($$ select public.accept_legal_documents('old-version', 'draft-2026-12-20') $$, 'P0001', null,
+select throws_ok($$ select public.accept_legal_documents('old-version', '2026-12-22') $$, 'P0001', null,
                  'accepting a version that is not current is refused');
-select ok(public.accept_legal_documents('draft-2026-12-20', 'draft-2026-12-20'), 'max accepts the current versions');
+select ok(public.accept_legal_documents('2026-12-22', '2026-12-22'), 'max accepts the current versions');
 select is((public.get_my_account_state() ->> 'needs_acceptance')::boolean, false, 'max no longer needs to accept');
 select throws_ok($$ insert into public.legal_acceptances (user_id, terms_version, privacy_version) values (auth.uid(), 'x', 'x') $$,
                  '42501', null, 'players cannot write acceptance records directly');
@@ -53,7 +53,7 @@ insert into public.legal_documents (kind, version, effective_at) values ('terms'
 select pg_temp.act_as('a7000000-0000-0000-0000-00000000000a'); set local role authenticated;
 select is((public.get_my_account_state() ->> 'needs_acceptance')::boolean, true, 'a new terms version requires kim to accept again');
 select is(public.get_my_account_state() ->> 'terms_version', 'test-v2', 'the current terms version is the new one');
-select ok(public.accept_legal_documents('test-v2', 'draft-2026-12-20'), 'kim accepts the new version');
+select ok(public.accept_legal_documents('test-v2', '2026-12-22'), 'kim accepts the new version');
 reset role;
 insert into public.legal_documents (kind, version, effective_at, requires_acceptance) values ('terms', 'test-v2-1', now(), false);
 select pg_temp.act_as('a7000000-0000-0000-0000-00000000000a'); set local role authenticated;

@@ -27,14 +27,12 @@ without conflicts (checked 2026-12-22).
 
 Blocking:
 
-1. **Owner: the documents.** Only the effective date is left to fill in. The lawyer's review should come before publication; the
-   questions are in the internal notes. For now (owner's choice, 2026-12-22) they name only "Dialectic" and give no email
-   address: players reach us through **Report** in a debate, so reports must be read daily.
-2. **Assistant: the final versions**, once 1 is done. Replace `draft-2026-12-20` in both documents and `LEGAL_VERSIONS`; add a
-   migration with the final `legal_documents` rows, effective no later than the release; update `src/lib/legal.test.ts`, which
-   compares with the first migration.
-3. **Owner: look at the new screens** locally, on desktop and phone: sign-up, acceptance, account, report and block, waiting,
-   result, judgment. The compliance screens have never been checked in a browser.
+1. ~~**Documents**~~ Final version `2026-12-22`, effective that day. The lawyer's review waits until the public launch (owner's
+   choice, 2026-12-22). They name only "Dialectic" and give no email address: players reach us through **Report** in a debate,
+   so reports must be read daily. If the release slips by more than a few days, move the date and version in both documents,
+   `LEGAL_VERSIONS` and the first migration together.
+2. ~~**Final versions in the database**~~ Set in `20261220000000`, so no draft version is ever live.
+3. ~~**Look at the new screens**~~ Approved by the owner 2026-12-22.
 4. **Owner: OpenAI.** Confirm that the project behind the live `OPENAI_API_KEY` can use `gpt-6-luna`, has credit and a monthly limit.
    That key dates from July 2025 and may not be the one used for the evaluations. Data controls: no logging for all projects, no
    sharing for training.
@@ -44,7 +42,7 @@ Blocking:
 6. **Assistant: every check on the exact commit** to be released: unit, database, integration in both judge modes, type checks,
    lint, build, `eval:judge:validate`. The panel's integration tests haven't run since the last judge changes.
 
-Not blocking this release, but blocking a public launch: Stripe live mode, our own email sender, CyberTipline registration, and naming the
+Not blocking this release, but blocking a public launch: the lawyer's review, Stripe live mode, our own email sender, CyberTipline registration, and naming the
 legal operator (a company or a person) with a support email, address, phone number and copyright contact in the documents.
 
 ## On the day

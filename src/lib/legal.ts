@@ -6,7 +6,7 @@
  * rows of public.legal_documents: if they don't, sign-up still works and the
  * acceptance gate asks again after the first sign-in.
  */
-export const LEGAL_VERSIONS = { terms_version: 'draft-2026-12-20', privacy_version: 'draft-2026-12-20' } as const;
+export const LEGAL_VERSIONS = { terms_version: '2026-12-22', privacy_version: '2026-12-22' } as const;
 
 /**
  * What a buyer agrees to before Stripe Checkout opens. Identical to
