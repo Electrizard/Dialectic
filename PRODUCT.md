@@ -89,7 +89,7 @@ audience, not a validated one.
 ## Accounts and safety
 
 - Players must be 13 or older and live in the US; 13 to 17 year olds need a parent's permission.
-  Sign-up has one checkbox for this and the Terms and Privacy Policy. No birthday is asked, except
+  The Terms say so, and sign-up has one checkbox to accept them and the Privacy Policy. No birthday is asked, except
   where a state's law requires an age question (none switched on yet).
 - The Terms of Service and Privacy Policy are at `/terms` and `/privacy`, linked from sign-up,
   checkout, the footer and the account page. When they change, players accept the new version

@@ -131,9 +131,8 @@ export const AuthModal = ({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
             <input id="terms" type="checkbox" checked={agreed} disabled={busy} aria-invalid={!!errors.terms}
               aria-describedby={errors.terms ? 'terms-err' : undefined} onChange={(e) => setAgreed(e.target.checked)} />
             <label htmlFor="terms">
-              I’m 13 or older, live in the US, and agree to the <a className="linkish" href="/terms" target="_blank" rel="noopener">Terms of Service</a> and
-              the <a className="linkish" href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>. If I’m under 18, a parent or
-              guardian has agreed to them too.
+              I agree to the <a className="linkish" href="/terms" target="_blank" rel="noopener">Terms of Service</a> and
+              the <a className="linkish" href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.
             </label>
             <span className="err" id="terms-err">{errors.terms}</span>
           </div>

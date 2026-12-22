@@ -13,7 +13,9 @@ Our [Privacy Policy](/privacy) explains how we handle your information.
 
 You must be at least 13 years old and live in the United States, and not be someone we've previously banned. **Children under 13 may not use Dialectic,** even with a parent's permission.
 
-**If you're 13 to 17,** you must have permission from a parent or legal guardian to use Dialectic. You can play in every kind of debate and buy Premium in the same way as an adult, as section 8 explains. By creating an account, you confirm that you meet these requirements.
+**If you're 13 to 17,** you must have permission from a parent or legal guardian to use Dialectic. You can play in every kind of debate and buy Premium in the same way as an adult, as section 8 explains.
+
+**By creating an account, you confirm that you meet these requirements.**
 
 **States with age rules.** Some states require an age check before certain services open an account. If you use Dialectic from Mississippi or Tennessee, or live there, we'll ask whether you're 18 or older, and for now we can't accept players there who are under 18. Answer honestly.
 
