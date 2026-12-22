@@ -95,6 +95,7 @@ the plain failures, and only a person can say whether an example is any good.
   The judge lists each argument with its turn, marks the ones nobody could reply to, and names by ID the arguments a player left
   unmet, before scoring them. Code compares those IDs with the turn order, so it needs no word matching. It can't see blame that is
   written into a sentence without an ID: the prompt forbids that, and only reading the judgments shows how well it is followed.
+  Known limit: on 10 hard debates judged on 2026-12-22, 4 still had such a sentence, mostly in a score comment, and 2 needed the second look.
 - **Reading a motion.** The reading comes from the motion's own words, before any turn. The form of the claim (possible, universal,
   general, sufficient, recommended, a choice between two) sets the burden, a narrower meaning must be argued for by whoever relies on
   it, and in a choice between two neither is the default. This is instructions only: code can't tell whether a reading is right.
