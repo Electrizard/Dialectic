@@ -12,6 +12,9 @@ describe('titleFor', () => {
     expect(titleFor('/reset-password')).toBe('Password · Dialectic');
     expect(titleFor('/leaderboard')).toBe('Leaderboard · Dialectic');
     expect(titleFor('/history')).toBe('History · Dialectic');
+    expect(titleFor('/account')).toBe('Account · Dialectic');
+    expect(titleFor('/terms')).toBe('Terms of Service · Dialectic');
+    expect(titleFor('/privacy')).toBe('Privacy Policy · Dialectic');
   });
   it('falls back to not found', () => expect(titleFor('/nope')).toBe('Not found · Dialectic'));
 });

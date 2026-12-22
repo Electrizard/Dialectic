@@ -7,6 +7,9 @@ const TITLES: [RegExp, string][] = [
   [/^\/reset-password\/?$/, 'Password'],
   [/^\/leaderboard\/?$/, 'Leaderboard'],
   [/^\/history\/?$/, 'History'],
+  [/^\/account\/?$/, 'Account'],
+  [/^\/terms\/?$/, 'Terms of Service'],
+  [/^\/privacy\/?$/, 'Privacy Policy'],
 ];
 
 /** The browser tab's title for a path: "Dialectic" on the homepage, "<Screen> · Dialectic" elsewhere. */
