@@ -27,10 +27,9 @@ without conflicts (checked 2026-12-22).
 
 Blocking:
 
-1. **Owner: the documents.** Fill in the support email, county, age-check states and effective date in `legal/*.md`. The operator is
-   named only as "Dialectic" for now (owner's choice, 2026-12-22). Players would otherwise be asked to accept a page marked "isn't in effect yet". The lawyer's review
-   should come before publication; the questions are in the internal notes. Decide the age-check states: the feature ships
-   switched off, so the documents must not say it is on unless it is switched on (see the runbook).
+1. **Owner: the documents.** Only the effective date is left to fill in. The lawyer's review should come before publication; the
+   questions are in the internal notes. For now (owner's choice, 2026-12-22) they name only "Dialectic" and give no email
+   address: players reach us through **Report** in a debate, so reports must be read daily.
 2. **Assistant: the final versions**, once 1 is done. Replace `draft-2026-12-20` in both documents and `LEGAL_VERSIONS`; add a
    migration with the final `legal_documents` rows, effective no later than the release; update `src/lib/legal.test.ts`, which
    compares with the first migration.
@@ -45,7 +44,7 @@ Blocking:
    lint, build, `eval:judge:validate`. The panel's integration tests haven't run since the last judge changes.
 
 Not blocking this release, but blocking a public launch: Stripe live mode, our own email sender, CyberTipline registration, and naming the
-legal operator (a company or a person) with an address, phone number and copyright contact in the documents.
+legal operator (a company or a person) with a support email, address, phone number and copyright contact in the documents.
 
 ## On the day
 
@@ -60,7 +59,8 @@ Stop at the first check that fails.
 | 4 | **[OK]** Deploy the 8 functions by name, from the release commit | The next cron calls return 200; a call to `auto-abort-check` without the header returns 401; `ai-judge` answers GET with 405 |
 | 5 | **[OK]** Merge `adjudication-engine` into `main` and push | Vercel's build succeeds; `/terms` and `/privacy` show no "Draft" notice |
 | 6 | Sign in on the live site with a test account and accept the documents | The dashboard opens and a debate can be started: the pause is over |
-| 7 | **Owner: Stripe sandbox.** Add the two events; cancel at the end of the period; retries, then cancel; receipts on | A test purchase and cancellation work, and the events show 200 |
+| 7 | **[OK]** Turn on the age check for Mississippi and Tennessee, as the documents say. First the same random secret as Vercel's `REGION_TOKEN_SECRET` (then redeploy the site) and in `private.app_settings`; last, `insert into public.age_check_states values ('MS'), ('TN');` | A test account elsewhere can still start a debate and saw no question. From then on **every** player needs `/api/region` to work |
+| 8 | **Owner: Stripe sandbox.** Add the two events; cancel at the end of the period; retries, then cancel; receipts on | A test purchase and cancellation work, and the events show 200 |
 
 Never use `supabase config push`.
 
@@ -84,6 +84,7 @@ Then for the first day, look at `adjudications.last_error`, no contests, `billin
 | Cron calls return 401 | The header and `CRON_SECRET` differ. Set both again |
 | Verdicts fail | Read `last_error`. A debate gets five tries, about five minutes apart, then a no contest with no rating change. Fix the key, credit or limit. The old judge is no fallback: its model no longer exists |
 | A billing function fails | Redeploy that one from the previous `main` (`4fcbdd8`). That also drops its consent and closure checks, so fix it soon |
+| Players are told their location can't be checked | The two secrets differ or `/api/region` fails. `delete from public.age_check_states;` lets everyone play again; put it right the same day, since the documents promise the check |
 | The site is broken | Vercel can restore the previous build at once, but that build can't ask for acceptance: only players who already accepted could start debates. Prefer a quick fix |
 | Data is damaged | Restoring the backup is the last resort, and the owner's decision: everything since is lost |
 

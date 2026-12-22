@@ -66,11 +66,11 @@ export interface AccountState {
 export function accountRestriction(s: AccountState | null | undefined, now = Date.now()): string | null {
   if (!s) return null;
   if (s.deletion_requested_at) return 'Your account is being closed. It finishes when your last debate ends.';
-  if (s.banned) return 'This account has been banned for breaking the rules. You can appeal by email.';
+  if (s.banned) return 'This account has been banned for breaking the rules. You can appeal with Report on any of your debates.';
   if (s.ineligible) return 'This account can\u2019t play because of the age requirements in our Terms of Service.';
   if (s.suspended_until && new Date(s.suspended_until).getTime() > now) {
     const until = new Date(s.suspended_until).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-    return `Your account is suspended until ${until}. You can still read your history; you can appeal by email.`;
+    return `Your account is suspended until ${until}. You can still read your history; you can appeal with Report on any of your debates.`;
   }
   return null;
 }

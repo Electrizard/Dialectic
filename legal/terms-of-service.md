@@ -15,7 +15,7 @@ You must be at least 13 years old and live in the United States, and not be some
 
 **If you're 13 to 17,** you must have permission from a parent or legal guardian to use Dialectic. You can play in every kind of debate and buy Premium in the same way as an adult, as section 8 explains. By creating an account, you confirm that you meet these requirements.
 
-**States with age rules.** Some states require an age check before certain services open an account. If you sign up from [AGE-CHECK STATES], or live there, we'll ask your age, and for now we can't accept players there who are under 18. Answer honestly.
+**States with age rules.** Some states require an age check before certain services open an account. If you use Dialectic from Mississippi or Tennessee, or live there, we'll ask whether you're 18 or older, and for now we can't accept players there who are under 18. Answer honestly.
 
 **If we learn someone can't use Dialectic.** We may pause an account while we check. If the player is under 13, we'll close the account, delete their personal information as our Privacy Policy explains, cancel any Premium subscription and refund the latest Premium payment. We'll do the same if a player under 18 lives in a state where we can't accept them. If we learn that a player under 16 lives in Louisiana, we may ask a parent or guardian to confirm their permission, and close the account if they don't.
 
@@ -24,7 +24,7 @@ You must be at least 13 years old and live in the United States, and not be some
 - Give a real email address that you control, and keep your password private.
 - Have only one account, and don't share, sell or transfer it.
 - Don't choose a username that is offensive, impersonates someone, or reveals personal information.
-- You're responsible for what happens on your account. Tell us promptly at [SUPPORT EMAIL] if you think someone else has used it.
+- You're responsible for what happens on your account. Tell us promptly, as section 18 explains, if you think someone else has used it.
 
 ## 3. Debates and the AI judge
 
@@ -64,17 +64,17 @@ Argue as hard as you like against the idea, and treat the person with respect. A
 
 ## 5. Reports and enforcement
 
-Use **Report** on a debate or verdict, or email [SUPPORT EMAIL] with the username, the proposition and what happened. You can also **block** a player, so you won't be matched with them again and they can't join your private debates. If someone is in immediate danger, call 911 first. If you or someone else may be thinking about suicide or self-harm, you can call or text 988 at any time in the United States.
+Use **Report** on a debate or verdict and tell us what happened. You can also **block** a player, so you won't be matched with them again and they can't join your private debates. If someone is in immediate danger, call 911 first. If you or someone else may be thinking about suicide or self-harm, you can call or text 988 at any time in the United States.
 
 **You don't have to finish a debate that feels wrong.** You can leave it and report it. If leaving cost you rating points, tell us and we'll review the result.
 
-We look first at reports involving a risk to someone's safety or to anyone under 18. Parents and guardians can report a concern the same way.
+We look first at reports involving a risk to someone's safety or to anyone under 18. Parents and guardians can report a concern the same way, from their child's account.
 
 We may review debates when we receive a report, investigate abuse or a fault, or need to meet a legal obligation. Dialectic also checks usernames, propositions and arguments automatically, for example for contact details, and flags debates and verdicts that may break these rules so we can review them. We don't review everything players write, and we aren't responsible for it. Discussing a difficult subject in good faith is not against these rules; attacking or endangering a person is.
 
 If we reasonably believe someone has broken these terms, we may remove content, change a username, cancel results, adjust ratings, or suspend or close the account. A suspended account can't start or join debates until the suspension ends. Sexual exploitation, grooming or threats of violence can lead to a permanent ban without warning. When the law requires it, we report apparent child sexual exploitation to the National Center for Missing & Exploited Children, and we may contact the police about a serious threat to someone's safety.
 
-We'll usually explain our decision, unless the law prevents it or doing so could put someone at risk. If you think we got it wrong, reply to our notice or email [SUPPORT EMAIL] within 30 days, and we'll look at the decision again.
+We'll usually explain our decision, unless the law prevents it or doing so could put someone at risk. If you think we got it wrong, contact us within 30 days, as section 18 explains, and we'll look at the decision again.
 
 ## 6. What you write
 
@@ -86,7 +86,7 @@ You confirm that you have the right to post what you write, and that it doesn't 
 
 ## 7. Copyright complaints
 
-If you believe something on Dialectic infringes your copyright, send our copyright contact a written notice that includes:
+If you believe something on Dialectic infringes your copyright, send us a written notice, as section 18 explains, that includes:
 
 - the copyrighted work, and the material you say infringes it, with enough detail for us to find it;
 - your name, address, phone number and email address;
@@ -94,9 +94,7 @@ If you believe something on Dialectic infringes your copyright, send our copyrig
 - a statement, under penalty of perjury, that your notice is accurate and that you are the owner or are authorized to act for the owner;
 - your physical or electronic signature.
 
-**Copyright contact:** [SUPPORT EMAIL]
-
-If your content was removed by mistake, you may send a counter-notice to the same contact. We close the accounts of repeat infringers where appropriate.
+If your content was removed by mistake, you may send a counter-notice in the same way. We close the accounts of repeat infringers where appropriate.
 
 ## 8. Premium
 
@@ -104,23 +102,23 @@ If your content was removed by mistake, you may send a counter-notice to the sam
 
 **Who can buy it.** Anyone with an account can buy Premium. Use only a payment method you're allowed to use. If you're under 18, you need permission from a parent or legal guardian to buy Premium, including its monthly charges.
 
-**If your child uses your payment method,** you're responsible for the charges you allowed. You can cancel at any time by emailing [SUPPORT EMAIL]. You don't need your child's account to do this. If you didn't allow a charge, tell us, as explained under "Refunds" below.
+**If your child uses your payment method,** you're responsible for the charges you allowed. You can cancel at any time from your child's account page. If you didn't allow a charge, tell us, as explained under "Refunds" below.
 
 **Automatic renewal.** Premium costs **$15 a month**, plus any tax that applies. The payment method is charged when you subscribe and **again every month until the subscription is canceled**. Before you pay, we show you these terms and ask you to agree to them, and afterwards we email you a confirmation with how to cancel.
 
-**How to cancel.** Open your account page or the account menu, choose **Manage subscription** and cancel on the Stripe page, or email [SUPPORT EMAIL]. Cancel before your next renewal date to avoid the next charge. You pay for each month in advance, so after you cancel, you keep every Premium benefit until the end of the month you've paid for, and then it stops renewing.
+**How to cancel.** Open your account page or the account menu, choose **Manage subscription** and cancel on the Stripe page. Cancel before your next renewal date to avoid the next charge. You pay for each month in advance, so after you cancel, you keep every Premium benefit until the end of the month you've paid for, and then it stops renewing.
 
 **Canceling isn't closing your account.** Canceling stops future payments and keeps your account and your Premium until the paid month ends. Closing your account ends your access, including Premium, once the closure is complete, as section 11 explains.
 
 **Refunds.** We'll refund:
 
 - a duplicate charge, or a charge we made by mistake;
-- a charge we confirm was made without the permission of the person whose payment method was used. Email [SUPPORT EMAIL] with the date and amount of the charge and the account's username or email. We may ask a few questions to confirm what happened, and we'll cancel the subscription and may close the account involved;
+- a charge we confirm was made without the permission of the person whose payment method was used. Tell us the date and amount of the charge. We may ask a few questions to confirm what happened, and we'll cancel the subscription and may close the account involved;
 - a charge made after you asked us to close your account;
 - the latest Premium payment, when we close the account of a player under 13;
 - any payment the law requires us to refund, including where someone under 18 has a legal right to cancel an agreement and get their money back.
 
-If you're under 18, or a parent or guardian of a player under 18, and want to cancel and ask for a refund, email us. We look at each request individually and always honor the rights the law gives you.
+If you're under 18, or a parent or guardian of a player under 18, and want to cancel and ask for a refund, contact us. We look at each request individually and always honor the rights the law gives you.
 
 **If something on our side disrupts Premium.** If a problem we caused seriously disrupts Premium, for example if ranked debates or the AI judge stop working for a significant time, contact us within 30 days. We'll usually extend your Premium by the time affected. Where that isn't practical, or if you ask, we'll refund the share of that month's payment that matches the time affected.
 
@@ -153,7 +151,7 @@ We may change, pause or end any part of Dialectic. We'll give reasonable notice 
 
 ## 11. Closing your account
 
-You can stop using Dialectic at any time. To close your account, choose **Delete account** on your account page and confirm with your password, or email [SUPPORT EMAIL] from the address on it. A parent or guardian can ask us to close the account of a player under 18.
+You can stop using Dialectic at any time. To close your account, choose **Delete account** on your account page and confirm with your password. A parent or guardian can ask us to close the account of a player under 18.
 
 **What happens when you close your account:**
 
@@ -182,9 +180,9 @@ If someone makes a legal claim against us because you broke these terms, broke t
 
 ## 15. Disputes and governing law
 
-Please contact us first at [SUPPORT EMAIL]. We'll both try to resolve the problem informally for 30 days before starting a lawsuit, unless urgent court action is needed or a legal deadline would pass.
+Please contact us first, as section 18 explains. We'll both try to resolve the problem informally for 30 days before starting a lawsuit, unless urgent court action is needed or a legal deadline would pass.
 
-Florida law governs these terms, without regard to its conflict-of-law rules. Disputes will be heard in the state or federal courts serving [COUNTY] County, Florida. Either of us may instead use a small claims court that has jurisdiction. Consumer protections in your home state that can't be waived still apply.
+Florida law governs these terms, without regard to its conflict-of-law rules. Disputes will be heard in the state or federal courts in Florida. Either of us may instead use a small claims court that has jurisdiction. Consumer protections in your home state that can't be waived still apply.
 
 ## 16. Changes to these terms
 
@@ -196,7 +194,6 @@ These terms and the documents they link to are our whole agreement about Dialect
 
 ## 18. Contact
 
-Dialectic
-[SUPPORT EMAIL]
+We don't have a public email address yet. Until we do, open one of your debates and choose **Report**, then "Something else". Say what it's about, and untick the box that blocks your opponent. We'll reply to the email address on your account.
 
 **California users:** you may also contact the Complaint Assistance Unit of the Division of Consumer Services, California Department of Consumer Affairs, at 1625 North Market Blvd., Suite N 112, Sacramento, CA 95834, or (800) 952-5210.

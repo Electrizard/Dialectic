@@ -12,7 +12,7 @@ Dialectic is an online game of one-on-one debates judged by AI. In this policy, 
 - When a debate goes to judging, its full text is sent to OpenAI, whose AI model acts as the judge. We send which side each player argued, under neutral labels such as "Player 1" and "Player 2"; usernames and ratings aren't sent. A debate may be read by the AI model more than once.
 - Your private notes stay in your browser. We never receive them.
 - Dialectic is for people aged 13 or older in the United States. Players under 18 need a parent or guardian's permission.
-- We don't ask most players their age. Where a state's law requires it, we ask when you sign up. We never show anyone's age to other players.
+- We don't ask most players their age. Where a state's law requires it, we ask whether you're 18 or older. We never show anyone's age to other players.
 
 **Please don't put personal information in a debate**, whether it's yours or someone else's. Debates often touch on politics, religion, health and ethics, so what you write may reveal sensitive things about you.
 
@@ -20,7 +20,7 @@ Dialectic is an online game of one-on-one debates judged by AI. In this policy, 
 
 **Account information.** Your email address, username and password. Our database provider stores your password in hashed form, and we can't read it. When you agree to our terms and this policy, we record which versions you agreed to and when.
 
-**Age, only where the law requires it.** We don't ask most players for their age or birth date. When you sign up, we use the approximate location of your internet connection, worked out from your IP address, to tell whether you're in a state whose law requires an age check. Those states are currently [AGE-CHECK STATES]. If you are, we ask your age. We keep only a record that you confirmed you're 18 or older, the state and the date. We don't keep the location or the age you enter.
+**Age, only where the law requires it.** We don't ask most players for their age or birth date. Before you can play, we use the approximate location of your internet connection, worked out from your IP address, to tell whether you're in a state whose law requires an age check. Those states are currently Mississippi and Tennessee. If you are, we ask whether you're 18 or older, and keep only your answer, the state and the date. For everyone else, we keep only the date of the check. We never ask for your exact age.
 
 **Debates.** The propositions you debate, including any you write yourself, your side, your arguments, when you sent them, the result and the AI judge's written verdict.
 
@@ -32,7 +32,7 @@ Dialectic is an online game of one-on-one debates judged by AI. In this policy, 
 
 **Technical information.** Our hosting and database providers record standard technical data when you connect, such as your IP address, browser type, and the time of requests and sign-ins.
 
-**Messages to us.** Your email address and whatever you include when you contact us, including reports, refund requests and requests from parents.
+**Messages to us.** Whatever you include when you contact us, including reports, refund requests and requests from parents.
 
 ## What stays in your browser
 
@@ -40,7 +40,7 @@ We use your browser's storage only to make Dialectic work:
 
 - **Your sign-in session**, so you stay signed in.
 - **Drafts and an open private invite**, kept for the current browser tab and cleared when you sign out.
-- **The result of an age check**, if one stopped you from signing up, so the same browser can't simply try again with a different age. It doesn't include the age you entered.
+- **The result of an age check**, if one stopped you from playing, so the same browser can't simply answer again.
 - **Private debate notes**, which are never sent to us, your opponent or the judge. Dialectic clears them about seven days after a debate ends, the next time you use it in that browser, and when you sign out. You can also clear them at any time through your browser settings.
 
 We don't use advertising or analytics cookies, and we don't allow third parties to track you across other websites through Dialectic. Because we don't track you in that way, we don't respond differently to "Do Not Track" browser signals. Stripe may use its own cookies on its payment pages.
@@ -105,7 +105,7 @@ OpenAI says it doesn't use data sent through its API to train its models unless 
 
 **Canceling Premium** stops future payments. It doesn't close your account or delete anything. You can cancel at any time, as our [Terms of Service](/terms) explain.
 
-Email [SUPPORT EMAIL] from the address on your account to:
+Contact us, as explained under "Contact" below, to:
 
 - get a copy of your personal information;
 - correct information that's wrong, or change your username;
@@ -113,7 +113,7 @@ Email [SUPPORT EMAIL] from the address on your account to:
 
 We may need to confirm that the account is yours. We aim to finish within 30 days, and will tell you if we need longer. You don't have to pay, and we won't treat you differently for asking.
 
-**Closing your account.** Choose **Delete account** on your account page and confirm with your password, or email us from the address on your account. Then:
+**Closing your account.** Choose **Delete account** on your account page and confirm with your password. Then:
 
 - As soon as we receive your request, we cancel any Premium subscription so it won't renew. If a charge happens after your request, we'll refund it.
 - If you're in a debate, we finish closing your account once that debate has ended.
@@ -130,9 +130,9 @@ Depending on your state, you may have additional privacy rights. Contact us and 
 
 If you're 13 to 17, you need a parent or legal guardian's permission to use Dialectic. We use your personal information only to provide Dialectic, keep it safe and working, and meet legal obligations. We don't use it for marketing. If we ever wanted to use it for something Dialectic doesn't need, we'd ask for permission first, as the law requires, and you could say no and keep playing.
 
-**Removing what you wrote.** If you're under 18, you can ask us to remove any argument, proposition or username you've posted, for any reason. Email [SUPPORT EMAIL] from the address on your account, and tell us which debate it's in, or that you want everything removed. We'll take it out of the debate, so your opponent will no longer see it there. If you can no longer use your account, write from another address, tell us the username and anything else that helps us find it, and we'll confirm it's yours before removing anything. Removal may not erase every trace. For example, your opponent may have copied it, a saved verdict may describe it, and we may have to keep some records by law.
+**Removing what you wrote.** If you're under 18, you can ask us to remove any argument, proposition or username you've posted, for any reason. Contact us, and tell us which debate it's in, or that you want everything removed. We'll take it out of the debate, so your opponent will no longer see it there. Removal may not erase every trace. For example, your opponent may have copied it, a saved verdict may describe it, and we may have to keep some records by law.
 
-**Parents and guardians.** Email [SUPPORT EMAIL] if you want to:
+**Parents and guardians.** Contact us from your child's account if you want to:
 
 - ask what personal information we have about your child, see their debates, or have their information corrected or deleted;
 - have your child's account closed;
@@ -152,7 +152,7 @@ We take reasonable steps to protect your information, including encrypted connec
 
 Dialectic is only for people aged 13 or older. **Children under 13 may not use it,** even with a parent's permission, and we don't knowingly collect their personal information.
 
-If you believe a child under 13 has an account, email [SUPPORT EMAIL]. We may pause the account while we look into it. If we learn that a player is under 13, we'll close the account and promptly delete their personal information, including what they wrote in debates, keeping only what the law requires.
+If you believe a child under 13 has an account, tell us. We may pause the account while we look into it. If we learn that a player is under 13, we'll close the account and promptly delete their personal information, including what they wrote in debates, keeping only what the law requires.
 
 Some states have extra rules for players under 18 or under 16. Our [Terms of Service](/terms) explain where these limit who can have an account.
 
@@ -164,5 +164,4 @@ If we change this policy, we'll post the new version here with a new effective d
 
 ## Contact
 
-Dialectic
-[SUPPORT EMAIL]
+We don't have a public email address yet. Until we do, open one of your debates and choose **Report**, then "Something else". Say what it's about, and untick the box that blocks your opponent. We'll reply to the email address on your account.

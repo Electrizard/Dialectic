@@ -32,7 +32,9 @@ account twice.** Answer from the support address, keep the email thread, and not
    Mark each one handled with `update public.billing_alerts set resolved_at = now() where id = <id>;`
 3. **Stuck closures**: `select * from public.account_deletions where completed_at is null;`
    A row with `last_error` needs a retry (see "Closing an account").
-4. **The support inbox**: safety and under-13 reports first.
+4. **Requests about a player's own account**: there is no support email yet, so the documents send players to **Report**, "Something
+   else". Read `details` before acting on any `other` report: it may be a refund, privacy or appeal request, not a complaint about
+   the opponent it names. Reply to the reporter's account email.
 
 ## The judge
 
@@ -71,7 +73,7 @@ opinions.
 Suspensions and bans don't pause Premium charges (Terms, section 8). If a ban is for serious
 misconduct, no refund is owed; cancel the subscription in Stripe so nothing more is charged.
 
-**Appeals** come by email. Re-read the debate, decide, reply, and record it in the report's
+**Appeals** come through Report, "Something else". Re-read the debate, decide, reply, and record it in the report's
 resolution.
 
 **Removal requests** (including from players who were under 18 when they wrote something, offered
@@ -180,7 +182,8 @@ When we learn a player is under 13 (a report, a message, their own words):
   period; failed payments retried, then the subscription canceled; customer emails (receipts) on.
 - **OpenAI**: Data controls with API call logging not enabled for all projects, and no sharing for
   training.
-- **Age checks** stay off until a state is added (`insert into public.age_check_states values ('MS');`).
+- **Age checks** are for Mississippi and Tennessee, as the documents say, and stay off until the states are added
+  (`insert into public.age_check_states values ('MS'), ('TN');`). Players elsewhere are checked silently and see no question.
   Before that, set the same random secret as Vercel's `REGION_TOKEN_SECRET` and
   `insert into private.app_settings (key, value) values ('region_token_secret', '<secret>') on conflict (key) do update set value = excluded.value;`
   (without it, every age check is refused).

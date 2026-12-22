@@ -330,7 +330,7 @@ begin
   end if;
   if (select count(*) from public.reports
        where reporter_id = uid and created_at > now() - interval '1 day') >= 20 then
-    raise exception 'You''ve sent a lot of reports today. Email us if something urgent is happening.'
+    raise exception 'You''ve sent a lot of reports today. Try again tomorrow. If someone is in danger, call 911.'
       using errcode = 'P0001';
   end if;
   other := case when d.player1_id = uid then d.player2_id else d.player1_id end;

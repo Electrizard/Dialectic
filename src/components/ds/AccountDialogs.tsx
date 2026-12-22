@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Dialog } from './Dialog';
 import { useAuth } from '@/hooks/useAuth';
@@ -81,28 +81,52 @@ export function LegalGateDialog({ state, onAccepted }: { state: AccountState; on
 }
 
 const AGE_FLAG = 'dialectic:age-check';
+/** record_age_check's error code when this state's law needs an answer. */
+const NEEDS_ANSWER = '22023';
+
+async function recordAge(isAdult: boolean | null) {
+  const res = await fetch('/api/region');
+  const { token } = await res.json();
+  if (!res.ok || !token) throw new Error('no region token');
+  // The generated type leaves out that null means "not asked yet".
+  return supabase.rpc('record_age_check', { p_region_token: token, p_is_adult: isAdult as boolean });
+}
 
 /**
  * The age question, asked only where the law requires one (states listed in
  * public.age_check_states; none by default). The server checks the location
  * through a signed token from /api/region; the answer is stored without the
- * age. A "no" is remembered in this browser (Privacy Policy, "What stays in
+ * age. The server is first asked without an answer, so that players elsewhere
+ * pass without seeing a question. A "no" is remembered in this browser (Privacy Policy, "What stays in
  * your browser"), so the question can't simply be answered again.
  */
 export function AgeCheckDialog({ onDone }: { onDone: () => void }) {
   const { signOut } = useAuth();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState<'checking' | 'ask' | 'failed'>('checking');
   let answeredNo = false;
   try { answeredNo = localStorage.getItem(AGE_FLAG) === 'under-18'; } catch { /* storage blocked */ }
+
+  const check = useCallback(async () => {
+    setBusy(true);
+    try {
+      const { error } = await recordAge(null);
+      if (!error) onDone();
+      else if (error.code === NEEDS_ANSWER) setStep('ask');
+      else throw error;
+    } catch {
+      setStep('failed');
+    } finally {
+      setBusy(false);
+    }
+  }, [onDone]);
+  useEffect(() => { void check(); }, [check]);
 
   const answer = async (isAdult: boolean) => {
     setBusy(true);
     try {
-      const res = await fetch('/api/region');
-      const { token } = await res.json();
-      if (!res.ok || !token) throw new Error('no region token');
-      const { error } = await supabase.rpc('record_age_check', { p_region_token: token, p_is_adult: isAdult });
+      const { error } = await recordAge(isAdult);
       if (error) throw error;
       if (!isAdult) { try { localStorage.setItem(AGE_FLAG, 'under-18'); } catch { /* ignore */ } }
       onDone();
@@ -114,12 +138,23 @@ export function AgeCheckDialog({ onDone }: { onDone: () => void }) {
   };
   const leave = async () => { await signOut(); navigate('/', { replace: true }); };
 
+  if (step === 'checking') return null;
+  if (step === 'failed') return (
+    <Dialog open onClose={() => { /* must choose */ }} labelledBy="age-title" className="consent">
+      <h2 id="age-title">We couldn’t check your location</h2>
+      <p>Some states have age rules, so we need to know roughly where you’re connecting from before you play. We don’t keep your location.</p>
+      <div className="acts">
+        <button className="btn btn-primary" type="button" aria-busy={busy} disabled={busy} onClick={check}>Try again</button>
+        <button className="btn btn-quiet" type="button" onClick={leave}>Sign out</button>
+      </div>
+    </Dialog>
+  );
   return (
     <Dialog open onClose={() => { /* must choose */ }} labelledBy="age-title" className="consent">
       <h2 id="age-title">One question first</h2>
       {answeredNo ? (
         <>
-          <p>This browser answered that its player is under 18. In your state, Dialectic can only accept adults. If that answer was a mistake, contact us using the details in <DocLinks />.</p>
+          <p>This browser answered that its player is under 18. In your state, Dialectic can only accept adults. If that answer was a mistake, see how to contact us in <DocLinks />.</p>
           <div className="acts"><button className="btn btn-quiet" type="button" onClick={leave}>Sign out</button></div>
         </>
       ) : (

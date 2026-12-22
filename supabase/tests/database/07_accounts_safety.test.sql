@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(59);
+select plan(60);
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true),
@@ -220,6 +220,8 @@ reset role;
 select is((select state_code from public.age_checks where user_id = 'b7000000-0000-0000-0000-00000000000b'), null,
           'no location is stored for players outside age-check states');
 select pg_temp.act_as('d7000000-0000-0000-0000-00000000000d'); set local role authenticated;
+select throws_ok($$ select public.record_age_check((select v from t where k = 'ms_token'), null) $$, '22023', null,
+                 'in an age-check state, the app is told to ask');
 select is((public.record_age_check((select v from t where k = 'ms_token'), false) ->> 'allowed')::boolean, false,
           'an under-18 player in an age-check state is not allowed');
 reset role;

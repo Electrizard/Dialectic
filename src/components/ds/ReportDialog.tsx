@@ -46,7 +46,7 @@ export function ReportDialog({ open, onClose, debateId, opponentId, opponentName
     });
     if (reportError) {
       setBusy(false);
-      setError(/too many/i.test(reportError.message) ? reportError.message : 'Your report wasn’t sent. Try again in a moment.');
+      setError(/lot of reports/i.test(reportError.message) ? reportError.message : 'Your report wasn’t sent. Try again in a moment.');
       return;
     }
     if (block) await supabase.rpc('block_player', { p_user_id: opponentId });
