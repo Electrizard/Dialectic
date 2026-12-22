@@ -39,8 +39,8 @@ Blocking:
 5. ~~**Rehearse**~~ Done 2026-12-22 on a private copy of the live database: the live structure matches the repository, the six
    migrations took about 2 seconds, every account, rating, debate, argument and billing record came through identical, all
    accounts could accept the documents and queue, and the database tests passed on the copy. Rehearse again if a migration changes.
-6. **Assistant: every check on the exact commit** to be released: unit, database, integration in both judge modes, type checks,
-   lint, build, `eval:judge:validate`. The panel's integration tests haven't run since the last judge changes.
+6. ~~**Every check**~~ Passed 2026-12-22 on `f6a883e`: 364 unit, 290 database, 61 integration with one judge, 14 with the panel, type
+   checks, lint, build, `eval:judge:validate`; the rehearsal was repeated with the final document versions. Run them again if code changes.
 
 Not blocking this release, but blocking a public launch: the lawyer's review, Stripe live mode, our own email sender, CyberTipline registration, and naming the
 legal operator (a company or a person) with a support email, address, phone number and copyright contact in the documents.
