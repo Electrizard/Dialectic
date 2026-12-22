@@ -92,7 +92,7 @@ audience, not a validated one.
   The Terms say so, and sign-up has one checkbox to accept them and the Privacy Policy. No birthday is asked, except
   where a state's law requires an age question (none switched on yet).
 - The Terms of Service and Privacy Policy are at `/terms` and `/privacy`, linked from sign-up,
-  checkout, the footer and the account page. When they change, players accept the new version
+  checkout and the footer. When they change, players accept the new version
   before playing again.
 - The account page (from the account menu) shows the plan and how to cancel, blocked players, and
   **Delete account** (password needed). Deleting removes the email and sign-in; past debates stay

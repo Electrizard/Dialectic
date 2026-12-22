@@ -13,7 +13,7 @@ import { supabase } from '@/integrations/supabase/client';
 interface Blocked { user_id: string; username: string; blocked_at: string }
 
 /**
- * /account: the plan and how to cancel it, the documents, blocked players and
+ * /account: the plan and how to cancel it, changing the password, blocked players and
  * deleting the account (Terms sections 8 and 11, Privacy Policy). Reachable
  * even while the acceptance gate is up, so a player who won't accept new terms
  * can still leave.
@@ -31,6 +31,7 @@ export default function Account() {
         <div className="pg-head">
           <h1>Account</h1>
           <p>{profile ? <>Signed in as <b>{profile.username}</b>{user?.email ? <> ({user.email})</> : null}.</> : '\u00a0'}</p>
+          <p><Link className="linkish" to="/reset-password">Change password</Link></p>
         </div>
 
         {restriction && <p className="form-err acct-note" role="status">{restriction}</p>}
@@ -50,14 +51,6 @@ export default function Account() {
               <p className="acct-sub">Had Premium before? <button className="linkish" type="button" onClick={openPortal}>See past receipts on Stripe</button>.</p>
             </>
           )}
-        </section>
-
-        <section className="acct-sec" aria-labelledby="docs-h">
-          <h2 id="docs-h">Terms and privacy</h2>
-          <p>
-            <Link className="linkish" to="/terms">Terms of Service</Link> and <Link className="linkish" to="/privacy">Privacy Policy</Link>
-          </p>
-          <p className="acct-sub">To get a copy of your information, correct it, or ask about anything else, see “Contact” in the Privacy Policy. Your password can be changed <Link className="linkish" to="/reset-password">here</Link>.</p>
         </section>
 
         <BlockedPlayers />
