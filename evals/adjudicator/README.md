@@ -87,7 +87,7 @@ the prompts too. Judges only ever get what `toDebate` in `format.ts` returns, an
 `regressions.ts` holds ten debates. Seven were written after Phase 1, one for each kind of mistake it showed (a bare priority, an
 example that proves less than claimed, a failed reply, a plain but sufficient case, an unsupported figure, coaching that
 must defend the whole motion, a close debate); three after the independent benchmark (a new point in the last turn, a definition nobody
-has to accept, an even either-or choice). They are original, not reworked benchmark debates. Their answers are frozen and no judge has seen them. They run only with
+has to accept, an even either-or choice). They are original, not reworked benchmark debates. Their answers were frozen before a judge first saw them on 2026-12-21. They run only with
 `--regressions`, once a real run is approved, and never count as independent evidence.
 
 ## Recalculating margins

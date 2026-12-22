@@ -154,7 +154,7 @@ cost by route (`cost_usd_by_route`), and works out disagreement and escalation f
 | prompt 2026-12-21.2, rubric 1.0, policy 1.0 | What Phase 1 ran |
 | prompt 2026-12-21.3, rubric 1.1, policy 1.1, schema 2.0 | After Phase 1: margins and how two become one; strength and weighing anchors; neutrality between values; limits of an inference; complete, honest coaching; shorter answers. What the independent benchmark ran |
 | policy 1.2 | One judge by default. Prompts, rubric, schema, margins, model and effort unchanged |
-| prompt 2026-12-21.4 | Fairness on the last turn, reading motions by their form, coaching that repairs the named weakness, neutral references to players. Rubric, margins, schema, model and effort unchanged. **Not yet run on a real model** |
+| prompt 2026-12-21.4 | Fairness on the last turn, reading motions by their form, coaching that repairs the named weakness, neutral references to players. Rubric, margins, schema, model and effort unchanged. First real run: the regression comparison of 2026-12-21 (`roadmap.md`) |
 
 - Changing a model: add its price to `pricing.ts` from OpenAI's pricing page and run the evaluation.
 
@@ -193,7 +193,7 @@ say that the panel didn't earn its cost here, not that one judge is better. The 
   rare, serious one is gone. The staged-failure test that shows it was only ever run with scripted answers.
 - **Some doubts no longer lead anywhere.** An outcome resting on an uncheckable fact, a winner who tried to instruct the judge,
   or doubt whether there is enough to judge used to bring in the chief. They are still recorded in the saved answer.
-- **Prompt .4 is untested on the real model.** It was written after reading the 60 independent debates' results, so for this prompt they
+- **Prompt .4 has only been compared on debates picked for earlier faults** (`roadmap.md`): it still blames players for the last turn at times, and its wording check misses most such cases. It was written after reading the 60 independent debates' results, so for this prompt they
   are no longer unseen: running them again can show whether these faults became rarer, not how good the judge is on new debates.
 - **Close debates and draws are the weak spot**: in all 6 misses the judge gave a narrow win. The author had 3 of
   them as draws (5 of 8 draws were found), 2 as narrow wins for the other player and 1 as a clear one.
