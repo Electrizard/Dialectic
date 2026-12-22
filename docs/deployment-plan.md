@@ -68,7 +68,7 @@ Never use `supabase config push`.
 With two test accounts, in a **private** debate, so no rating moves:
 
 1. Finish a short debate. A verdict appears, normally within a minute.
-2. `select status, route, last_error from public.adjudications order by created_at desc limit 1;` gives `final`, `single`, no error.
+2. `select status, route, last_error from public.adjudications order by started_at desc limit 1;` gives `final`, `single`, no error.
 3. `select public.admin_judge_report(1);` shows a cost of roughly $0.003.
 4. Report and block from the result page; the report shows in `public.reports`.
 5. Close one test account on the account page. The other player still sees the debate.
