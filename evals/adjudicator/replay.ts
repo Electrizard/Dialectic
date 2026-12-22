@@ -9,7 +9,7 @@ import type { BenchmarkCase } from "./format.ts";
 import { margins, type Pair } from "./metrics/verdicts.ts";
 import type { Run } from "./reporting/files.ts";
 import { MARGIN } from "./reporting/words.ts";
-import { PRODUCTION, type Row } from "./rows.ts";
+import { PANEL, type Row } from "./rows.ts";
 import { debateIn } from "./transformations.ts";
 
 /** Policy 1.0, exactly as Phase 1 ran it. Kept only so its figures can be reproduced. */
@@ -40,9 +40,10 @@ const say = (j: CompactJudgment) => {
 const BASIS = { same: "", higher_supported: " The judge with the smaller margin also found nothing of the loser's case standing, so the larger one stands.", lower_stands: " One judge still found something substantial on the loser's side, so the smaller one stands." };
 
 export function recalculate(run: Run) {
+  if (run.manifest.judges === "single") throw new Error("Only a panel's margins can be recalculated: a single judge's margin already comes from today's rules");
   const byId = new Map(run.cases.map((c) => [c.id, c])), list: Recalculated[] = [], left: string[] = [];
   const before: Pair[] = [], after: Pair[] = [];
-  for (const row of run.rows.filter((r) => r.config === PRODUCTION && r.variant === "original" && r.repeat === 0)) {
+  for (const row of run.rows.filter((r) => r.config === PANEL && r.variant === "original" && r.repeat === 0)) {
     const c = byId.get(row.case) as BenchmarkCase, of = (role: string) => row.calls.filter((x) => x.role === role && x.valid).at(-1)?.judgment ?? null;
     const [one, two, chief] = [of("primary") as FullJudgment | null, of("independent"), of("chief")];
     if (row.status !== "completed" || row.margin === null || !one || !two) { left.push(row.case); continue; }

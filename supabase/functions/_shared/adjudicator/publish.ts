@@ -8,7 +8,7 @@ import {
 
 const PRIORITY = { decisive: 0, major: 1, minor: 2 } as const;
 
-export function publicJudgment(d: DebateInput, j: FullJudgment, margin: MarginLevel, reviewed: boolean): PublicJudgment {
+export function publicJudgment(d: DebateInput, j: FullJudgment, margin: MarginLevel, decided: "single" | "agreement" | "reviewed"): PublicJudgment {
   const w: PlayerKey | null = j.verdict.winner === "A" || j.verdict.winner === "B" ? j.verdict.winner : null;
   const player = (p: PlayerKey): PublicPlayer => ({
     position: d.sides[p],
@@ -38,7 +38,7 @@ export function publicJudgment(d: DebateInput, j: FullJudgment, margin: MarginLe
     players: { A: player("A"), B: player("B") },
     clashes: [...j.clashes].sort((a, b) => PRIORITY[a.priority] - PRIORITY[b.priority]).slice(0, 4),
     rating: { eligible: d.ranked, outcome: w ? { A: w === "A" ? 1 : 0, B: w === "B" ? 1 : 0 } : { A: 0.5, B: 0.5 } },
-    adjudication: { rubric_version: VERSIONS.rubric, review_status: reviewed ? "reviewed" : "agreement", requires_review: false },
+    adjudication: { rubric_version: VERSIONS.rubric, review_status: decided, requires_review: false },
   };
 }
 

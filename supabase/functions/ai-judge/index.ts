@@ -18,7 +18,7 @@
 // OpenAI's moderation check; a flag is recorded for review (and a flagged verdict's
 // words are held from view) but never changes the result.
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
-import { loadConfig, MAX_JUDGING_ATTEMPTS, RUN_BUDGET_MS, VERSIONS } from "../_shared/adjudicator/config.ts";
+import { loadConfig, loadMode, MAX_JUDGING_ATTEMPTS, RUN_BUDGET_MS, VERSIONS } from "../_shared/adjudicator/config.ts";
 import { openaiClient } from "../_shared/adjudicator/openai.ts";
 import { adjudicate, type CallRecord, type CallStore, type Stage } from "../_shared/adjudicator/pipeline.ts";
 import { noContest, proseOf } from "../_shared/adjudicator/publish.ts";
@@ -181,6 +181,7 @@ async function judge(debate: Debate, startedAt: number): Promise<void> {
     // The arguments are known already, so their check runs beside the judging. It never affects it.
     const transcriptCheck = input.turns.length > 0 ? moderate(apiKey, [input.topic, ...input.turns.map((t) => t.text)]) : Promise.resolve(null);
     const result = await adjudicate(input, {
+      mode: loadMode((name) => Deno.env.get(name)),
       config: loadConfig((name) => Deno.env.get(name)),
       ask: openaiClient(apiKey, OPENAI_API_URL),
       store: { ...store, load: () => saved },

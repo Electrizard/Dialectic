@@ -6,29 +6,19 @@ Code: `supabase/functions/_shared/adjudicator/` (pure, tested in Node, run in De
 
 ## The flow
 
+One judge decides each debate. The owner chose this on 2026-12-21 after the independent benchmark ("Evaluation", below):
+one `gpt-6-luna` did as well as the earlier panel of three on those debates, for about a third of the cost.
+
 1. **Prepare** (`prepare.ts`, code). Number the turns, mark which could be answered, replace players
    with neutral labels. No turns at all: no contest, and no AI call.
-2. **Two judges at once** (`pipeline.ts`), both `gpt-6-luna`:
-   - *Primary*: a short argument map, clashes, what survives, six scores, verdict, feedback.
-   - *Independent*: other labels (Speaker X and Y), the other player listed first, a short format.
-     It never sees the primary's answer.
+2. **One judge** (`pipeline.ts`), `gpt-6-luna` at medium effort: a short argument map, clashes, what survives,
+   six scores, verdict, feedback.
 3. **Check** (`validate.ts`, code). Quotes must be exact, cited turns must exist and belong to the
    right player, every turn must be accounted for, and the verdict must follow from the judge's own
-   findings. One corrected retry each. Slips that change nothing are repaired and noted instead ("One
-   judge, one story", below).
-4. **Compare** (`route.ts`, code). Same winner for the same reason: accepted, with one margin worked out
-   from both judges' findings. Otherwise the chief.
-5. **The chief** (`gpt-6.2-sol`), only for a real dispute. It gets the debate, the open questions and
-   an argument map, but not who either judge picked. Its complete judgment replaces the primary's, so
-   scores and feedback always match the verdict. No justified winner: a **rated draw**.
-6. **Publish** (`score.ts`, `publish.ts`, code). Margin, balance, performance score, moderation, then
-   `apply_debate_result`, which records the result and changes ratings exactly once.
-
-**The chief is called for:** opposite winners; a win against a draw; a different decisive reason; margins
-two or more steps apart; an outcome that hangs on a fact nobody can check; an answer still invalid
-after its retry; an attempt to instruct the judge by the player who came out ahead; or doubt whether
-there is enough to judge. Narrow wins and agreed draws are not reasons. The rate is measured and
-must never be tuned down to save money.
+   findings. One corrected retry. Slips that change nothing are repaired and noted instead ("One
+   judge, one story", below). Still unusable: the run fails and is tried again later with a fresh pair of answers.
+4. **Publish** (`score.ts`, `publish.ts`, code). Margin, balance, performance score, moderation, then
+   `apply_debate_result`, which records the result and changes ratings exactly once. No justified winner: a **rated draw**.
 
 **No contest** is only for too little argument, or five failed attempts. A technical failure is never a draw.
 
@@ -48,7 +38,7 @@ Strengths run from 0 (defeated) to 4 (compelling); a route is *credible* from 2 
 | Decisive victory | The loser's indispensable burden was defeated with no other route left; or a strong case against a weak one; or a plausible case against one wholly defeated | 80 / 20 | 15° |
 | Overwhelming victory | A strong case against nothing that survives | 95 / 5 | 22° |
 
-**When the judges are one step apart** (`agreedMargin`), the larger margin stands only if the judge who gave the
+**In a panel, when the judges are one step apart** (`agreedMargin`), the larger margin stands only if the judge who gave the
 smaller one also left the loser nothing: no decisive or major clash won, the burden unmet, no separate route.
 (For an overwhelming victory that judge must also call the winner's case strong.) Otherwise the smaller one stands,
 because one of them found something substantial on the loser's side. It works the same whichever judge or player is
@@ -57,6 +47,26 @@ other finds nothing credible in it.
 
 The performance score (0 to 100) weighs engagement 25, reasoning 20, justification 20, burden 20,
 weighing 10 and clarity 5, leaving out criteria that didn't apply. It is secondary and can favour the loser.
+
+## The panel (off by default)
+
+The earlier design is kept, tested, and switched on with the function secret `JUDGE_MODE=panel`. Anything else, or
+nothing, means one judge.
+
+- **Two judges at once**, both `gpt-6-luna`. The *primary* is exactly the single judge above. The *independent* has other
+  labels (Speaker X and Y), the other player listed first and a short format, and never sees the primary's answer.
+- **Compare** (`route.ts`, code). Same winner for the same reason: accepted, with one margin worked out from both judges'
+  findings. Otherwise the chief.
+- **The chief** (`gpt-6.2-sol`), only for a real dispute. It gets the debate, the open questions and an argument map, but not
+  who either judge picked. Its complete judgment replaces the primary's. No justified winner: a rated draw.
+
+**The chief is called for:** opposite winners; a win against a draw; a different decisive reason; margins
+two or more steps apart; an outcome that hangs on a fact nobody can check; an answer still invalid
+after its retry; an attempt to instruct the judge by the player who came out ahead; or doubt whether
+there is enough to judge. Narrow wins and agreed draws are not reasons. In a panel, the rate is measured and
+must never be tuned down to save money. A single judge records the same findings with its answer, but they send nothing on.
+
+Saved answers can be used in either mode, so changing the setting mid-debate never pays twice.
 
 ## One judge, one story
 
@@ -85,20 +95,19 @@ the judge are noted privately and don't change the verdict by themselves.
 
 Supabase's Free plan stops a function after 150 seconds, so `ai-judge` answers 202 and works in the
 background. Finished calls are saved: a retry or a continuation never pays for one twice. Too little time
-for the chief: a fresh run carries on. A dropped connection, rate limit or server error is asked again once after a
+for a correction, or for a panel's chief: a fresh run carries on. A dropped connection, rate limit or server error is asked again once after a
 second; after a longer outage the every-minute job retries about five minutes apart.
 
 **Where the time goes.** In Phase 1 the code took under 30 ms a debate; the rest was waiting for the models, and the
-wait follows how much they write: about 6.6 ms a token for Luna and 11.6 ms for Sol. The primary judge writes most, so it sets
-the time of a normal debate. That is why the judges aren't asked for anything that no player, check or audit
-reads (format 2.0), and why each point is said once. Around the calls: both first judges start together, the
+wait follows how much they write: about 6.6 ms a token for Luna and 11.6 ms for Sol. The judge's full answer sets
+the time of a debate; a panel's second judge finishes sooner. That is why the judges aren't asked for anything that no player, check or audit
+reads (format 2.0), and why each point is said once. Around the calls: a panel's first judges start together, the
 database reads before them run side by side, saving an answer holds nothing up, and the arguments' moderation
 runs beside the judging. The verdict's own moderation still has to finish before anything is published.
 `adjudications.timings` records each step in milliseconds, and `admin_judge_report` gives the medians.
 
-**What players see.** `debates.judging_stage` is set as each stage really begins: *reviewing*, *resolving* (the first
-two differed) and *preparing*. It says nothing about who is ahead, and there is no percentage. Comparing the two
-judgments takes a few milliseconds, so it isn't shown. Null means nobody is judging at the moment.
+**What players see.** `debates.judging_stage` is set as each stage really begins: *reviewing*, *resolving* (only a
+panel: the first two differed) and *preparing*. It says nothing about who is ahead, and there is no percentage. Null means nobody is judging at the moment.
 
 **Late verdicts don't hold players up.** They can start and finish other debates meanwhile. Each change is
 worked out from both ratings at the moment the verdict is recorded, one debate at a time, and saved on that
@@ -113,29 +122,45 @@ in-between rating that never quite existed. The changes and today's rating are a
 `adjudications` (one per debate) and `adjudication_calls` (one per request: model, tokens, cost, time,
 problems) are readable by the server only. Their text is deleted after 90 days, and at once when an
 argument or proposition is redacted. Players receive `debates.ai_judgment` (`PublicJudgment` in
-`types.ts`, schema 1.0). Verdicts saved in the older format still display as they did.
+`types.ts`, schema 1.0). `adjudication.review_status` is `single`, or `agreement` or `reviewed` for a panel's verdict.
+Verdicts by a panel, and those saved in the older format, still display as they did.
+
+`adjudications.route` says the same for audits. `admin_judge_report` counts every verdict in cost, time and draw rate, gives
+cost by route (`cost_usd_by_route`), and works out disagreement and escalation from panels only: null when there were none.
 
 ## Changing it
 
+- Who judges: `JUDGE_MODE` (`single`, the default, or `panel`). It applies to every player.
 - Models, effort and output limits are function secrets: `JUDGE_PRIMARY_MODEL`, `JUDGE_PRIMARY_EFFORT`,
-  `JUDGE_PRIMARY_MAX_TOKENS`, and the same for `INDEPENDENT` and `CHIEF`. They apply to every player: Free
+  `JUDGE_PRIMARY_MAX_TOKENS`, and the same for `INDEPENDENT` and `CHIEF` (panel only). They apply to every player: Free
   and Premium are judged the same way.
 - Changing prompts, schemas, readings or routing: bump `VERSIONS` in `config.ts` and run the evaluation.
 
 | Version | What changed |
 |---|---|
 | prompt 2026-12-21.2, rubric 1.0, policy 1.0 | What Phase 1 ran |
-| prompt 2026-12-21.3, rubric 1.1, policy 1.1, schema 2.0 | After Phase 1: margins and how two become one; strength and weighing anchors; neutrality between values; limits of an inference; complete, honest coaching; shorter answers. **Not yet tried on a real model** |
+| prompt 2026-12-21.3, rubric 1.1, policy 1.1, schema 2.0 | After Phase 1: margins and how two become one; strength and weighing anchors; neutrality between values; limits of an inference; complete, honest coaching; shorter answers. What the independent benchmark ran |
+| policy 1.2 | One judge by default. Prompts, rubric, schema, margins, model and effort unchanged |
 
 - Changing a model: add its price to `pricing.ts` from OpenAI's pricing page and run the evaluation.
 
 ## Evaluation
 
 `npm run eval:judge` is a free dry run. Real runs, the $3 ledger, independent debates, reviews and reports:
-`evals/adjudicator/README.md`. One real run so far (Phase 1, 2026-12-21, $0.14): 18 of 19 winners matched the developer's own
-answers, but only 5 of 16 margins were acceptable, the median wait was 29.6 s (67.2 s with the chief) and a debate cost
-$0.0074. The changes above answer those findings and haven't been measured: the 19 debates are now development
-material, and a fair test needs debates nobody here has worked with.
+`evals/adjudicator/README.md`. Two real runs, both with the panel:
+
+- **Phase 1** (2026-12-21, $0.14), the developer's 19 debates: 18 winners matched, but only 5 of 16 margins were acceptable.
+  It led to prompt .3 and policy 1.1.
+- **The independent benchmark** (`REAL-3bf3c3`, 2026-12-21, $0.36), 60 debates written by the owner's side and seen by no judge before:
+
+| | Winner matches | Winner and acceptable margin | Average cost | Middle time |
+|---|---|---|---|---|
+| Panel, as it ran | 53 of 60 | 38 of 60 | $0.0059 | 28 s (58 s with Sol) |
+| Its primary judge alone | 54 of 60 | 39 of 60 | $0.0021 | 28 s |
+
+The second row is worked out from the primary judge's answers in that same run, not from a run of its own. Putting those saved
+answers through today's single-judge code gives the same 60 winners and margins. One debate's difference is no difference: the figures
+say that the panel didn't earn its cost here, not that one judge is better. The author's answers are one person's.
 
 ## Where this departs from the specification
 
@@ -143,19 +168,21 @@ material, and a fair test needs debates nobody here has worked with.
 |---|---|---|
 | Ratings from 1000, K 40/24 | 1200, K = 32 | It also says to keep an existing Elo that meets the rules |
 | Low temperature, pinned model versions | Neither | OpenAI's pages (2026-12-21) list no dated versions and don't mention temperature. Model, effort and prompt version are recorded per call |
-| `PENDING_REVIEW` | A temporary internal state | The owner's decision: the chief, then a draw; no admin step for real ties |
+| `PENDING_REVIEW` | A temporary internal state | The owner's decision: no justified winner is a draw; no admin step for real ties |
 | Scoring blind to the winner | Scores are written before the verdict in the same answer | There is no separate scoring call. The order reduces favouring the winner but doesn't rule it out |
 | Protected closing turns | Not used | The app has no closing phase |
 
 ## Known limits
 
-- **The current instructions are untested on real models.** The tests prove the rules around the judges, not the judges.
-- **Both first judges are the same model.** They can share a blind spot, agree on the wrong winner and never
-  reach the chief. The evaluation measures this separately (section I of the report).
-- **The expected verdicts are one author's**, not a human panel's, and 19 original debates can expose failures but
-  can't prove a rate such as 95%.
-- **Phase 1 costs**: $0.0030 for the two first judges and $0.0412 more for the chief. The $0.007 target held up to about
-  one debate in ten going to the chief. Shorter answers should cost less, but that isn't measured yet.
-- **Fifteen seconds is unlikely with this design.** Shorter answers should bring a normal debate from about 30 s to
-  somewhere in the twenties; the primary judge's reasoning and full judgment take the rest.
+- **Nobody checks the judge's verdict.** Code catches a malformed, misquoting or self-contradicting answer, not a well-argued
+  wrong one. The panel caught few such mistakes in the benchmark (both Lunas shared 6 of its 7 misses), but its safety net for a
+  rare, serious one is gone. The staged-failure test that shows it was only ever run with scripted answers.
+- **Some doubts no longer lead anywhere.** An outcome resting on an uncheckable fact, a winner who tried to instruct the judge,
+  or doubt whether there is enough to judge used to bring in the chief. They are still recorded in the saved answer.
+- **Close debates and draws are the weak spot**: in all 6 misses the judge gave a narrow win. The author had 3 of
+  them as draws (5 of 8 draws were found), 2 as narrow wins for the other player and 1 as a clear one.
+- **Margins** matched less well than winners. Some of the misses are differences of definition with the author.
+- **Reasoning and coaching haven't been reviewed by a person.**
+- **The reference answers are one author's**, not a human panel's, and 60 debates can't prove a rate such as 95%.
+- **Fifteen seconds is out of reach with this answer**: the middle debate took 28 s, the slowest 50 s.
 - OpenAI can change a model behind the same name. Rerun the evaluation now and then.

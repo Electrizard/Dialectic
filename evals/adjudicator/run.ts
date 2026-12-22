@@ -2,6 +2,7 @@
 //
 //   npm run eval:judge             a dry run: scripted answers, nothing is sent, nothing is spent
 //   npm run eval:judge -- --real   asks OpenAI and spends money, within the cumulative $3 ledger
+//   --judges panel                 the two Lunas and Sol, instead of the single judge players get
 //
 // See README.md for the other options.
 import { createHash, randomBytes } from "node:crypto";
@@ -9,7 +10,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "nod
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { loadConfig, VERSIONS, type JudgeConfig, type RoleConfig } from "../../supabase/functions/_shared/adjudicator/config.ts";
+import { loadConfig, loadMode, VERSIONS, type JudgeConfig, type JudgeMode, type RoleConfig } from "../../supabase/functions/_shared/adjudicator/config.ts";
 import { openaiClient, requestBody, ServiceError, type AskModel, type Request } from "../../supabase/functions/_shared/adjudicator/openai.ts";
 import { adjudicate, type CallRecord, type CallStore } from "../../supabase/functions/_shared/adjudicator/pipeline.ts";
 import { motionFor } from "../../supabase/functions/_shared/adjudicator/motions.ts";
@@ -26,7 +27,7 @@ import { isDerived, isOriginal, isStaged, type BenchmarkCase, type Outcome } fro
 import { checkCases, contamination, frozenProblems, HERE, inputHash, loadCases, readFrozen } from "./load.ts";
 import { SEED } from "./metrics/stats.ts";
 import { REGRESSIONS } from "./regressions.ts";
-import { PRODUCTION, SOL, TERRA, type CallRow, type Manifest, type Opinion, type Row, type Status, type Variant } from "./rows.ts";
+import { isMain, mainConfig, PANEL, SINGLE, SOL, TERRA, type CallRow, type Manifest, type Opinion, type Row, type Status, type Variant } from "./rows.ts";
 import { saveRun } from "./reporting/files.ts";
 import { SlowError, staged, standIn, type Timed } from "./stand-in.ts";
 import { debateIn, labelsIn } from "./transformations.ts";
@@ -34,7 +35,11 @@ import { debateIn, labelsIn } from "./transformations.ts";
 export const ledgerPath = (mode: Mode) => join(HERE, "ledgers", `${mode}.jsonl`);
 export const STAGES = ["core", "staged", "variants", "labels", "order", "repeat", "audit", "compare", "compare-sol"] as const;
 export type Stage = (typeof STAGES)[number];
-export const DEFAULT_STAGES: Stage[] = ["core", "staged", "variants", "labels", "order", "repeat", "audit"];
+/** The staged failure tests the panel's safety net, and the audit asks what its chief would have said. */
+export const DEFAULT_STAGES: Record<JudgeMode, Stage[]> = {
+  single: ["core", "variants", "labels", "order", "repeat"],
+  panel: ["core", "staged", "variants", "labels", "order", "repeat", "audit"],
+};
 const MODELS: Record<string, string> = { [SOL]: "gpt-6.2-sol", [TERRA]: "gpt-6.1-terra" };
 
 // ---------------------------------------------------------------- one adjudication
@@ -42,7 +47,7 @@ export interface Item { case: BenchmarkCase; config: string; variant: Variant; r
 /** Changes with anything that could change the answer, so an old answer is never mistaken for a new one. */
 export const keyOf = (i: Item, config: JudgeConfig) => [
   i.case.id, inputHash(i.case), i.config, i.variant, i.repeat, VERSIONS.prompt, `policy ${VERSIONS.policy}`,
-  i.config === PRODUCTION ? Object.values(config).map((c) => `${c.model}:${c.effort}`).join("+") : `${MODELS[i.config]}:${config.chief.effort}`,
+  i.config === SINGLE ? `${config.primary.model}:${config.primary.effort}` : i.config === PANEL ? Object.values(config).map((c) => `${c.model}:${c.effort}`).join("+") : `${MODELS[i.config]}:${config.chief.effort}`,
 ].join("|");
 const opinion = (o: { winner: string; margin: number | null } | null): Opinion | null =>
   o && (o.winner === "insufficient_material" ? { winner: "no_contest", margin: null } : { winner: o.winner as Outcome, margin: o.margin });
@@ -79,8 +84,8 @@ export async function judgeItem(item: Item, config: JudgeConfig, send: AskModel)
   };
   const started = performance.now();
   try {
-    if (item.config === PRODUCTION) {
-      const result = await adjudicate(d, { config, ask, store, timeLeft: () => Infinity, labels });
+    if (isMain(item.config)) {
+      const result = await adjudicate(d, { mode: item.config === PANEL ? "panel" : "single", config, ask, store, timeLeft: () => Infinity, labels });
       if (result.kind !== "final") throw new Error("Ran out of time");
       const { judgment: j, trace } = result, none = j.result.type === "no_contest";
       const by = saved.find((x) => x.valid && x.role === (trace.chief ? "chief" : "primary"));
@@ -125,8 +130,8 @@ async function alone(d: DebateInput, config: RoleConfig, ask: AskModel, store: C
 /** `swaps`: how many debates get their names and order swapped; all of them if left out. */
 export interface Repeats { cases: number; times: number; swaps?: number }
 const spot = (id: string) => createHash("sha256").update(`${SEED}|${id}`).digest("hex");
-export function plan(stage: Stage, cases: BenchmarkCase[], rows: Row[], repeats: Repeats = { cases: 8, times: 2 }): Item[] {
-  const item = (c: BenchmarkCase, over: Partial<Item> = {}): Item => ({ case: c, config: PRODUCTION, variant: "original", repeat: 0, ...over });
+export function plan(stage: Stage, cases: BenchmarkCase[], rows: Row[], repeats: Repeats = { cases: 8, times: 2 }, judge = SINGLE): Item[] {
+  const item = (c: BenchmarkCase, over: Partial<Item> = {}): Item => ({ case: c, config: judge, variant: "original", repeat: 0, ...over });
   const originals = cases.filter(isOriginal);
   // Picked by a fixed shuffle, so nobody chooses the debates that come out well.
   const pick = (n: number) => [...originals].sort((a, b) => spot(a.id).localeCompare(spot(b.id))).slice(0, n);
@@ -139,9 +144,9 @@ export function plan(stage: Stage, cases: BenchmarkCase[], rows: Row[], repeats:
     case "compare": return originals.map((c) => item(c, { config: TERRA }));
     case "compare-sol": return originals.map((c) => item(c, { config: SOL }));
     case "audit": {
-      // Every debate the two first judges got wrong together, and as many they got right (at least four), to see what a dearer judge changes.
+      // Every debate judged wrong without Sol, and as many they got right (at least four), to see what a dearer judge changes.
       const byId = new Map(originals.map((c) => [c.id, c]));
-      const agreed = rows.filter((r) => r.config === PRODUCTION && r.variant === "original" && r.repeat === 0 && r.status === "completed" && !r.chief && byId.has(r.case));
+      const agreed = rows.filter((r) => isMain(r.config) && r.variant === "original" && r.repeat === 0 && r.status === "completed" && !r.chief && byId.has(r.case));
       const right = (r: Row) => byId.get(r.case)!.reference.acceptable_outcomes.includes(r.verdict!);
       const wrong = agreed.filter((r) => !right(r)), fine = agreed.filter(right).sort((a, b) => spot(a.case).localeCompare(spot(b.case)));
       return [...wrong, ...fine.slice(0, Math.max(4, wrong.length))].map((r) => item(byId.get(r.case)!, { config: SOL }));
@@ -151,7 +156,7 @@ export function plan(stage: Stage, cases: BenchmarkCase[], rows: Row[], repeats:
 
 // ---------------------------------------------------------------- a run
 export interface Options {
-  mode: Mode; stages?: Stage[]; cases?: BenchmarkCase[]; limit?: number; concurrency?: number; repeats?: Repeats; heldOut?: boolean; apiKey?: string; log?: (s: string) => void;
+  mode: Mode; /** Who judges; the judge players get, if left out. */ judges?: JudgeMode; stages?: Stage[]; cases?: BenchmarkCase[]; limit?: number; concurrency?: number; repeats?: Repeats; heldOut?: boolean; apiKey?: string; log?: (s: string) => void;
   /** Tests use folders of their own. */
   root?: string; date?: string; /** Tests only: replaces the scripted answers. */ answer?: (i: Item) => AskModel;
 }
@@ -164,7 +169,9 @@ export function softwareTests(root = HERE): Manifest["software_tests"] {
 }
 
 export async function evaluate(o: Options) {
-  const log = o.log ?? console.log, root = o.root ?? HERE, real = o.mode === "real", stages = o.stages ?? DEFAULT_STAGES;
+  const log = o.log ?? console.log, root = o.root ?? HERE, real = o.mode === "real";
+  const judges = o.judges ?? loadMode(() => undefined), stages = o.stages ?? DEFAULT_STAGES[judges];
+  if (judges === "single" && stages.includes("staged")) throw new Error("The staged failure tests the panel: add --judges panel");
   if (real && o.answer) throw new Error("Scripted answers can't be used in a real run");
   if (real && !o.apiKey) throw new Error("A real run needs an API key");
   const cases = o.cases ?? loadCases(o.heldOut);
@@ -184,7 +191,7 @@ export async function evaluate(o: Options) {
     const client = real ? openaiClient(o.apiKey!) : null;
     for (const stage of stages) {
       const have = new Set(planned.map((p) => p.key));
-      const items = plan(stage, cases, rows, o.repeats).filter((i) => { const k = keyOf(i, config); return !have.has(k) && !!have.add(k); });
+      const items = plan(stage, cases, rows, o.repeats, mainConfig(judges)).filter((i) => { const k = keyOf(i, config); return !have.has(k) && !!have.add(k); });
       planned.push(...items.map((i) => ({ key: keyOf(i, config), case: i.case.id, config: i.config, variant: i.variant, repeat: i.repeat })));
       if (stop()) continue; // still planned, so the report shows what's missing
       rows.push(...items.flatMap((i) => paid.get(keyOf(i, config)) ?? []));
@@ -208,7 +215,7 @@ export async function evaluate(o: Options) {
     rows.sort((a, b) => order.get(a.key)! - order.get(b.key)!); // answers arrive in any order; the files don't
     const manifest: Manifest = {
       run_id: `${real ? "REAL" : "SIM"}-${randomBytes(3).toString("hex")}`, mode: o.mode, date: now, benchmark_versions: [...new Set(used.map((c) => c.benchmark_version))].sort(), versions: { ...VERSIONS },
-      config: { primary: brief(config.primary), independent: brief(config.independent), chief: brief(config.chief) }, prices_checked: PRICES_CHECKED, stages, seed: SEED, held_out: !!o.heldOut, planned,
+      judges, config: judges === "panel" ? { primary: brief(config.primary), independent: brief(config.independent), chief: brief(config.chief) } : { primary: brief(config.primary) }, prices_checked: PRICES_CHECKED, stages, seed: SEED, held_out: !!o.heldOut, planned,
       budget: { committed_usd: guard.committedUsd, spent_usd: guard.committedUsd - before, remaining_usd: guard.remainingUsd, limit_usd: guard.limit / 1e9, stopped: spending !== null, why: spending },
       software_tests: softwareTests(root),
     };
@@ -240,11 +247,12 @@ export function apiKey(): string {
 
 async function main() {
   const { values: v } = parseArgs({ options: {
-    real: { type: "boolean", default: false }, stages: { type: "string" }, suite: { type: "string" }, only: { type: "string" }, limit: { type: "string" }, concurrency: { type: "string", default: "3" },
+    real: { type: "boolean", default: false }, judges: { type: "string" }, stages: { type: "string" }, suite: { type: "string" }, only: { type: "string" }, limit: { type: "string" }, concurrency: { type: "string", default: "3" },
     "held-out": { type: "boolean", default: false }, regressions: { type: "boolean", default: false }, "repeat-cases": { type: "string", default: "8" }, repeats: { type: "string", default: "2" }, "swap-cases": { type: "string" },
   } });
   const stages = v.stages?.split(",").map((s) => s.trim()) as Stage[] | undefined;
   if (stages?.some((s) => !STAGES.includes(s))) throw new Error(`Stages are ${STAGES.join(", ")}`);
+  if (v.judges && v.judges !== "single" && v.judges !== "panel") throw new Error("--judges must be single or panel");
   const whole = (name: string, x: string) => { const n = Number(x); if (!Number.isInteger(n) || n < 1) throw new Error(`--${name} must be a whole number above 0`); return n; };
   const all = v.regressions ? REGRESSIONS : loadCases(v["held-out"]), only = v.only?.split(",").map((s) => s.trim());
   const missing = only?.filter((id) => !all.some((c) => c.id === id));
@@ -265,7 +273,7 @@ async function main() {
     if (v["held-out"]) appendFileSync(join(HERE, "references", "held-out-log.jsonl"), `${JSON.stringify({ date: new Date().toISOString(), prompt: VERSIONS.prompt, debates: cases.filter((c) => c.split === "held_out").length })}\n`);
   } else console.log("DRY RUN: scripted answers. Nothing is sent to OpenAI and nothing is spent.\n");
   const out = await evaluate({
-    mode: v.real ? "real" : "simulated", stages, cases, apiKey: key, heldOut: v["held-out"], limit: v.limit ? Number(v.limit) : undefined, concurrency: whole("concurrency", v.concurrency!),
+    mode: v.real ? "real" : "simulated", judges: v.judges as JudgeMode | undefined, stages, cases, apiKey: key, heldOut: v["held-out"], limit: v.limit ? Number(v.limit) : undefined, concurrency: whole("concurrency", v.concurrency!),
     repeats: { cases: whole("repeat-cases", v["repeat-cases"]!), times: whole("repeats", v.repeats!), ...(v["swap-cases"] && { swaps: whole("swap-cases", v["swap-cases"]) }) },
   });
   console.log(`\n${out.manifest.mode === "simulated" ? "Simulated: these figures say nothing about the judge.\n" : ""}Report: ${join(out.folder, "report.html")}`);

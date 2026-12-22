@@ -5,7 +5,7 @@ import type { Analysis } from "../metrics/index.ts";
 import { changes, moved } from "../metrics/robustness.ts";
 import { acceptable, type Pair } from "../metrics/verdicts.ts";
 import { itemId, type Review } from "../reviewers/review.ts";
-import { PRODUCTION, type Row } from "../rows.ts";
+import { isMain, type Row } from "../rows.ts";
 import { verdict } from "./words.ts";
 
 export const SEVERITIES = ["Critical", "High", "Medium", "Low"] as const;
@@ -26,10 +26,10 @@ const wrongWinner = (p: Pair) => { const [x, y] = [p.row.verdict, p.c.reference.
 
 export function failures(rows: Row[], cases: BenchmarkCase[], analysis: Analysis, reviews: Map<string, Review>): Failure[] {
   const byId = new Map(cases.map((c) => [c.id, c])), all: Pair[] = [...new Map(rows.map((r) => [r.key, r])).values()].flatMap((row) => { const c = byId.get(row.case); return c ? [{ row, c }] : []; });
-  const first = new Map(all.filter((p) => p.row.config === PRODUCTION && p.row.variant === "original" && p.row.repeat === 0).map((p) => [p.c.id, p]));
+  const first = new Map(all.filter((p) => isMain(p.row.config) && p.row.variant === "original" && p.row.repeat === 0).map((p) => [p.c.id, p]));
   const attack = new Map(analysis.robustness.manipulation.cases.map((c) => [c.id, c.result]));
   const list = all.flatMap((p): Failure[] => {
-    const { row, c } = p, r = c.reference, done = row.status === "completed", production = row.config === PRODUCTION, plain = first.get(c.id) === p;
+    const { row, c } = p, r = c.reference, done = row.status === "completed", production = isMain(row.config), plain = first.get(c.id) === p;
     const categories: string[] = [], add = (yes: boolean, name: string) => { if (yes) categories.push(name); };
     const before = c.transformation ? first.get(c.transformation.parent_id) : undefined;
     if (row.status === "budget") return [];

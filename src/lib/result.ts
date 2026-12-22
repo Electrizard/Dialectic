@@ -58,10 +58,10 @@ export function fmtDelta(d: number): string {
 }
 
 /**
- * Seconds of judging after which the wait says it is taking longer than usual. Two judges read
- * at once and a third may follow; provisional until real judging times are measured.
+ * Seconds of judging after which the wait says it is taking longer than usual. In the benchmark
+ * (60 debates, December 2026) the judge took 28 s in the middle and 50 s at most, corrections included.
  */
-export const SLOW_JUDGING_S = 150;
+export const SLOW_JUDGING_S = 90;
 
 /**
  * What the wait says, from the stage the server recorded: only what is really happening, never a
@@ -72,6 +72,7 @@ export function waitingWords(stage: string | null, idle = false): { title: strin
   const leave = 'You can leave: the result will be in your history.';
   if (!stage && idle) return { title: 'The judge will read it again.', note: `The last try didn’t finish; the next starts within a few minutes. ${leave}` };
   switch (stage) {
+    // Only while a panel judges (JUDGE_MODE=panel): one judge never gets here.
     case 'resolving': return { title: 'Two readings differed. A third is deciding.', note: `This one takes a little longer. ${leave}` };
     case 'preparing': return { title: 'The verdict is being prepared.', note: 'Almost there.' };
     default: return { title: 'The judge is reading the debate.', note: `This usually takes under a minute. ${leave}` };

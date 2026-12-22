@@ -164,7 +164,8 @@ export interface PublicJudgment {
   players: Record<PlayerKey, PublicPlayer> | null;
   clashes: Clash[];
   rating: { eligible: boolean; outcome: Record<PlayerKey, 0 | 0.5 | 1> | null };
-  adjudication: { rubric_version: string; review_status: "agreement" | "reviewed" | "not_judged"; requires_review: false };
+  /** "single": one judge. "agreement" and "reviewed": a panel (verdicts from before one judge became the default, or JUDGE_MODE=panel). */
+  adjudication: { rubric_version: string; review_status: "single" | "agreement" | "reviewed" | "not_judged"; requires_review: false };
   /** Set by ai-judge when moderation flags the verdict's words. */
   moderation_hold?: true;
 }

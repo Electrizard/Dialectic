@@ -13,7 +13,7 @@ import { findRun } from "./commands.ts";
 import { FORMAT_VERSION, type BenchmarkCase } from "./format.ts";
 import { checkCases, HERE } from "./load.ts";
 import { readRun } from "./reporting/files.ts";
-import { PRODUCTION, type Row } from "./rows.ts";
+import { isMain, PANEL, type Row } from "./rows.ts";
 
 type SideName = "Affirmative" | "Negative";
 const SIDES: SideName[] = ["Affirmative", "Negative"];
@@ -88,7 +88,7 @@ const pct = (n: number, d: number) => (d ? `${n} of ${d} (${Math.round((100 * n)
 export interface Scored { id: string; b: Blind; a: Answer; row: Row | null; verdict: SideName | "Draw" | "No contest" | null; margin: MarginName | null; right: boolean; exact: boolean; acceptable: boolean; scores: { side: SideName; k: Criterion; got: number; range: [number, number] }[] }
 /** Joined by id. Verdicts are read as sides, never as turn or player numbers. */
 export function scored({ blind, answers }: ReturnType<typeof readPack>, rows: Row[], cases: BenchmarkCase[]): Scored[] {
-  const row = new Map(rows.filter((r) => r.config === PRODUCTION && r.variant === "original" && r.repeat === 0).map((r) => [r.case, r])), byId = new Map(cases.map((c) => [c.id, c]));
+  const row = new Map(rows.filter((r) => isMain(r.config) && r.variant === "original" && r.repeat === 0).map((r) => [r.case, r])), byId = new Map(cases.map((c) => [c.id, c]));
   return blind.map((b) => {
     const a = answers[b.id], r = row.get(b.id) ?? null, c = byId.get(b.id), done = r?.status === "completed" && !!c;
     const sideOf = (p: PlayerKey): SideName => (c!.positions[p] === "affirmative" ? "Affirmative" : "Negative");
@@ -108,7 +108,7 @@ export function scoreReport(pack: ReturnType<typeof readPack>, run: ReturnType<t
   const lens = (s: Scored) => s.a.characters, loser = (s: Scored) => (s.a.winner === "Affirmative" ? "Negative" : "Affirmative") as SideName;
   const size = (s: Scored) => { const w = lens(s)[s.a.winner as SideName], l = lens(s)[loser(s)]; return w > l ? "Winner wrote more" : w < l ? "Winner wrote less" : "Same length"; };
   const wrong = (s: Scored, who: "primary" | "independent") => { const o = s.row?.[who]; return !!o && opinionSide(s, byId.get(s.id)!, o.winner) !== s.a.winner; };
-  const shared = done.filter((s) => wrong(s, "primary") && wrong(s, "independent")), fits = (x: Scored["scores"]) => x.filter((y) => y.got >= y.range[0] && y.got <= y.range[1]).length, scores = all.flatMap((s) => s.scores);
+  const panel = run.rows.some((r) => r.config === PANEL), shared = done.filter((s) => wrong(s, "primary") && wrong(s, "independent")), fits = (x: Scored["scores"]) => x.filter((y) => y.got >= y.range[0] && y.got <= y.range[1]).length, scores = all.flatMap((s) => s.scores);
   const cost = run.rows.flatMap((r) => r.calls).reduce((t, c) => t + (c.cost ?? 0), 0), times = done.map((s) => s.row!.wall_ms).sort((x, y) => x - y), q = (p: number) => (times.length ? `${(times[Math.min(times.length - 1, Math.floor(p * times.length))] / 1000).toFixed(1)} s` : "none");
   return [
     `# Independent benchmark: scores\n\nRun ${run.manifest.run_id}, ${run.manifest.date.slice(0, 10)}. Prompt ${run.manifest.versions.prompt}, policy ${run.manifest.versions.policy}.${run.manifest.mode === "simulated" ? "\n\n**SIMULATED: scripted answers. These figures say nothing about the judge.**" : ""}\n\nThe answers are one author's judgment, not a human consensus. Balanced counts can't prove the absence of bias, and ${n} debates can't establish an accuracy rate for all debates.`,
@@ -117,8 +117,8 @@ export function scoreReport(pack: ReturnType<typeof readPack>, run: ReturnType<t
       ["Correct verdict and exact margin, over all", pct(all.filter((s) => s.exact).length, n)], ["Correct verdict and acceptable margin, over all", pct(all.filter((s) => s.acceptable).length, n)],
       ["Exact margin, when the verdict was correct", pct(all.filter((s) => s.exact).length, right.length)], ["Acceptable margin, when the verdict was correct", pct(all.filter((s) => s.acceptable).length, right.length)],
       ["Draws found", pct(draws.filter((s) => s.right).length, draws.length)], ["Wins called a draw", pct(wins.filter((s) => s.verdict === "Draw").length, wins.length)],
-      ["Wins given to the wrong side", pct(wins.filter((s) => s.verdict === loser(s)).length, wins.length)], ["Sent to Sol", pct(done.filter((s) => s.row!.chief).length, done.length)],
-      ["Both Lunas wrong", pct(shared.length, done.length)], ["Both Lunas wrong and never sent to Sol", pct(shared.filter((s) => !s.row!.chief).length, done.length)],
+      ["Wins given to the wrong side", pct(wins.filter((s) => s.verdict === loser(s)).length, wins.length)],
+      ...(panel ? [["Sent to Sol", pct(done.filter((s) => s.row!.chief).length, done.length)], ["Both Lunas wrong", pct(shared.length, done.length)], ["Both Lunas wrong and never sent to Sol", pct(shared.filter((s) => !s.row!.chief).length, done.length)]] : []),
     ]),
     "## Missing results", all.filter((s) => !s.verdict).map((s) => `- ${s.id}: ${s.row ? `${s.row.status}${s.row.error ? ` (${s.row.error})` : ""}` : "not judged"}`).join("\n") || "None.",
     "## Where the answers were", table(["Author's margin", ...MARGINS, "Wrong or missing"], MARGINS.map((m) => { const g = all.filter((s) => s.a.margin === m); return [m, ...MARGINS.map((x) => g.filter((s) => s.right && s.margin === x).length), g.filter((s) => !s.right).length]; })),
@@ -127,9 +127,9 @@ export function scoreReport(pack: ReturnType<typeof readPack>, run: ReturnType<t
     "## The six scores", "Share inside the author's range. They never decide a winner.", table(["Criterion", ...SIDES], [...CRITERIA.map((k) => [CRITERION[k], ...SIDES.map((x) => { const g = scores.filter((y) => y.k === k && y.side === x); return pct(fits(g), g.length); })]), ["All", ...SIDES.map((x) => { const g = scores.filter((y) => y.side === x); return pct(fits(g), g.length); })]]),
     "## Cost and time", table(["Measure", "Result"], [["Cost of this run's answers", `$${cost.toFixed(4)}`], ["Middle time per debate", q(0.5)], ["Slowest tenth from", q(0.9)], ["Repeated or corrected calls", run.rows.flatMap((r) => r.calls).filter((c) => c.attempt > 1).length]]),
     "## Not covered here", "Whether the required findings are present, the prohibited ones absent, and the advice sound has to be judged by a person: **NOT REVIEWED**.",
-    "## Every debate", table(["Debate", "Author", "Judge", "Luna 1", "Luna 2", "Sol", "Verdict", "Margin"], all.map((s) => {
+    "## Every debate", table(["Debate", "Author", "Judge", ...(panel ? ["Luna 1", "Luna 2", "Sol"] : []), "Verdict", "Margin"], all.map((s) => {
       const c = byId.get(s.id), o = (x: Row["primary"] | undefined) => (x && c ? `${opinionSide(s, c, x.winner)}${x.margin ? `, ${MARGINS[x.margin].toLowerCase()}` : ""}` : "–");
-      return [`${s.id}: ${s.b.motion.replaceAll("|", "/")}`, s.a.winner === "Draw" ? "Draw" : `${s.a.winner}, ${s.a.margin.toLowerCase()}`, s.verdict ? `${s.verdict}${s.verdict !== "Draw" && s.margin ? `, ${s.margin.toLowerCase()}` : ""}` : "missing", o(s.row?.primary), o(s.row?.independent), o(s.row?.chief), s.right ? "right" : "WRONG", s.exact ? "exact" : s.acceptable ? "acceptable" : "no"];
+      return [`${s.id}: ${s.b.motion.replaceAll("|", "/")}`, s.a.winner === "Draw" ? "Draw" : `${s.a.winner}, ${s.a.margin.toLowerCase()}`, s.verdict ? `${s.verdict}${s.verdict !== "Draw" && s.margin ? `, ${s.margin.toLowerCase()}` : ""}` : "missing", ...(panel ? [o(s.row?.primary), o(s.row?.independent), o(s.row?.chief)] : []), s.right ? "right" : "WRONG", s.exact ? "exact" : s.acceptable ? "acceptable" : "no"];
     })),
   ].join("\n\n") + "\n";
 }

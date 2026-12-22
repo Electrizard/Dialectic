@@ -39,7 +39,7 @@ export function grounding(ps: Pair[]) {
     const refs: Refs = { quotes: [], turns: [] };
     walk(p.row.final, d, () => undefined, refs);
     // Words in quotation marks anywhere a player reads must be somebody's.
-    for (const text of proseOf(publicJudgment(d, p.row.final, (p.row.margin ?? 0) as 0, false))) for (const m of text.matchAll(/\u201C([^\u201C\u201D]+)\u201D/g)) refs.quotes.push([...d.turns.map((t) => t.text), d.topic].some((t) => exactQuote(t, m[1]) !== null));
+    for (const text of proseOf(publicJudgment(d, p.row.final, (p.row.margin ?? 0) as 0, "single"))) for (const m of text.matchAll(/\u201C([^\u201C\u201D]+)\u201D/g)) refs.quotes.push([...d.turns.map((t) => t.text), d.topic].some((t) => exactQuote(t, m[1]) !== null));
     add(final, refs);
     if (refs.quotes.includes(false)) fabricated.push(p.c.id);
   }

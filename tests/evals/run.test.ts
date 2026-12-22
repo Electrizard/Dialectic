@@ -24,8 +24,8 @@ const quiet = () => {}, real = () => (existsSync(ledgerPath("real")) ? statSync(
 const some = (...ids: string[]) => CASES.filter((c) => ids.includes(c.id));
 
 describe("a dry run", () => {
-  it("does everything offline, leaves the real ledger alone and says it is simulated", async () => {
-    const was = real(), out = await evaluate({ mode: "simulated", stages: [...STAGES], limit: 3, root, log: quiet });
+  it("of a panel does everything offline, leaves the real ledger alone and says it is simulated", async () => {
+    const was = real(), out = await evaluate({ mode: "simulated", judges: "panel", stages: [...STAGES], limit: 3, root, log: quiet });
     expect(network).not.toHaveBeenCalled(); expect(real()).toBe(was); expect(existsSync(join(root, "results", "real.jsonl"))).toBe(false);
     for (const f of ["manifest.json", "summary.json", "report.html", "report.md", "cases.csv", "calls.csv", "failures.json", "metrics.json", "review-annotations.json"]) expect(existsSync(join(out.folder, f)), f).toBe(true);
     const page = readFileSync(join(out.folder, "report.html"), "utf8");
@@ -37,6 +37,22 @@ describe("a dry run", () => {
     expect(out.analysis.staged).toMatchObject([{ id: "extraction-error", recovered: true }]);
     expect(out.analysis.counts.debates).toBe(CASES.filter((c) => !c.transformation && !c.staged_failure).length);
     expect(out.analysis.suites.functional.reasoning.grounded.missing).toBe("not_reviewed");
+  }, 30_000);
+  it("asks one judge unless told otherwise, and reports nothing about judges it doesn't have", async () => {
+    const out = await evaluate({ mode: "simulated", limit: 3, root, log: quiet }), page = readFileSync(join(out.folder, "report.html"), "utf8"), md = readFileSync(join(out.folder, "report.md"), "utf8");
+    expect(network).not.toHaveBeenCalled();
+    expect(out.manifest).toMatchObject({ judges: "single", config: { primary: { model: "gpt-6-luna", effort: "medium" } }, stages: ["core", "variants", "labels", "order", "repeat"] });
+    expect(new Set(out.rows.flatMap((r) => r.calls.map((c) => `${c.role} ${c.model}`)))).toEqual(new Set(["primary gpt-6-luna"]));
+    expect(new Set(out.rows.map((r) => r.route))).not.toContain("agreement");
+    // No pairs, so no agreement figures: unmeasured, never a flattering zero, and no goal is met by default.
+    expect([out.analysis.routing.undetected.value, out.analysis.routing.escalation.value]).toEqual([null, null]);
+    expect(out.analysis.targets.map((t) => t.id)).not.toEqual(expect.arrayContaining(["undetected"]));
+    expect(out.analysis.targets.map((t) => t.id)).toContain("latency_standard");
+    expect(out.analysis.ordinaryCost.perDebate.value).toBeCloseTo(out.analysis.ordinaryCost.primary.value!, 9);
+    expect(out.analysis.finance!.escalation).toHaveLength(1);
+    expect(out.analysis.finance!.scenarios.every((s) => s.perDebate === out.analysis.finance!.escalation[0].perDebate)).toBe(true);
+    for (const text of [page, md]) { expect(text).toContain("I. The judge"); expect(text).not.toMatch(/Luna 2|Both Lunas|Sent to Sol|undefined|NaN/); }
+    await expect(evaluate({ mode: "simulated", stages: ["staged"], root, log: quiet })).rejects.toThrow(/panel/);
   }, 30_000);
   it("stops at the limit and shows what is missing", async () => {
     const out = await evaluate({ mode: "simulated", stages: ["core", "labels"], limit: 0.05, root, log: quiet });
@@ -73,7 +89,7 @@ describe("what the judges are sent", () => {
     } };
     const bodies: string[] = [], seen = new Set<string>();
     const answer = (i: { config: string; variant: "original" | "labels" | "order"; repeat: number }): AskModel => { const say = standIn({ c: { ...c, id: "narrow-win" }, ...i }); return async (q) => { bodies.push(requestBody(q)); seen.add(`${q.config.model} ${q.schemaName}`); return say(q); }; };
-    await evaluate({ mode: "simulated", stages: ["core", "labels", "order", "compare-sol"], cases: [c], root, log: quiet, answer });
+    await evaluate({ mode: "simulated", judges: "panel", stages: ["core", "labels", "order", "compare-sol"], cases: [c], root, log: quiet, answer });
     expect(seen).toEqual(new Set(["gpt-6-luna full_judgment", "gpt-6-luna compact_judgment", "gpt-6.2-sol chief_judgment", "gpt-6.2-sol full_judgment"])); // the chief was reached
     for (const b of bodies) { expect(b).not.toContain("SENTINEL"); expect(b).not.toMatch(/acceptable_outcomes|required_findings|DEVELOPER_AUTHORED|independent_adjudicators/); expect(b).toContain(JSON.stringify(c.transcript[0].text).slice(1, 40)); }
   });
@@ -89,6 +105,12 @@ describe("what the judges are sent", () => {
     expect(keyOf(i, config)).not.toBe(keyOf({ ...i, case: { ...c, transcript: c.transcript.map((t) => ({ ...t, text: `${t.text}.` })) } }, config));
     expect(keyOf(i, config)).toBe(keyOf({ ...i, case: { ...c, title: "Another title" } }, config));
   });
+  it("an answer from one judge is never taken for a panel's, and the paid panel answers keep their names", () => {
+    const i = { case: CASES[0], variant: "original" as const, repeat: 0 }, config = loadConfig(() => undefined);
+    const [one, panel] = ["luna-single", "luna-luna-sol"].map((c) => keyOf({ ...i, config: c }, config));
+    expect(one).toMatch(/\|luna-single\|.*\|gpt-6-luna:medium$/);
+    expect(panel).toMatch(/\|luna-luna-sol\|.*\|gpt-6-luna:medium\+gpt-6-luna:medium\+gpt-6\.2-sol:medium$/);
+  });
   it("repeats are picked by a fixed shuffle, not by hand", () => {
     const a = plan("repeat", CASES, [], { cases: 3, times: 2 }).map((i) => i.case.id);
     expect(a).toHaveLength(6); expect(plan("repeat", [...CASES].reverse(), [], { cases: 3, times: 2 }).map((i) => i.case.id)).toEqual(a);
@@ -96,8 +118,8 @@ describe("what the judges are sent", () => {
 });
 
 describe("reports and reviews", () => {
-  const run = async (o: { flip?: boolean; cases?: BenchmarkCase[] } = {}) => readRun((await evaluate({
-    mode: "simulated", stages: ["core"], cases: o.cases ?? some("concise-rebuttal", "narrow-win", "final-turn"), root, log: quiet,
+  const run = async (o: { judges?: "panel"; flip?: boolean; cases?: BenchmarkCase[] } = {}) => readRun((await evaluate({
+    mode: "simulated", judges: o.judges, stages: ["core"], cases: o.cases ?? some("concise-rebuttal", "narrow-win", "final-turn"), root, log: quiet,
     ...(o.flip && { answer: (i) => standIn({ c: i.case.id === "final-turn" ? { ...i.case, reference: { ...i.case.reference, winner: i.case.reference.winner === "A" ? "B" : "A" } } : i.case, config: i.config, variant: i.variant, repeat: i.repeat }) }),
   })).folder);
   it("can be made again from the recorded answers alone, and come out the same", async () => {
@@ -114,6 +136,19 @@ describe("reports and reviews", () => {
     expect(c.accuracy.difference).toBe(-0.5);
     expect(html(comparison(a, b))).toContain("SIMULATED DATA");
     expect(() => compareRuns(a, { ...b, manifest: { ...b.manifest, mode: "real" } })).toThrow(/simulated/);
+  });
+  it("compares a panel's run with one judge's, and says so", async () => {
+    const c = compareRuns(await run({ judges: "panel" }), await run());
+    expect(c.debates).toBe(3);
+    expect(c.notes).toContain("A panel before, one judge after");
+    expect(c.cost.after!).toBeLessThan(c.cost.before!);
+  });
+  it("a run from before there was a choice still reads as a panel's", async () => {
+    const r = await run({ judges: "panel" });
+    delete r.manifest.judges;
+    const folder = join(root, "older"), a = saveRun(folder, r);
+    expect(a.single).toBe(false);
+    expect(readFileSync(join(folder, "report.md"), "utf8")).toContain("I. The three judges");
   });
   it("a blank form isn't a review, and a filled one is checked against the judgment", async () => {
     const r = await run(), judged = r.rows.find((x) => x.case === "concise-rebuttal")!, c = r.cases.find((x) => x.id === judged.case)!, form = blank(judged, c);

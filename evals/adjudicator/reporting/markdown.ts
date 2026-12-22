@@ -1,4 +1,5 @@
 import type { Block, Report } from "./blocks.ts";
+import { SINGLE } from "../rows.ts";
 import { between, counted, result, seconds, usd } from "./words.ts";
 
 const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ");
@@ -16,7 +17,7 @@ function block(b: Block): string {
     case "flow": return title + b.steps.flat().map((n) => `- ${n.label}: ${n.value}${n.note ? ` (${n.note})` : ""}`).join("\n");
     case "failures": return b.list.map((f) => [
       `### ${f.severity}: ${f.title}`, `${f.categories.join(", ")}. ${f.config}, ${f.variant}${f.repeat ? `, repeat ${f.repeat}` : ""}.`,
-      [`Motion: ${f.motion}`, `Expected: ${f.expected}`, `Judged: ${f.actual}`, `Luna 1: ${f.judges.luna_1}`, `Luna 2: ${f.judges.luna_2}`, `Sol: ${f.judges.sol}`, `Sent to Sol because: ${f.escalation.join(", ") || "it wasn't sent"}`, `Why the reference says so: ${f.reference_reasoning}`, `What the judge explained: ${f.explanation ?? "nothing"}`,
+      [`Motion: ${f.motion}`, `Expected: ${f.expected}`, `Judged: ${f.actual}`, ...(f.config === SINGLE ? [] : [`Luna 1: ${f.judges.luna_1}`, `Luna 2: ${f.judges.luna_2}`, `Sol: ${f.judges.sol}`, `Sent to Sol because: ${f.escalation.join(", ") || "it wasn't sent"}`]), `Why the reference says so: ${f.reference_reasoning}`, `What the judge explained: ${f.explanation ?? "nothing"}`,
         `Missing findings: ${f.missing_findings?.join("; ") ?? "NOT REVIEWED"}`, `Incorrect findings: ${f.incorrect_findings?.join("; ") ?? "NOT REVIEWED"}`, `Scores outside the range: ${f.criteria.join("; ") || "none"}`, `Possible cause (a guess): ${f.suspected_cause}`, `What to do: ${f.recommendation}`, `Cost and time: ${usd(f.cost)}, ${seconds(f.latency_ms)}`].map((x) => `- ${x.replace(/\s*\n\s*/g, " ")}`).join("\n"),
     ].join("\n\n")).join("\n\n");
   }

@@ -8,7 +8,7 @@ import { loadConfig } from "../../supabase/functions/_shared/adjudicator/config.
 import { checkCases } from "../../evals/adjudicator/load.ts";
 import { readPack, scored, scoreReport, seats, toCases, type Answer, type Blind } from "../../evals/adjudicator/pack.ts";
 import { evaluate, judgeItem } from "../../evals/adjudicator/run.ts";
-import { PRODUCTION } from "../../evals/adjudicator/rows.ts";
+import { PANEL } from "../../evals/adjudicator/rows.ts";
 import { standIn } from "../../evals/adjudicator/stand-in.ts";
 
 const other = { Affirmative: "Negative", Negative: "Affirmative" } as const;
@@ -57,8 +57,8 @@ describe("the independent benchmark's files", () => {
   it("sends the judges no part of an answer, no id and no subject", async () => {
     const sent: string[] = [], config = loadConfig(() => undefined);
     for (const c of toCases(pack)) {
-      const send = standIn({ c, config: PRODUCTION, variant: "original", repeat: 0 });
-      await judgeItem({ case: c, config: PRODUCTION, variant: "original", repeat: 0 }, config, (r: Request) => { sent.push(requestBody(r)); return send(r); });
+      const send = standIn({ c, config: PANEL, variant: "original", repeat: 0 });
+      await judgeItem({ case: c, config: PANEL, variant: "original", repeat: 0 }, config, (r: Request) => { sent.push(requestBody(r)); return send(r); });
     }
     expect(sent.length).toBeGreaterThanOrEqual(16);
     expect(sent.join()).not.toMatch(/SECRET|test-\d|Education|held_out/);

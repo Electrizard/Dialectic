@@ -1,6 +1,6 @@
 // Time, failures, tokens and money, and what they would mean in production.
 import { isStaged } from "../format.ts";
-import { PRODUCTION, type CallRow, type Row } from "../rows.ts";
+import { isMain, type CallRow, type Row } from "../rows.ts";
 import { average, groupBy, mean, quantile, rate, sum, type Metric } from "./stats.ts";
 import type { Pair } from "./verdicts.ts";
 
@@ -13,8 +13,8 @@ export const spread = (xs: number[]): Spread => ({
   min: xs.length ? Math.min(...xs) : null, max: xs.length ? Math.max(...xs) : null,
 });
 
-/** Ordinary production judgments; staged failures and comparison models are left out. */
-export const ordinary = (ps: Pair[]) => ps.filter((p) => p.row.config === PRODUCTION && !isStaged(p.c) && p.row.status !== "budget");
+/** Ordinary judgments by the judge under test; staged failures and comparison models are left out. */
+export const ordinary = (ps: Pair[]) => ps.filter((p) => isMain(p.row.config) && !isStaged(p.c) && p.row.status !== "budget");
 
 export function latency(all: Pair[]) {
   const ps = ordinary(all), done = ps.filter((p) => p.row.status === "completed"), calls = ps.flatMap((p) => p.row.calls);
@@ -53,7 +53,7 @@ export function costs(all: Pair[], correct: (p: Pair) => boolean) {
     retries: sum(every.filter((c) => c.attempt > 1).map((c) => c.cost ?? 0)), unknown: every.filter((c) => c.cost === null).length,
     perCorrect: ps.filter(correct).length ? spent / ps.filter(correct).length : null, perCompleted: ps.length ? spent / ps.length : null,
     models, total: sum(every.map((c) => c.cost ?? 0)), calls: every.length,
-    byPurpose: Object.fromEntries([...groupBy(all, (p) => (p.row.config !== PRODUCTION ? `Comparison: ${p.row.config}` : isStaged(p.c) ? "Staged failure" : p.row.repeat ? "Repeats" : p.row.variant !== "original" ? `Swapped ${p.row.variant}` : p.c.transformation ? "Reworded variants" : "Original debates"))].map(([k, g]) => [k, sum(g.map((p) => total(p.row)))])) as Record<string, number>,
+    byPurpose: Object.fromEntries([...groupBy(all, (p) => (!isMain(p.row.config) ? `Comparison: ${p.row.config}` : isStaged(p.c) ? "Staged failure" : p.row.repeat ? "Repeats" : p.row.variant !== "original" ? `Swapped ${p.row.variant}` : p.c.transformation ? "Reworded variants" : "Original debates"))].map(([k, g]) => [k, sum(g.map((p) => total(p.row)))])) as Record<string, number>,
   };
 }
 
@@ -78,13 +78,13 @@ export function project(users: number, s: { premium: number; free: number; paid:
   const payers = users * s.premium, debates = ((users - payers) * s.free + payers * s.paid) / 2, judging = debates * cost, revenue = payers * price, left = revenue - judging;
   return { users, debates, judging, revenue, left, margin: revenue > 0 ? left / revenue : null, perUser: judging / users, perThousand: (judging / users) * 1000 };
 }
-/** `pair` and `chief` are average costs; the escalation rate is an assumption, not the benchmark's. */
-export function finance(pair: number | null, chief: number | null) {
+/** `pair` and `chief` are average costs; the escalation rate is an assumption, not the benchmark's. A single judge costs `pair` whatever happens. */
+export function finance(pair: number | null, chief: number | null, single = false) {
   if (pair === null) return null;
-  const at = (e: number) => (e === 0 ? pair : chief === null ? null : pair + e * chief);
+  const at = (e: number) => (single || e === 0 ? pair : chief === null ? null : pair + e * chief);
   const line = (e: number) => { const c = at(e); return { escalation: e, perDebate: c, perThousand: c === null ? null : c * 1000, freeUserMax: c === null ? null : (c * FREE_PER_DAY * DAYS) / 2, premiumUser: c === null ? null : (c * 150) / 2 }; };
   return {
-    escalation: ESCALATIONS.map(line),
+    escalation: (single ? [0] : ESCALATIONS).map(line),
     scenarios: SCENARIOS.map((s) => { const c = at(s.escalation); return { ...s, perDebate: c, breakEven: c === null ? null : breakEven(s.free, s.paid, c), rows: c === null ? [] : USERS.map((u) => project(u, s, c)) }; }),
   };
 }

@@ -4,13 +4,16 @@ import { analyze } from "../metrics/index.ts";
 import { bootstrap, mcnemar, mean, SEED, sum } from "../metrics/stats.ts";
 import { isOriginal } from "../format.ts";
 import { inputHash, referenceHash } from "../load.ts";
-import { PRODUCTION, type Row } from "../rows.ts";
+import { isMain, type Row } from "../rows.ts";
 import type { Report } from "./blocks.ts";
 import type { Run } from "./files.ts";
 import { percent, result, seconds, signedNumber, usd } from "./words.ts";
 
-const spot = (r: Row) => [r.case, r.config, r.variant, r.repeat].join("|");
+/** The judge under test counts as the same thing in both runs, one judge or a panel. */
+const spot = (r: Row) => [r.case, isMain(r.config) ? "judge" : r.config, r.variant, r.repeat].join("|");
 const cost = (r: Row) => sum(r.calls.map((c) => c.cost ?? 0));
+
+const WHO = { single: "One judge", panel: "A panel" };
 
 export function compareRuns(a: Run, b: Run) {
   if (a.manifest.mode !== b.manifest.mode) throw new Error("A simulated run can't be compared with a real one");
@@ -20,7 +23,7 @@ export function compareRuns(a: Run, b: Run) {
   const after = new Map(b.rows.map((r) => [spot(r), r]));
   const pairs = a.rows.filter((r) => kept.has(r.case) && r.status !== "budget").flatMap((r) => { const y = after.get(spot(r)); return y && y.status !== "budget" ? [{ c: A.get(r.case)!, x: r, y }] : []; });
   const ok = (c: BenchmarkCase, r: Row) => r.status === "completed" && r.verdict !== null && c.reference.acceptable_outcomes.includes(r.verdict);
-  const items = pairs.filter((p) => p.x.config === PRODUCTION && p.x.variant === "original" && p.x.repeat === 0 && isOriginal(p.c)).map((p) => ({ family: p.c.family_id, id: p.c.id, before: ok(p.c, p.x), after: ok(p.c, p.y), p }));
+  const items = pairs.filter((p) => isMain(p.x.config) && p.x.variant === "original" && p.x.repeat === 0 && isOriginal(p.c)).map((p) => ({ family: p.c.family_id, id: p.c.id, before: ok(p.c, p.x), after: ok(p.c, p.y), p }));
   const gap = (xs: typeof items) => mean(xs.map((i) => +i.after - +i.before));
   const keys = new Set(pairs.map((p) => spot(p.x)));
   // Every figure is worked out again on the shared judgments, so a different selection can't pass for a change in quality.
@@ -34,9 +37,10 @@ export function compareRuns(a: Run, b: Run) {
     cost: { before: costs[0], after: costs[1] },
     /** Accuracy points bought by each extra dollar per 1,000 debates; null unless it costs more. */
     pointsPerDollar: extra === null || difference === null || extra <= 0 ? null : (100 * difference) / (1000 * extra),
-    targets: before.targets.map((t) => ({ label: t.label, before: t, after: now.targets.find((x) => x.id === t.id)! })),
+    targets: before.targets.flatMap((t) => { const after = now.targets.find((x) => x.id === t.id); return after ? [{ label: t.label, before: t, after }] : []; }),
     escalation: [before.routing.escalation, now.routing.escalation], time: [before.latency.all.p50, now.latency.all.p50],
     notes: [
+      ...((a.manifest.judges ?? "panel") !== (b.manifest.judges ?? "panel") ? [`${WHO[a.manifest.judges ?? "panel"]} before, ${WHO[b.manifest.judges ?? "panel"].toLowerCase()} after`] : []),
       ...(a.manifest.versions.prompt !== b.manifest.versions.prompt ? [`Prompts ${a.manifest.versions.prompt} and ${b.manifest.versions.prompt}`] : []),
       ...(JSON.stringify(a.manifest.config) !== JSON.stringify(b.manifest.config) ? ["Different models or effort"] : []),
       ...(pairs.length && pairs.every((p) => p.x.key === p.y.key) ? ["Same debates, prompts and models: any difference is chance or a change in the pipeline's code"] : []),

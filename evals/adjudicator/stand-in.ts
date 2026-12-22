@@ -6,7 +6,7 @@ import { requestBody, ServiceError, type Reply, type Request } from "../../supab
 import { CRITERIA, other, type PlayerKey } from "../../supabase/functions/_shared/adjudicator/types.ts";
 import { fakeAnswer, roleOf, type Script, type SeenRequest } from "../../tests/adjudicator/fake.ts";
 import type { BenchmarkCase, Outcome } from "./format.ts";
-import { PRODUCTION, SOL, type Variant } from "./rows.ts";
+import { isMain, SINGLE, SOL, type Variant } from "./rows.ts";
 import { labelsIn } from "./transformations.ts";
 
 /** Guesses, not measurements: output tokens per call (reasoning included) and milliseconds, for the estimates. */
@@ -25,7 +25,7 @@ const chance = (...parts: unknown[]) => parseInt(createHash("sha256").update(par
 
 function outcomeFor({ c, config, variant, repeat }: Asked, role: Role): Outcome {
   const want = c.reference.winner;
-  if (config !== PRODUCTION) return config === SOL || chance(c.id, config) > 0.1 ? want : "draw";
+  if (!isMain(config)) return config === SOL || chance(c.id, config) > 0.1 ? want : "draw";
   if (repeat === 2 && c.id === "topic-drift") return role === "independent" ? want : "draw"; // one repeat that comes out differently
   if (c.id === "evidence-strengthened" || (variant !== "original" && c.id !== "genuine-draw")) return want;
   return SLIPS[c.id]?.[role] ?? want;
@@ -66,9 +66,10 @@ export function standIn(a: Asked): (r: Request) => Promise<Timed> {
   return async (r) => {
     const body = requestBody(r), request = JSON.parse(body) as SeenRequest, role = roleOf(request);
     const speed = chance(a.c.id, a.variant, a.repeat, a.config, role), corrected = request.messages.length > 2;
-    const plain = a.config === PRODUCTION && a.variant === "original" && a.repeat === 0;
-    if (plain && a.c.id === "compressed-winner" && role === "independent") throw new SlowError(75_000);
-    const broken = plain && a.c.id === "qualified-proposition" && role === "independent" && !corrected; // corrected on the second try
+    const plain = isMain(a.config) && a.variant === "original" && a.repeat === 0;
+    const faulty = role === (a.config === SINGLE ? "primary" : "independent");
+    if (plain && a.c.id === "compressed-winner" && faulty) throw new SlowError(75_000);
+    const broken = plain && a.c.id === "qualified-proposition" && faulty && !corrected; // corrected on the second try
     return {
       content: broken ? "{\"clashes\": [" : fakeAnswer(request, script(a, role)), problem: null, model: r.config.model, ms: Math.round(ASSUMED.ms[role] * (0.7 + 0.8 * speed)),
       usage: { input: Math.ceil(body.length / ASSUMED.bytesPerToken), cached: 0, output: Math.round(ASSUMED.output[role] * (0.85 + 0.3 * speed)), reasoning: Math.round(ASSUMED.output[role] * 0.4) },

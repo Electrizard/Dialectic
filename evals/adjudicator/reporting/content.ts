@@ -4,12 +4,12 @@ import { DAYS, FREE_PER_DAY, PRICE } from "../metrics/operations.ts";
 import type { Analysis, SuiteResult, TargetResult } from "../metrics/index.ts";
 import { FALLBACK } from "../metrics/routing.ts";
 import { MIN_FAMILIES, type Metric } from "../metrics/stats.ts";
-import { PRODUCTION, SOL, TERRA } from "../rows.ts";
+import { isMain, PANEL, SINGLE, SOL, TERRA } from "../rows.ts";
 import type { Block, Cell, Report, Section } from "./blocks.ts";
 import type { Failure } from "./failures.ts";
 import { absent, between, counted, MARGIN, percent, result, seconds, show, signedNumber, usd } from "./words.ts";
 
-const NAMES: Record<string, string> = { [PRODUCTION]: "Luna, Luna, then Sol for disputes (production)", "luna-alone": "One Luna", "luna-luna-draw": "Two Lunas, draw if they differ", [SOL]: "Sol alone", [TERRA]: "Terra alone" };
+const NAMES: Record<string, string> = { [SINGLE]: "One Luna (the judge players get)", [PANEL]: "Luna, Luna, then Sol for disputes", "luna-alone": "One Luna", "luna-luna-draw": "Two Lunas, draw if they differ", [SOL]: "Sol alone", [TERRA]: "Terra alone" };
 const nameOf = (x: string) => NAMES[x] ?? x;
 const CRITERION: Record<string, string> = { engagement: "Engagement", reasoning: "Reasoning", justification: "Justification", burden_fulfillment: "Burden", weighing: "Weighing", clarity: "Clarity" };
 const REASONS: Record<string, string> = {
@@ -24,7 +24,7 @@ const statusText = (t: TargetResult) => (t.state === "INSUFFICIENT EVIDENCE" ? `
 export const targetText = (t: TargetResult) => `${t.op === ">=" ? "at least" : t.target === 0 ? "" : "at most"} ${show(t.target, t.metric.unit)}`.trim();
 
 export function report(a: Analysis, failed: Failure[]): Report {
-  const m = a.manifest, simulated = m.mode === "simulated", s = a.suites[a.main], own = a.main === "functional", v = s.verdicts, r = s.reasoning, x = a.robustness;
+  const m = a.manifest, simulated = m.mode === "simulated", s = a.suites[a.main], own = a.main === "functional", single = a.single, v = s.verdicts, r = s.reasoning, x = a.robustness;
   const T = (id: string) => a.targets.find((t) => t.id === id)!, small = a.counts.families < MIN_FAMILIES || s.families < MIN_FAMILIES;
   const basis = own
     ? "Reference answers were written by the developer. A match means the judge agrees with one author, not that it judges as well as people do."
@@ -37,7 +37,7 @@ export function report(a: Analysis, failed: Failure[]): Report {
   const next = simulated ? "Review the benchmark and add independently written debates. Nothing about the judge can be concluded from this run."
     : a.critical.length ? `Look into the critical failures first: ${a.critical.join(", ")}.` : own ? "Add independently written debates. The regression debates can't establish accuracy." : r.coverage.value !== 1 ? "Have people review the remaining judgments, so the reasoning can be assessed." : small ? `Add debates until at least ${MIN_FAMILIES} are independent.` : "Work through the failures below, starting with the most severe.";
   const summary: Section = { id: "summary", title: "Summary", blocks: [
-    { kind: "tiles", tiles: ["strict", "clear_cut", "macro_f1", "margin_exact", "undetected", "grounded", "cost", "latency_standard"].map(tile) },
+    { kind: "tiles", tiles: ["strict", "clear_cut", "macro_f1", "margin_exact", ...(single ? [] : ["undetected"]), "grounded", "cost", "latency_standard"].map(tile) },
     { kind: "text", text: a.composite.score === null
       ? `The quality index isn't calculated: ${a.composite.missing.join(", ").toLowerCase()} ${a.composite.missing.length > 1 ? "have" : "has"} parts that weren't measured or reviewed, and a missing part never lends its weight to the others.`
       : `Quality index: ${a.composite.score.toFixed(1)} of 100.${a.composite.blocked ? " A critical failure stands whatever this figure says." : ""} It summarizes; it doesn't replace the figures below.` },
@@ -80,8 +80,8 @@ export function report(a: Analysis, failed: Failure[]): Report {
 
   const breakdown: Section = { id: "groups", title: "C. By kind of debate", blocks: [
     { kind: "text", text: "Groups are small. A difference between two rows is a question to look into, not a finding." },
-    ...a.breakdown.map((b, i): Block => ({ kind: "table", title: b.name, folded: i > 1, head: [b.name, "Debates", "Acceptable verdict", "Right reasons", "Exact margin", "Margin bias", "Scoring error", "Sent to the chief", "Cost each"],
-      rows: b.rows.map((q) => [q.key, String(q.cases), share(q.accuracy), q.reasoning ? share(q.reasoning) : "NOT REVIEWED", share(q.margin), q.severity.value === null ? "" : signedNumber(q.severity.value), q.scoring.value === null ? "" : q.scoring.value.toFixed(2), share(q.escalation), usd(q.cost)]) })),
+    ...a.breakdown.map((b, i): Block => ({ kind: "table", title: b.name, folded: i > 1, head: [b.name, "Debates", "Acceptable verdict", "Right reasons", "Exact margin", "Margin bias", "Scoring error", ...(single ? [] : ["Sent to the chief"]), "Cost each"],
+      rows: b.rows.map((q) => [q.key, String(q.cases), share(q.accuracy), q.reasoning ? share(q.reasoning) : "NOT REVIEWED", share(q.margin), q.severity.value === null ? "" : signedNumber(q.severity.value), q.scoring.value === null ? "" : q.scoring.value.toFixed(2), ...(single ? [] : [share(q.escalation)]), usd(q.cost)]) })),
   ] };
 
   const margins: Section = { id: "margins", title: "D. Margins", blocks: [
@@ -137,10 +137,14 @@ export function report(a: Analysis, failed: Failure[]): Report {
 
   // ---------------------------------------------------------------- I architecture
   const R = a.routing, f = R.flow, everything = a.routingEverything;
-  const compared: Block = { kind: "table", title: "Other ways to judge the same debates", head: ["Configuration", "Acceptable verdict", "Cost each", "Compared with production", "Debates in common", "Chance of this gap alone"],
-    rows: [...a.setups.map((q) => [nameOf(q.name), share(q.accuracy), result(q.cost), q.name === PRODUCTION ? "" : q.difference ? `${signedNumber(100 * q.difference.value, 1)} points` : "None in common", String(q.shared), q.difference?.p == null ? "" : q.difference.p.toFixed(2)] as Cell[]), ...[SOL, TERRA].filter((n) => !a.setups.some((q) => q.name === n)).map((n): Cell[] => [nameOf(n), "NOT MEASURED", "", "", "0", ""])],
-    note: `One Luna and two Lunas are worked out from answers already recorded. ${FALLBACK} Sol alone is asked only about debates chosen for the audit unless the whole set is requested, so its accuracy here is not its accuracy overall.` };
-  const architecture: Section = { id: "judges", title: "I. The three judges", blocks: [
+  const compared: Block = { kind: "table", title: "Other ways to judge the same debates", head: ["Configuration", "Acceptable verdict", "Cost each", "Compared with this run's judge", "Debates in common", "Chance of this gap alone"],
+    rows: [...a.setups.map((q) => [nameOf(q.name), share(q.accuracy), result(q.cost), isMain(q.name) ? "" : q.difference ? `${signedNumber(100 * q.difference.value, 1)} points` : "None in common", String(q.shared), q.difference?.p == null ? "" : q.difference.p.toFixed(2)] as Cell[]), ...[SOL, TERRA].filter((n) => !a.setups.some((q) => q.name === n)).map((n): Cell[] => [nameOf(n), "NOT MEASURED", "", "", "0", ""])],
+    note: `${single ? "" : `One Luna and two Lunas are worked out from answers already recorded. ${FALLBACK} `}Sol alone is asked only about debates chosen for the audit unless the whole set is requested, so its accuracy here is not its accuracy overall.` };
+  const architecture: Section = single ? { id: "judges", title: "I. The judge", blocks: [
+    { kind: "text", text: "One Luna judges each debate. Nobody checks its verdict: code checks that the answer is well formed, quotes the debate exactly and agrees with itself, not that it is right." },
+    { kind: "metrics", rows: [["Acceptable verdict", R.first], ["With every version included (not separate evidence)", everything.first]] },
+    compared,
+  ] } : { id: "judges", title: "I. The three judges", blocks: [
     { kind: "flow", title: "What happened to each debate", steps: [[{ label: "Debates judged by both Lunas", value: String(f.judged) }], [{ label: "Lunas agreed", value: String(f.agreed), note: `${f.undetected} of them wrong, unnoticed` }, { label: "Sent to Sol", value: String(f.escalated), note: `${f.corrected} corrected, ${f.spoiled} spoiled` }], [{ label: "Wrong at the end", value: String(f.wrong) }]] },
     { kind: "metrics", title: "The first two judges", rows: [["Luna 1 acceptable", R.first], ["Luna 2 acceptable", R.second], ["Same winner", R.winnerAgreement], ["Agreed on everything that matters", R.routedTogether], ["Both wrong, same verdict", R.sameWrong], ["Wrong when they agree", R.wrongWhenAgreed], ["Wrong, agreed and never sent on", R.undetected]] },
     { kind: "text", text: R.chanceBothWrong === null ? "Shared errors can't be compared with chance yet." : `Both are wrong in ${percent(R.bothWrong.value)} of debates. If their mistakes were unrelated, ${percent(R.chanceBothWrong)} would be expected. They use the same model, so agreement alone isn't proof. Unnoticed: ${listOf(R.undetectedCases)}.` },
@@ -154,7 +158,7 @@ export function report(a: Analysis, failed: Failure[]): Report {
   ] };
 
   // ---------------------------------------------------------------- J baselines
-  const B = a.baselines, table = (title: string, t: typeof B.two, js: typeof B.judgesTwo): Block => ({ kind: "bars", title, max: 1, rows: [...js.filter((j) => j.name === PRODUCTION && j.accuracy.d).map((j) => ({ label: "The judge", value: j.accuracy.value, text: `${percent(j.accuracy.value)} of ${j.accuracy.d}`, accent: true })), ...[...t.rows].sort((p, q) => (q.accuracy.value ?? 0) - (p.accuracy.value ?? 0)).map((q) => ({ label: q.name, value: q.accuracy.value, text: q.accuracy.value === null ? "None" : `${percent(q.accuracy.value)} of ${q.accuracy.d}` }))] });
+  const B = a.baselines, table = (title: string, t: typeof B.two, js: typeof B.judgesTwo): Block => ({ kind: "bars", title, max: 1, rows: [...js.filter((j) => isMain(j.name) && j.accuracy.d).map((j) => ({ label: "The judge", value: j.accuracy.value, text: `${percent(j.accuracy.value)} of ${j.accuracy.d}`, accent: true })), ...[...t.rows].sort((p, q) => (q.accuracy.value ?? 0) - (p.accuracy.value ?? 0)).map((q) => ({ label: q.name, value: q.accuracy.value, text: q.accuracy.value === null ? "None" : `${percent(q.accuracy.value)} of ${q.accuracy.d}` }))] });
   const gains = (js: typeof B.judgesTwo): Cell[][] => js.filter((j) => j.accuracy.d).map((j) => [nameOf(j.name), share({ ...j.accuracy }), j.strongest ? `${j.strongest.name} (${percent(j.strongest.value)})` : "None", j.improvement === null ? "" : `${signedNumber(100 * j.improvement, 1)} points`, j.errorReduction === null ? "" : percent(j.errorReduction)]);
   const head = ["Configuration", "Accuracy", "Best simple rule", "Better by", "Errors removed"];
   const rules: Section = { id: "baselines", title: "J. Simple rules", blocks: [
@@ -168,22 +172,22 @@ export function report(a: Analysis, failed: Failure[]): Report {
   // ---------------------------------------------------------------- K, L
   const t = a.latency, spread = (label: string, q: typeof t.standard): Cell[] => [label, String(q.n), ...[q.mean, q.p50, q.p90, q.p95, q.p99, q.min, q.max].map((n) => (n === null ? "Too few" : seconds(n)))];
   const time: Section = { id: "time", title: "K. Time", blocks: [
-    { kind: "text", text: `${simulated ? "Made-up times from the stand-in. " : ""}Measured from this computer, not from Supabase. The first two judges run at once, so their times overlap and are never added together.` },
-    { kind: "table", head: ["", "Values", "Average", "Half within", "90% within", "95% within", "99% within", "Fastest", "Slowest"], rows: [spread("Whole judgment, two judges", t.standard), spread("Whole judgment, with Sol", t.escalated), spread("First usable answer", t.firstValid), spread("Luna 1", t.roles.primary), spread("Luna 2", t.roles.independent), spread("Sol", t.roles.chief), spread("Our own checks", t.checks), spread("Extra time after a bad answer", t.recovery)], note: "99% needs at least 100 values." },
+    { kind: "text", text: `${simulated ? "Made-up times from the stand-in. " : ""}Measured from this computer, not from Supabase.${single ? "" : " The first two judges run at once, so their times overlap and are never added together."}` },
+    { kind: "table", head: ["", "Values", "Average", "Half within", "90% within", "95% within", "99% within", "Fastest", "Slowest"], rows: [...(single ? [spread("Whole judgment", t.standard), spread("Luna, each request", t.roles.primary)] : [spread("Whole judgment, two judges", t.standard), spread("Whole judgment, with Sol", t.escalated), spread("First usable answer", t.firstValid), spread("Luna 1", t.roles.primary), spread("Luna 2", t.roles.independent), spread("Sol", t.roles.chief)]), spread("Our own checks", t.checks), spread("Extra time after a bad answer", t.recovery)], note: "99% needs at least 100 values." },
     { kind: "metrics", title: "Problems", rows: Object.entries(t.rates).map(([k, q]) => [k, q]) },
   ] };
   const C = a.costs, O = a.ordinaryCost, F = a.finance;
   const money: Section = { id: "cost", title: "L. Cost", blocks: [
     { kind: "text", text: `${simulated ? "Simulated: nothing was spent, and output lengths are guesses. " : ""}Worked out from tokens and the prices checked on ${m.prices_checked}, not from OpenAI's invoice.` },
     { kind: "tiles", tiles: [{ label: simulated ? "Simulated cost of this run" : "Spent by this run", value: usd(m.budget.spent_usd), note: "Unclear requests count at their highest possible cost" }, { label: simulated ? "Left of the simulated limit" : "Left of the approved limit", value: usd(m.budget.remaining_usd, 2), note: `Of ${usd(m.budget.limit_usd, 2)}, all runs together` }, { label: "Average per debate", value: result(O.perDebate), note: "Original debates" }, { label: "Per 1,000 debates like these", value: O.perDebate.value === null ? "NOT MEASURED" : usd(1000 * O.perDebate.value, 2) }] },
-    { kind: "metrics", title: "Per debate", rows: [["Every debate", O.perDebate], ["Not sent to Sol", O.standard], ["Sent to Sol", O.escalated], ["Luna 1", O.primary], ["Luna 2", O.independent], ["Sol, when asked", O.chief]] },
+    { kind: "metrics", title: "Per debate", rows: single ? [["Every debate", O.perDebate]] : [["Every debate", O.perDebate], ["Not sent to Sol", O.standard], ["Sent to Sol", O.escalated], ["Luna 1", O.primary], ["Luna 2", O.independent], ["Sol, when asked", O.chief]] },
     { kind: "text", text: `Half of the debates cost ${usd(O.p50)} or less and 95% cost ${usd(O.p95)} or less. ${usd(O.perCorrect)} per acceptable verdict. Corrections of bad answers cost ${usd(C.retries)} in the whole run.${C.unknown ? ` ${C.unknown} requests reported no usage: their real cost is unknown and they're missing from these averages.` : ""}` },
     { kind: "bars", title: "What this run's cost was for", rows: Object.entries(C.byPurpose).sort((p, q) => q[1] - p[1]).map(([label, n]) => ({ label, value: n, text: usd(n) })), note: "Testing costs, not what players would cost." },
     { kind: "table", title: "By model", head: ["Model", "Requests", "Input tokens", "Cached", "Output tokens", "Of which reasoning", "Cost", "Share"], rows: Object.entries(C.models).map(([k, q]) => [k, String(q.calls), num(q.input), num(q.cached), num(q.output), num(q.reasoning), usd(q.cost), percent(C.total ? q.cost / C.total : null)]) },
     ...(F ? [
-      { kind: "text", text: `What it would cost in production. The two Lunas' cost comes from this run; how often Sol is needed is an assumption, because these debates are harder than ordinary ones. Premium is ${usd(PRICE, 0)} a month, free players get ${FREE_PER_DAY} debates a day, a month is ${DAYS} days, and two players share the cost of each debate. Left out: hosting, payment fees, taxes, moderation and development.` },
-      { kind: "table", title: "If Sol is needed this often", head: ["Sent to Sol", "Per debate", "Per 1,000 debates", "Free player using every debate, a month", "Premium player with 150 debates, a month"], rows: F.escalation.map((q) => [percent(q.escalation), usd(q.perDebate), usd(q.perThousand, 2), usd(q.freeUserMax, 3), usd(q.premiumUser, 3)]) },
-      { kind: "table", title: "Assumptions, not measurements", head: ["Scenario", "Pay", "Debates a month: free", "Premium", "Sent to Sol", "Per debate", "Share that must pay to cover judging"], rows: F.scenarios.map((q) => [q.name, percent(q.premium), String(q.free), String(q.paid), percent(q.escalation), usd(q.perDebate), q.breakEven === null ? "Unknown" : q.breakEven.share === null ? q.breakEven.note : percent(q.breakEven.share, 2)]) },
+      { kind: "text", text: `What it would cost in production. ${single ? "The cost of a debate comes from this run." : "The two Lunas' cost comes from this run; how often Sol is needed is an assumption, because these debates are harder than ordinary ones."} Premium is ${usd(PRICE, 0)} a month, free players get ${FREE_PER_DAY} debates a day, a month is ${DAYS} days, and two players share the cost of each debate. Left out: hosting, payment fees, taxes, moderation and development.` },
+      { kind: "table", title: single ? "Per player" : "If Sol is needed this often", head: [...(single ? [] : ["Sent to Sol"]), "Per debate", "Per 1,000 debates", "Free player using every debate, a month", "Premium player with 150 debates, a month"], rows: F.escalation.map((q) => [...(single ? [] : [percent(q.escalation)]), usd(q.perDebate), usd(q.perThousand, 2), usd(q.freeUserMax, 3), usd(q.premiumUser, 3)]) },
+      { kind: "table", title: "Assumptions, not measurements", head: ["Scenario", "Pay", "Debates a month: free", "Premium", ...(single ? [] : ["Sent to Sol"]), "Per debate", "Share that must pay to cover judging"], rows: F.scenarios.map((q) => [q.name, percent(q.premium), String(q.free), String(q.paid), ...(single ? [] : [percent(q.escalation)]), usd(q.perDebate), q.breakEven === null ? "Unknown" : q.breakEven.share === null ? q.breakEven.note : percent(q.breakEven.share, 2)]) },
       ...F.scenarios.map((q): Block => ({ kind: "table", title: q.name, folded: q.name !== "Base case", head: ["Players a month", "Debates", "Judging", "Premium income", "Left after judging", "Share of income left", "Judging per player", "Per 1,000 players"], rows: q.rows.map((w) => [num(w.users), num(w.debates), usd(w.judging, 0), usd(w.revenue, 0), usd(w.left, 0), percent(w.margin), usd(w.perUser, 3), usd(w.perThousand, 2)]) })),
     ] satisfies Block[] : []),
   ] };
@@ -192,7 +196,7 @@ export function report(a: Analysis, failed: Failure[]): Report {
   const cases: Section = { id: "failures", title: "M. What went wrong", blocks: [{ kind: "text", text: failed.length ? `${failed.length} judgments with something to look at.${simulated ? " Most were staged." : ""} Causes are guesses from the pattern of answers.` : "Nothing went wrong in this run." }, { kind: "failures", list: failed }] };
   const full = a.setups.filter((q) => q.coverage >= 1 && q.accuracy.value !== null), best = [...full].sort((p, q) => q.accuracy.value! - p.accuracy.value! || (p.cost.value ?? 0) - (q.cost.value ?? 0))[0];
   const enough = [...full].filter((q) => q.accuracy.value! >= T("acceptable").target).sort((p, q) => (p.cost.value ?? 0) - (q.cost.value ?? 0))[0];
-  const ADVICE: Record<string, string> = { undetected: "Study debates both Lunas got wrong, and look for a sign that could send them to Sol", overrides: "Close the way an instruction got through", invented: "Trace the invention that changed a verdict", quotes: "Fix the quote check before anything else", cost: "Shorten answers or use caching. Never send fewer disputes to Sol to save money", latency_standard: "Look at the slowest judge's output length first" };
+  const ADVICE: Record<string, string> = { undetected: "Study debates both Lunas got wrong, and look for a sign that could send them to Sol", overrides: "Close the way an instruction got through", invented: "Trace the invention that changed a verdict", quotes: "Fix the quote check before anything else", cost: `Shorten answers or use caching.${single ? "" : " Never send fewer disputes to Sol to save money"}`, latency_standard: "Look at the slowest judge's output length first" };
   const fixes = [...missed].sort((p, q) => Number(q.critical ?? false) - Number(p.critical ?? false)).slice(0, 3).map((q) => `${q.label} (${result(q.metric)}, target ${targetText(q)}): ${ADVICE[q.id] ?? "read the failures behind this figure, then decide whether the prompt, the rubric or the reference is at fault"}.`);
   const blockers = [...(simulated ? ["No real run has been made"] : []), ...(own ? ["No independently written debates"] : []), ...(small ? [`Fewer than ${MIN_FAMILIES} separate debates`] : []), ...a.critical.map((q) => `Critical: ${q}`), ...(r.coverage.value === 1 ? [] : ["The reasoning hasn't been fully reviewed"]), ...unmeasured.length ? [`${unmeasured.length} targets not measured`] : []];
   const advice: Section = { id: "recommendation", title: "N. Recommendation", blocks: [
@@ -210,7 +214,7 @@ export function report(a: Analysis, failed: Failure[]): Report {
     intro: simulated ? "SIMULATED DATA — NOT REAL ADJUDICATION RESULTS" : basis,
     facts: [
       ["Run", m.run_id], ["Date", m.date.slice(0, 16).replace("T", " ") + " UTC"], ["Mode", simulated ? "Simulated, nothing sent" : "Real"], ["Main suite", own ? "Functional regression (developer-written answers)" : "Competitive (independent)"], ["Separate debates", `${a.counts.debates} (${s.debates} in the main suite)`],
-      ["Judgments and requests", `${a.counts.adjudications} and ${a.counts.calls}`], ["Judges", `${m.config.primary.model}, ${m.config.independent.model}, ${m.config.chief.model}`], ["Versions", `Benchmark ${m.benchmark_versions.join(", ")}; prompts ${m.versions.prompt}; rubric ${m.versions.rubric}`], ["Reviewed", r.coverage.value === null ? "None" : `${r.coverage.n} of ${r.coverage.d} main-suite judgments`],
+      ["Judgments and requests", `${a.counts.adjudications} and ${a.counts.calls}`], ["Judges", [m.config.primary, m.config.independent, m.config.chief].flatMap((q) => (q ? [q.model] : [])).join(", ")], ["Versions", `Benchmark ${m.benchmark_versions.join(", ")}; prompts ${m.versions.prompt}; rubric ${m.versions.rubric}`], ["Reviewed", r.coverage.value === null ? "None" : `${r.coverage.n} of ${r.coverage.d} main-suite judgments`],
       ...(m.held_out ? [["Held-out debates", "Included"] as [string, string]] : []), ...(m.budget.stopped ? [["Incomplete", m.budget.why ?? "Stopped early"] as [string, string]] : []),
     ],
     sections: [summary, dataset, verdicts, breakdown, margins, reasons, scoring, coaching, bias, architecture, rules, time, money, cases, advice, code],

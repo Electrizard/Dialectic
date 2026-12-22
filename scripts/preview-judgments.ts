@@ -183,7 +183,7 @@ const PREVIEWS: Preview[] = [
   { name: "Overwhelming victory (you win)", case: "topic-drift", written: OVERWHELMING, you: "B" },
   { name: "Overwhelming victory (you lose)", case: "topic-drift", written: OVERWHELMING, you: "A" },
   { name: "Draw", case: "genuine-draw", written: DRAW, you: "A" },
-  { name: "Settled by the third judge; the loser scores higher", case: "free-will", written: REVIEWED, you: "A", reviewed: true },
+  { name: "Settled by a panel's third judge; the loser scores higher", case: "free-will", written: REVIEWED, you: "A", reviewed: true },
   { name: "Words held for review", case: "concise-rebuttal", written: DECISIVE, you: "B", over: { moderation_hold: true } },
   { name: "Private debate, not rated", case: "narrow-win", written: NARROW, you: "B", source: "custom" },
   { name: "No contest (too little to judge)", case: "greetings-only", you: "A" },
@@ -251,7 +251,7 @@ const links: [string, string, boolean][] = [];
 for (const p of PREVIEWS) {
   const { id, ids, input } = await debate(p.case, p.you);
   if (p.source) must(await admin.from("debates").update({ source: p.source }).eq("id", id), "Making it private");
-  const j = p.written ? publicJudgment(input, full(p.written), marginOf(full(p.written)), !!p.reviewed)
+  const j = p.written ? publicJudgment(input, full(p.written), marginOf(full(p.written)), p.reviewed ? "reviewed" : "single")
     : noContest(input, "There wasn’t enough argument to judge.", "Neither player put forward enough of an argument to judge, so the debate has no result. Ratings were not changed.");
   const winner = j.result.winner ? ids[j.result.winner] : null;
   await finish(id, winner, { ...j, winner_id: winner, ...p.over }, j.result.type !== "no_contest");
@@ -269,7 +269,7 @@ const aborted = await debate("climate-duty", "B", { running: true, turns: 1 });
 must(await as[you].rpc("abort_debate", { p_debate_id: aborted.id }), "Aborting");
 links.push(["Aborted", aborted.id, false]);
 // Held as if a judge had it for a year, so nothing here picks it up.
-for (const [name, stage, c] of [["Being judged: reading", "reviewing", "climate-duty"], ["Being judged: a third judge", "resolving", "narrow-win"], ["Being judged: almost ready", "preparing", "topic-drift"]] as const) {
+for (const [name, stage, c] of [["Being judged: reading", "reviewing", "climate-duty"], ["Being judged: a panel's third judge", "resolving", "narrow-win"], ["Being judged: almost ready", "preparing", "topic-drift"]] as const) {
   const waiting = await debate(c, "B");
   must(await admin.from("debates").update({ ended_at: new Date().toISOString(), judging_started_at: new Date(Date.now() + 365 * 86_400_000).toISOString(), judging_attempts: 1, judging_stage: stage }).eq("id", waiting.id), "Waiting");
   links.push([name, waiting.id, false]);

@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(40);
+select plan(47);
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true),
@@ -15,7 +15,8 @@ insert into auth.users (id, email, raw_user_meta_data, aud, role) values
   ('b9000000-0000-0000-0000-00000000000b', 'joe9@test.local', '{"username":"joe9"}', 'authenticated', 'authenticated');
 insert into public.debates (id, topic, player1_id, player2_id, player1_side, player2_side, status, source, ended_reason, ended_at) values
   ('d9000000-0000-0000-0000-000000000001', 'T1', 'a9000000-0000-0000-0000-00000000000a', 'b9000000-0000-0000-0000-00000000000b', 'affirm', 'negate', 'finished', 'ranked', 'timeout', now()),
-  ('d9000000-0000-0000-0000-000000000002', 'T2', 'a9000000-0000-0000-0000-00000000000a', 'b9000000-0000-0000-0000-00000000000b', 'affirm', 'negate', 'finished', 'ranked', 'timeout', now());
+  ('d9000000-0000-0000-0000-000000000002', 'T2', 'a9000000-0000-0000-0000-00000000000a', 'b9000000-0000-0000-0000-00000000000b', 'affirm', 'negate', 'finished', 'ranked', 'timeout', now()),
+  ('d9000000-0000-0000-0000-000000000003', 'T3', 'a9000000-0000-0000-0000-00000000000a', 'b9000000-0000-0000-0000-00000000000b', 'affirm', 'negate', 'finished', 'ranked', 'timeout', now());
 insert into public.debate_messages (id, debate_id, user_id, message, turn_number) values
   ('e9000000-0000-0000-0000-000000000001', 'd9000000-0000-0000-0000-000000000001', 'a9000000-0000-0000-0000-00000000000a', 'One', 1);
 
@@ -98,6 +99,22 @@ select is((select (j ->> 'winner_disagreement_rate')::numeric from r), 0.5, 'dis
 select is((select (j #>> '{cost_usd,average}')::numeric from r), 0.003, 'average cost per debate');
 select is((select (j #>> '{calls,primary gpt-6-luna,output}')::int from r), 100, 'tokens by judge');
 select is((select (j #>> '{median_ms_by_step,agreement,first_judges}')::int from r), 9000, 'where the time goes');
+
+-- One judge deciding is counted beside the panel's verdicts, and never as an agreement or a dispute.
+insert into public.adjudications (debate_id, status, route, winner, margin, trace, timings, finished_at) values
+  ('d9000000-0000-0000-0000-000000000003', 'final', 'single', 'B', 1,
+   '{"primary":{"winner":"B","margin":1},"independent":null,"chief":null}', '{"first_judges": 27000}', now() + interval '30 seconds');
+insert into public.adjudication_calls (debate_id, role, model, effort, prompt_version, valid, cost_usd, latency_ms) values
+  ('d9000000-0000-0000-0000-000000000003', 'primary', 'gpt-6-luna', 'medium', 'v', true, 0.0021, 27000);
+create temp table one as select public.admin_judge_report(30) as j;
+select is((select (j #>> '{by_route,single}')::int from one), 1, 'one judge has a route of its own');
+select is((select (j ->> 'escalation_rate')::numeric from one), 0.5, 'and leaves the escalation rate alone');
+select is((select (j ->> 'winner_disagreement_rate')::numeric from one), 0.5, 'and the disagreement rate');
+select is((select (j ->> 'player1_win_rate')::numeric from one), 0.5, 'but counts among the wins');
+select is((select (j #>> '{cost_usd_by_route,single,average}')::numeric from one), 0.0021, 'its cost is shown apart');
+select is((select (j #>> '{median_ms_by_step,single,first_judges}')::int from one), 27000, 'and its time');
+delete from public.adjudications where debate_id <> 'd9000000-0000-0000-0000-000000000003';
+select is((select public.admin_judge_report(30) -> 'escalation_rate'), 'null'::jsonb, 'with no panel there is no escalation rate, not a zero');
 
 select * from finish();
 rollback;

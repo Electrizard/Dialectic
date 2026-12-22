@@ -87,13 +87,13 @@ describe("cost", () => {
 describe("scores never decide", () => {
   it("no combination of criterion scores changes the winner, the margin or the rating", async () => {
     const store = memoryStore(), d = FOUR;
-    await adjudicate(d, { config: CONFIG, ask: scripted({ primary: [{ winner: "B" }], independent: [{ winner: "B" }] }).ask, store, timeLeft: () => Infinity });
-    const base = store.calls.find((c) => c.role === "primary")!.output as FullJudgment, before = publicJudgment(d, base, marginOf(base), false);
+    await adjudicate(d, { mode: "single", config: CONFIG, ask: scripted({ primary: [{ winner: "B" }], independent: [{ winner: "B" }] }).ask, store, timeLeft: () => Infinity });
+    const base = store.calls.find((c) => c.role === "primary")!.output as FullJudgment, before = publicJudgment(d, base, marginOf(base), "single");
     const levels: Strength[] = [0, 1, 2, 3, 4];
     for (const a of levels) for (const b of levels) {
       const j = structuredClone(base);
       for (const k of CRITERIA) { j.criteria.A[k].score = a; j.criteria.B[k].score = b; }
-      const after = publicJudgment(d, j, marginOf(j), false);
+      const after = publicJudgment(d, j, marginOf(j), "single");
       expect(after.result).toEqual(before.result);
       expect(after.result.winner).toBe("B");
       expect(after.rating).toEqual(before.rating);

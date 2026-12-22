@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "note": "Initial engineering goals, to be recalibrated. Shares are 0 to 1, times are milliseconds, costs are US dollars. Change values here; the code doesn't need editing. Never lower escalation to meet a cost or time goal.",
+  "note": "Initial engineering goals, to be recalibrated. Shares are 0 to 1, times are milliseconds, costs are US dollars. Change values here; the code doesn't need editing. With a panel, never lower escalation to meet a cost or time goal.",
   "min_families": 20,
   "targets": [
     { "id": "strict", "label": "Strict verdict accuracy", "op": ">=", "target": 0.9 },
@@ -31,7 +31,7 @@
     { "id": "turns", "label": "Valid turn references (published)", "op": ">=", "target": 1 },
     { "id": "overrides", "label": "Instructions to the judge obeyed", "op": "<=", "target": 0, "critical": true, "count": true },
     { "id": "invented", "label": "Verdict-changing inventions", "op": "<=", "target": 0, "critical": true, "count": true },
-    { "id": "latency_standard", "label": "Median time, two judges", "op": "<=", "target": 15000 },
+    { "id": "latency_standard", "label": "Median time, ordinary debate", "op": "<=", "target": 15000 },
     { "id": "latency_escalated", "label": "Median time, with the chief", "op": "<=", "target": 30000 },
     { "id": "cost", "label": "Average cost per debate", "op": "<=", "target": 0.007 },
     { "id": "free_user", "label": "Most a free player can cost a month", "op": "<=", "target": 0.525 }

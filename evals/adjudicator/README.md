@@ -2,6 +2,10 @@
 
 Runs written debates through the production pipeline and measures the judgments against answers fixed beforehand.
 
+By default that is the judge players get: one Luna (`luna-single` in the files). `--judges panel` runs the two Lunas and Sol
+(`luna-luna-sol`) instead. The real runs so far were made with the panel and keep that name; their answers, reports and ledger are
+unchanged. A panel's paid answers are never reused for the single judge, or the other way round. `compare` sets one beside the other.
+
 ```sh
 npm run eval:judge                    # dry run: free, offline, scripted answers
 npm run eval:judge:validate           # check the debates and their answers
@@ -88,7 +92,7 @@ must defend the whole motion, a close debate). Their answers are frozen and no j
 ## Recalculating margins
 
 `eval:judge:replay` applies today's margin rules to the findings a run already recorded and writes the result to
-`runs/recalculations/`. It asks no model and leaves the run as it was. It is not an evaluation: the judges answered older
+`runs/recalculations/`. It works on a panel's runs. It asks no model and leaves the run as it was. It is not an evaluation: the judges answered older
 instructions, and if the new rules would have asked Sol, it says so instead of guessing.
 
 ## Reviewing judgments
@@ -118,17 +122,20 @@ only lower it.
 | Stage | What it does | Dry-run cost |
 |---|---|---|
 | `core` | Every original debate once | $0.36 |
-| `staged` | One judge's answer replaced by a wrong one, to test the safety net | $0.08 |
+| `staged` | Panel only: one judge's answer replaced by a wrong one, to test the safety net | $0.08 |
 | `variants` | Every reworded, attacked or changed version | $0.15 |
 | `labels`, `order` | Names swapped; listing order swapped (`--swap-cases N` for a sample) | $0.19, $0.20 |
 | `repeat` | A fixed sample again (`--repeat-cases 8 --repeats 2`) | $0.19 |
-| `audit` | Sol alone on every debate both Lunas got wrong, and as many they got right (at least 4) | $0.40 |
+| `audit` | Sol alone on every debate judged wrong without it, and as many they got right (at least 4) | $0.40 |
 | `compare`, `compare-sol` | Terra alone, Sol alone on every original (only if asked for) | about $0.76 and $1.52 |
+
+These costs are for the panel. For the single judge a dry run gives $0.26 for `core` on the 60 independent debates; the saved real
+answers suggest about $0.13. `staged` and `audit` run by default only with `--judges panel`.
 
 Dry-run costs assume output lengths (`ASSUMED` in `stand-in.ts`) and staged disputes. Real ones could differ a lot.
 Choose debates with `--suite competitive` or `--only id,id`, and stages with `--stages core,labels`.
 
-**Sixty independent debates**, at a dry run's $0.0065 for two Lunas, $0.078 for each dispute and $0.08 for each audit:
+**Sixty independent debates, with the panel**, at a dry run's $0.0065 for two Lunas, $0.078 for each dispute and $0.08 for each audit:
 
 | Plan | Judgments | 10% disputed | 20% disputed |
 |---|---|---|---|
@@ -147,7 +154,8 @@ new fixes and what the difference costs. Two runs with the same prompts differ b
 
 ## Targets
 
-`targets.json` holds the goals; change them there. Cost and time goals never justify sending fewer disputes to Sol.
+`targets.json` holds the goals; change them there. Goals about shared errors and the chief are left out
+of a single judge's report. With a panel, cost and time goals never justify sending fewer disputes to Sol.
 
 ## Files
 

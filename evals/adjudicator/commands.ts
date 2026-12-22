@@ -20,6 +20,7 @@ import { checkReviews, readRun, writeReports } from "./reporting/files.ts";
 import { html } from "./reporting/html.ts";
 import { markdown } from "./reporting/markdown.ts";
 import { MARGIN, verdict, who } from "./reporting/words.ts";
+import { isMain } from "./rows.ts";
 import { recalculate, recalculation } from "./replay.ts";
 import { REGRESSIONS } from "./regressions.ts";
 import { assess } from "./reviewers/model.ts";
@@ -78,7 +79,7 @@ function validate(v: { file?: string; freeze?: boolean; reason?: string; "held-o
 /** What a reviewer reads: the judgment and the reference, without which model or run it came from. */
 function sheet(run: ReturnType<typeof readRun>, all: boolean) {
   const byId = new Map(run.cases.map((c) => [c.id, c])), have = new Set(run.reviews.map((r) => r.item));
-  return run.rows.filter((r) => r.final && !have.has(itemId(r)) && (all || (r.config === "luna-luna-sol" && r.variant === "original" && r.repeat === 0))).map((r) => ({ r, c: byId.get(r.case)! }))
+  return run.rows.filter((r) => r.final && !have.has(itemId(r)) && (all || (isMain(r.config) && r.variant === "original" && r.repeat === 0))).map((r) => ({ r, c: byId.get(r.case)! }))
     .filter(({ c }) => c.reference.winner !== "no_contest").sort((a, b) => itemId(a.r).localeCompare(itemId(b.r)));
 }
 async function review(v: { run?: string; add?: string; all?: boolean; "assess-with"?: string; real?: boolean }) {

@@ -41,7 +41,7 @@ export interface FullView {
   coaching: Coaching[];
   /** 0..100 for then against; null for a player nothing could be scored for. */
   diagnostic: [number | null, number | null];
-  /** A third judge settled it (a disagreement, or a doubt about the first two answers). */
+  /** A panel's third judge settled it. Only on verdicts judged by a panel, not by today's single judge. */
   reviewed: boolean;
   /** The words are waiting for the moderation check. */
   held: boolean;

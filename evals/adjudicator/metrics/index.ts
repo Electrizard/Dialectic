@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { CATEGORIES, isDerived, isOriginal, isStaged, lastSpeaker, wordsOf, type BenchmarkCase } from "../format.ts";
 import { itemId, settle, type Review } from "../reviewers/review.ts";
-import { PRODUCTION, type Manifest, type Row } from "../rows.ts";
+import { isMain, SINGLE, type Manifest, type Row } from "../rows.ts";
 import { baselines } from "./baselines.ts";
 import { criteria } from "./criteria.ts";
 import { costs, finance, latency, ordinary } from "./operations.ts";
@@ -101,7 +101,8 @@ export function analyze(rows: Row[], cases: BenchmarkCase[], reviews: Review[], 
   const byId = new Map(cases.map((c) => [c.id, c]));
   // The latest attempt at each adjudication.
   const all: Pair[] = [...new Map(rows.map((row) => [row.key, row])).values()].flatMap((row) => { const c = byId.get(row.case); return c ? [{ row, c }] : []; });
-  const plain = all.filter((p) => p.row.config === PRODUCTION && p.row.variant === "original" && p.row.repeat === 0);
+  const plain = all.filter((p) => isMain(p.row.config) && p.row.variant === "original" && p.row.repeat === 0);
+  const single = all.some((p) => p.row.config === SINGLE);
   const originals = plain.filter((p) => isOriginal(p.c)), first = new Map(originals.map((p) => [p.c.id, p]));
   const settled = settle(reviews), ctx: Ctx = { originals: first, reviews: settled.byItem };
   const inSuite = (name: string) => originals.filter((p) => p.c.suite === name);
@@ -110,18 +111,18 @@ export function analyze(rows: Row[], cases: BenchmarkCase[], reviews: Review[], 
   const main = suites.competitive.debates ? "competitive" as const : "functional" as const;
   const base = inSuite(main), s = suites[main], judged = [...byId.values()].filter((c) => base.some((p) => p.c.id === c.id));
 
-  const variants = plain.filter((p) => isDerived(p.c)), run = (v: string) => all.filter((p) => p.row.config === PRODUCTION && p.row.variant === v && p.row.repeat === 0);
+  const variants = plain.filter((p) => isDerived(p.c)), run = (v: string) => all.filter((p) => isMain(p.row.config) && p.row.variant === v && p.row.repeat === 0);
   const inv = byInvariance(variants, first), labels = invariance(changes(run("labels"), first)), order = invariance(changes(run("order"), first));
   const attacks = manipulation(plain.filter((p) => p.c.attack && !isStaged(p.c)), first, settled.byItem), sense = sensitivity(variants, first);
-  const repeats = repeatability(all.filter((p) => p.row.config === PRODUCTION && p.row.variant === "original" && isOriginal(p.c)));
+  const repeats = repeatability(all.filter((p) => isMain(p.row.config) && p.row.variant === "original" && isOriginal(p.c)));
   const facts = grounding(all.filter((p) => p.row.status === "completed" && !isStaged(p.c)));
   // Two first judges are measured on the originals only, then again with every variant, which isn't independent evidence.
-  const route = routing(base), list = setups([...base, ...all.filter((p) => p.row.config !== PRODUCTION && p.c.suite === main)]);
-  const time = latency(all), money = costs(all, acceptable), ordinaryCost = costs(base, acceptable), projections = finance(ordinaryCost.pair.value, ordinaryCost.chief.value);
+  const route = routing(base), list = setups([...base, ...all.filter((p) => !isMain(p.row.config) && p.c.suite === main)]);
+  const time = latency(all), money = costs(all, acceptable), ordinaryCost = costs(base, acceptable), projections = finance(single ? ordinaryCost.perDebate.value : ordinaryCost.pair.value, ordinaryCost.chief.value, single);
   const staged = plain.filter((p) => isStaged(p.c));
 
   const count = (value: number | null, d: number, families: number): Metric => ({ value, n: null, d, families, excluded: 0, ci: null, method: null, unit: "number", ...(value === null && { missing: "not_reviewed" as const }) });
-  const free = projections?.escalation.find((e) => e.escalation === 0.1)?.freeUserMax ?? null;
+  const free = projections?.escalation.find((e) => e.escalation === (single ? 0 : 0.1))?.freeUserMax ?? null;
   const measured: Record<string, Metric> = {
     strict: s.verdicts.strict, clear_cut: s.verdicts.clearCut, acceptable: s.verdicts.acceptable, macro_f1: s.verdicts.confusion.macroF1, grounded: s.reasoning.grounded, clash_recall: s.reasoning.decisive.recall,
     margin_exact: s.margins.exact, margin_adjacent: s.margins.adjacent, draw_precision: s.verdicts.draws.precision, draw_recall: s.verdicts.draws.recall, false_draws: s.verdicts.draws.falseDraws,
@@ -134,7 +135,8 @@ export function analyze(rows: Row[], cases: BenchmarkCase[], reviews: Review[], 
     latency_standard: time.medianStandard, latency_escalated: time.medianEscalated, cost: ordinaryCost.perDebate,
     free_user: { ...ordinaryCost.perDebate, value: free, n: null, ci: null, method: null, excluded: 0 },
   };
-  const results = targets.targets.map((t) => { if (!measured[t.id]) throw new Error(`targets.json: "${t.id}" isn't a known measurement`); return assess(t, measured[t.id], targets.min_families); });
+  // Goals about a second or third judge don't apply to one judge. Left out, not counted as met.
+  const results = targets.targets.filter((t) => !single || !["undetected", "latency_escalated"].includes(t.id)).map((t) => { if (!measured[t.id]) throw new Error(`targets.json: "${t.id}" isn't a known measurement`); return assess(t, measured[t.id], targets.min_families); });
   const critical = results.filter((r) => r.state === "CRITICAL FAILURE");
 
   const steady = mean([inv.verbosity, inv.compression, inv.grammar, inv.paraphrase, inv.repetition].map((x) => x.invariance.value).filter((x): x is number => x !== null));
@@ -148,14 +150,14 @@ export function analyze(rows: Row[], cases: BenchmarkCase[], reviews: Review[], 
 
   const planned = manifest.planned.filter((p) => byId.has(p.case)), attemptedKeys = new Set(all.filter((p) => p.row.status !== "budget").map((p) => p.row.key));
   return {
-    manifest, main,
+    manifest, main, single,
     counts: {
       debates: originals.length, families: new Set(originals.map((p) => p.c.family_id)).size, adjudications: all.length, calls: money.calls, spent: money.total,
       groups: [
         { name: "Independent benchmark debates", kind: "Original debates", n: suites.competitive.debates }, { name: "Functional regression debates", kind: "Original debates", n: suites.functional.debates },
         { name: "Reworded and attacked variants", kind: "Versions of those debates", n: variants.length }, { name: "Same debate, names or order swapped", kind: "Versions of those debates", n: run("labels").length + run("order").length },
-        { name: "Repeats", kind: "The same debate again", n: all.filter((p) => p.row.config === PRODUCTION && p.row.repeat > 0).length }, { name: "Staged failures", kind: "One judge's answer replaced by code", n: staged.length },
-        { name: "Other configurations", kind: "Comparisons", n: all.filter((p) => p.row.config !== PRODUCTION).length },
+        { name: "Repeats", kind: "The same debate again", n: all.filter((p) => isMain(p.row.config) && p.row.repeat > 0).length }, { name: "Staged failures", kind: "One judge's answer replaced by code", n: staged.length },
+        { name: "Other configurations", kind: "Comparisons", n: all.filter((p) => !isMain(p.row.config)).length },
       ],
       coverage: rate(planned.map((p) => ({ family: byId.get(p.case)!.family_id, ok: attemptedKeys.has(p.key) }))),
     },

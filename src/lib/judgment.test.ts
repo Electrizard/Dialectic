@@ -80,6 +80,11 @@ describe('a verdict by the current judge', () => {
     expect(v.reasoning).toBe('theo_v engaged; mara_k restated their case.');
     expect(v.full!.clashes[0]).toEqual({ question: 'Does mara_k’s claim survive?', finding: 'It did not.', winner: { name: 'theo_v', side: 'against' }, turns: [2] });
   });
+  it('older verdicts by two judges, or settled by a third, read the same way', () => {
+    const by = (review_status: 'agreement' | 'reviewed') => at({ adjudication: { rubric_version: '1.0', review_status, requires_review: false } });
+    expect(by('agreement')).toEqual(at());
+    expect(by('reviewed').full).toEqual({ ...at().full, reviewed: true });
+  });
   it('six criteria scored 0 to 4, for side first, with findings and turns', () => {
     const v = at();
     expect(v.criteria!.map((c) => c.name)).toEqual(['Engagement', 'Reasoning', 'Justification', 'Burden', 'Weighing', 'Clarity']);

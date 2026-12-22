@@ -1,6 +1,9 @@
 // The judge end to end with a fake OpenAI on the host (port 12112, reached
 // through OPENAI_API_URL in functions.env): what is sent, what is stored, and
 // what the moderation check does. Nothing here talks to the real OpenAI.
+//
+// One judge decides by default. To test the panel as well, serve the functions with
+// tests/integration/functions.panel.env and run with JUDGE_MODE=panel.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
@@ -27,6 +30,11 @@ const openai = {
   /** Holds a judge's answer back until it resolves. */
   hold: {} as Partial<Record<Role, Promise<void>>>,
 };
+/** What the functions were served with: it must match. */
+const PANEL = process.env.JUDGE_MODE === "panel";
+/** The judge the failures below are staged on. */
+const LAST: Role = PANEL ? "independent" : "primary";
+const JUDGES: Role[] = PANEL ? ["independent", "primary"] : ["primary"];
 const FLAG_WORD = "FLAGTHIS"; // moderation flags any text containing it
 const rolesAsked = () => openai.requests.map(roleOf);
 
@@ -186,16 +194,16 @@ const staleClaim = (debateId: string) =>
 const ARGS = ["Yes, because it helps people learn", "No, for three reasons you left out"];
 
 // ------------------------------------------------------------ tests
-describe("two judges who agree", () => {
+describe(PANEL ? "two judges who agree" : "one judge", () => {
   it("records the verdict once, with the cost of each call", async () => {
     const debateId = await playDebate(ann, ben, [`I am ${ann.username} and I say yes`, ARGS[1]]);
     const before = await ratings();
     const stored = await judged(ann, debateId);
-    expect(rolesAsked().sort()).toEqual(["independent", "primary"]);
+    expect(rolesAsked().sort()).toEqual(JUDGES);
     expect(stored.judgment).toMatchObject({
       schema_version: "1.0", match_id: debateId, winner: "Player 1", winner_id: stored.player1_id,
       result: { type: "merits_win", winner: "A", margin: { level: 2, scale: { A: 65, B: 35 } } },
-      adjudication: { review_status: "agreement" },
+      adjudication: { review_status: PANEL ? "agreement" : "single" },
     });
     expect(stored.winner_id).toBe(stored.player1_id);
     expect(stored.player1_elo_change).toBeGreaterThan(0);
@@ -204,14 +212,14 @@ describe("two judges who agree", () => {
     expect(after).not.toEqual(before);
 
     const rows = await calls(debateId);
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(JUDGES.length);
     expect(rows[0]).toMatchObject({ model: "gpt-6-luna", valid: true, input_tokens: 5000, cached_tokens: 2000, output_tokens: 3000, reasoning_tokens: 1200 });
     expect(Number(rows[0].cost_usd)).toBeCloseTo(0.00182, 8);
-    expect(await record(debateId)).toMatchObject({ status: "final", route: "agreement", winner: "A", margin: 2 });
+    expect(await record(debateId)).toMatchObject({ status: "final", route: PANEL ? "agreement" : "single", policy_version: "1.2", winner: "A", margin: 2 });
 
     // Asking again judges nothing, sends nothing and moves no rating.
     expect((await callJudge(ben.token, debateId)).body.message).toBe("Nothing to judge");
-    expect(openai.requests).toHaveLength(2);
+    expect(openai.requests).toHaveLength(JUDGES.length);
     expect(await ratings()).toEqual(after);
 
     // Players see the verdict, never how it was made.
@@ -248,7 +256,31 @@ describe("two judges who agree", () => {
   });
 });
 
-describe("the chief adjudicator", () => {
+describe.runIf(!PANEL)("one judge decides alone", () => {
+  it("nobody else is asked, whatever it finds, and its draw is a rated draw", async () => {
+    // What the others would say, if anyone asked them.
+    openai.say = { primary: { winner: "draw", uncertainty: "outcome_determinative" }, independent: { winner: "B" }, chief: { winner: "B" } };
+    const before = await ratings(), debateId = await playDebate(ann, ben, ARGS);
+    const stored = await judged(ann, debateId);
+    expect(rolesAsked()).toEqual(["primary"]);
+    expect(stored).toMatchObject({ winner_id: null, ended_reason: "agreed_end", result_processed: true });
+    expect(stored.judgment.result.type).toBe("draw");
+    expect((await ratings())!.map((r) => r.ties)).toEqual(before!.map((r) => r.ties + 1));
+    const kept = (await record(debateId))!;
+    expect(kept).toMatchObject({ route: "single", escalation_reasons: [], trace: { independent: null, chief: null } });
+    expect(kept.timings).toMatchObject({ chief: 0, first_judges: expect.any(Number), whole_run: expect.any(Number) });
+  });
+
+  it("a bad answer is corrected once", async () => {
+    let first = true;
+    openai.say = { primary: { edit: (a) => { if (first) delete a.verdict; first = false; } } };
+    const debateId = await playDebate(ann, ben, ARGS);
+    expect((await judged(ann, debateId)).judgment.winner).toBe("Player 1");
+    expect((await calls(debateId)).map((c) => [c.role, c.valid])).toEqual([["primary", false], ["primary", true]]);
+  });
+});
+
+describe.runIf(PANEL)("the chief adjudicator", () => {
   it("settles opposite verdicts, and its judgment is the one players see", async () => {
     openai.say = { primary: { winner: "A" }, independent: { winner: "B" }, chief: { winner: "B", explanation: "Player 2 broke the central link." } };
     const debateId = await playDebate(ann, ben, ARGS);
@@ -276,24 +308,24 @@ describe("the chief adjudicator", () => {
 describe("while it is being judged", () => {
   it("players see the real stage and nothing about who is ahead; nobody can start a second judging", async () => {
     let release!: () => void;
-    openai.hold = { chief: new Promise<void>((r) => { release = r; }) };
+    openai.hold = { [PANEL ? "chief" : "primary"]: new Promise<void>((r) => { release = r; }) };
     openai.say = { primary: { winner: "A" }, independent: { winner: "B" }, chief: { winner: "B" } };
     const debateId = await playDebate(ann, ben, ARGS), before = await ratings();
     const seen = async (p: Player) => (await p.client.from("debates").select("*").eq("id", debateId).single()).data!;
     try {
       expect((await callJudge(ann.token, debateId)).status).toBe(202);
-      const row = await until(() => seen(ben), (d) => d.judging_stage === "resolving", "the third judge");
+      const row = await until(() => seen(ben), (d) => d.judging_stage === (PANEL ? "resolving" : "reviewing"), "the stage");
       expect(row).toMatchObject({ result_processed: false, ai_judgment: null, winner_id: null, player1_elo_change: null });
       // Both players and the job ask again meanwhile.
       const again = await Promise.all([callJudge(ann.token, debateId), callJudge(ben.token, debateId)]);
       expect(again.map((r) => r.body.message)).toEqual(["Nothing to judge", "Nothing to judge"]);
       expect((await ben.client.rpc("set_judging_stage", { p_debate_id: debateId, p_attempt: 1, p_stage: "preparing" })).error?.code).toBe("42501");
-      // The first two answers are on record already, though the run hasn't ended.
-      await until(() => calls(debateId), (c) => c.length === 2, "the saved answers");
+      // A panel's first two answers are on record already, though the run hasn't ended.
+      if (PANEL) await until(() => calls(debateId), (c) => c.length === 2, "the saved answers");
       expect(await ratings()).toEqual(before);
     } finally { release(); }
     await until(() => record(debateId), (r) => r?.status === "final", "the verdict");
-    expect(openai.requests).toHaveLength(3);
+    expect(openai.requests).toHaveLength(PANEL ? 3 : 1);
     expect((await record(debateId))!.timings).toMatchObject({ retries: 0, first_judges: expect.any(Number), chief: expect.any(Number), whole_run: expect.any(Number) });
     expect(await ratings()).not.toEqual(before);
   });
@@ -301,15 +333,15 @@ describe("while it is being judged", () => {
 
 describe("when something goes wrong", () => {
   it("a passing blip is asked again within the same run", async () => {
-    openai.say = { independent: { status: 503, times: 1 } };
+    openai.say = { [LAST]: { status: 503, times: 1 } };
     const debateId = await playDebate(ann, ben, ARGS);
     expect((await judged(ann, debateId)).judging_attempts).toBe(1);
-    expect((await calls(debateId)).filter((c) => c.role === "independent").map((c) => [c.valid, c.error])).toEqual([[false, "OpenAI 503 fake_outage"], [true, null]]);
-    expect(rolesAsked().filter((r) => r === "primary")).toHaveLength(1);
+    expect((await calls(debateId)).filter((c) => c.role === LAST).map((c) => [c.valid, c.error])).toEqual([[false, "OpenAI 503 fake_outage"], [true, null]]);
+    if (PANEL) expect(rolesAsked().filter((r) => r === "primary")).toHaveLength(1);
   });
 
-  it("an outage is retried by the job, without asking the judge who already answered", async () => {
-    openai.say = { independent: { status: 503 } };
+  it("an outage is retried by the job, without asking a judge who already answered", async () => {
+    openai.say = { [LAST]: { status: 503 } };
     // Words of its own: the job may also find other debates to judge in this local database.
     const mark = `Yes, because of ${randomUUID()}`;
     const debateId = await playDebate(ann, ben, [mark, ARGS[1]]);
@@ -325,7 +357,7 @@ describe("when something goes wrong", () => {
     await staleClaim(debateId);
     // The job takes ten debates a minute, the longest waiting first: run it until it reaches this one.
     await until(async () => { await sweep(); return record(debateId); }, (r) => r?.status === "final", "the retry");
-    expect(openai.requests.filter((r) => JSON.stringify(r.messages).includes(mark)).map(roleOf)).toEqual(["independent"]);
+    expect(openai.requests.filter((r) => JSON.stringify(r.messages).includes(mark)).map(roleOf)).toEqual([LAST]);
   });
 
   it("players debate on while a verdict is late; each change lands once, on its own debate", async () => {
@@ -393,22 +425,24 @@ describe("when something goes wrong", () => {
     }
   });
 
-  it("a dispute nobody can settle is a no contest after five attempts, never a draw", async () => {
+  it("a debate nobody can judge is a no contest after five attempts, never a draw", async () => {
     openai.say = { primary: { winner: "A" }, independent: { winner: "B" }, chief: { status: 500 } };
+    if (!PANEL) openai.say = { primary: { status: 500 } };
+    const failing = PANEL ? "chief" : "primary";
     const debateId = await playDebate(ann, ben, ARGS);
     const before = await ratings();
     for (let attempt = 1; attempt <= 5; attempt++) {
       await staleClaim(debateId);
       expect((await callJudge(ann.token, debateId)).status).toBe(202);
-      await until(() => calls(debateId), (c) => c.filter((x) => x.role === "chief").length === 2 * attempt, `attempt ${attempt}`);
+      await until(() => calls(debateId), (c) => c.filter((x) => x.role === failing).length === 2 * attempt, `attempt ${attempt}`);
     }
     await until(() => record(debateId), (r) => r?.status === "failed", "the no contest");
     const stored = await storedJudgment(debateId);
     expect(stored).toMatchObject({ result_processed: true, ended_reason: "no_contest", winner_id: null, player1_elo_change: null });
     expect(stored.judgment.winner).toBe("No contest");
     expect(await ratings()).toEqual(before);
-    // The two first judges were paid once.
-    expect((await calls(debateId)).filter((c) => c.role !== "chief")).toHaveLength(2);
+    // A panel's two first judges were paid once; a judge who never answered costs nothing.
+    expect((await calls(debateId)).filter((c) => c.role !== failing)).toHaveLength(PANEL ? 2 : 0);
   });
 
   it("nothing arguable from either player is a no contest", async () => {

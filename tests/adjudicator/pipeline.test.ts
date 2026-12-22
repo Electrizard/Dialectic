@@ -2,14 +2,14 @@ import { describe, expect, it, vi } from "vitest";
 import { ServiceError } from "../../supabase/functions/_shared/adjudicator/openai.ts";
 import { adjudicate, type CallRecord, type Result } from "../../supabase/functions/_shared/adjudicator/pipeline.ts";
 import { proseOf } from "../../supabase/functions/_shared/adjudicator/publish.ts";
-import { loadConfig } from "../../supabase/functions/_shared/adjudicator/config.ts";
+import { loadConfig, loadMode, type JudgeMode } from "../../supabase/functions/_shared/adjudicator/config.ts";
 import type { DebateInput } from "../../supabase/functions/_shared/adjudicator/types.ts";
 import { CONFIG, debate, FOUR, memoryStore, scripted } from "./helpers.ts";
 
 const noPause = () => Promise.resolve();
-const run = (steps: Parameters<typeof scripted>[0], d: DebateInput = FOUR, store = memoryStore(), timeLeft = () => 130_000) => {
+const run = (steps: Parameters<typeof scripted>[0], d: DebateInput = FOUR, store = memoryStore(), timeLeft = () => 130_000, mode: JudgeMode = "panel") => {
   const s = scripted(steps);
-  return { ...s, store, result: adjudicate(d, { config: CONFIG, ask: s.ask, store, timeLeft, pause: noPause }) };
+  return { ...s, store, result: adjudicate(d, { mode, config: CONFIG, ask: s.ask, store, timeLeft, pause: noPause }) };
 };
 const final = async (r: Promise<Result>) => {
   const x = await r;
@@ -17,6 +17,82 @@ const final = async (r: Promise<Result>) => {
   return x;
 };
 
+describe("one judge (the default)", () => {
+  const one = (steps: Parameters<typeof scripted>[0], d: DebateInput = FOUR, store = memoryStore(), timeLeft = () => 130_000) => run(steps, d, store, timeLeft, "single");
+  it("one call decides: verdict, margin, scores and coaching all come from it", async () => {
+    const r = one({ primary: [{ winner: "B" }] });
+    const { judgment, trace, timings } = await final(r.result);
+    expect(r.requests.map((x) => [x.role, x.request.model])).toEqual([["primary", "gpt-6-luna"]]);
+    expect(trace).toEqual({ route: "single", reasons: [], primary: { winner: "B", margin: 2 }, independent: null, chief: null, margin_basis: null });
+    expect(judgment).toMatchObject({ schema_version: "1.0", winner: "Player 2", adjudication: { review_status: "single", requires_review: false }, rating: { eligible: true, outcome: { A: 0, B: 1 } } });
+    expect(judgment.result).toMatchObject({ type: "merits_win", winner: "B", loser: "A", margin: { level: 2, scale: { A: 35, B: 65 } } });
+    expect(judgment.players!.A.improvements).toHaveLength(1);
+    expect(judgment.players!.B.improvements).toEqual([]);
+    expect(Object.keys(judgment.players!.A.criteria)).toHaveLength(6);
+    expect(timings.chief).toBe(0);
+    expect(r.store.calls).toHaveLength(1);
+  });
+  it("is asked exactly what the first judge of a panel is asked", async () => {
+    const [a, b] = [one({}), run({})];
+    await Promise.all([a.result, b.result]);
+    expect(a.requests[0].request).toEqual(b.requests.find((x) => x.role === "primary")!.request);
+  });
+  it.each([[1, { strengths: [3, 2] as [number, number], advantage: "limited" as const }], [2, {}], [3, { strengths: [3, 1] as [number, number] }], [4, { strengths: [4, 0] as [number, number] }]])("margin %i is worked out from its own findings", async (level, script) => {
+    expect((await final(one({ primary: [script] }).result)).judgment.result.margin!.level).toBe(level);
+  });
+  it("a draw is a rated draw", async () => {
+    const { judgment, trace } = await final(one({ primary: [{ winner: "draw" }] }).result);
+    expect([trace.route, judgment.result.type, judgment.result.margin!.level]).toEqual(["single", "draw", 0]);
+    expect(judgment.rating).toEqual({ eligible: true, outcome: { A: 0.5, B: 0.5 } });
+  });
+  it("what would send a panel to the chief asks nobody else", async () => {
+    for (const script of [{ uncertainty: "outcome_determinative" as const }, { manipulation: [1] }]) {
+      const r = one({ primary: [script] });
+      expect((await final(r.result)).trace).toMatchObject({ route: "single", reasons: [] });
+      expect(r.roles()).toEqual(["primary"]);
+    }
+  });
+  it("too little argument is a no contest, and an empty debate asks nobody", async () => {
+    const thin = await final(one({ primary: [{ winner: "insufficient_material" }] }, debate(["hi", "hello"])).result);
+    expect([thin.trace.route, thin.judgment.result.type]).toEqual(["insufficient_material", "no_contest"]);
+    const empty = one({}, debate([]));
+    expect((await final(empty.result)).judgment.result.type).toBe("no_contest");
+    expect(empty.requests).toEqual([]);
+  });
+  it("one correction; still bad is a failed run, never a draw; the next run starts afresh", async () => {
+    const bad = { edit: (a: { verdict?: unknown }) => { delete a.verdict; } }, store = memoryStore();
+    const fixed = one({ primary: [bad, {}] });
+    expect((await final(fixed.result)).trace.route).toBe("single");
+    expect(fixed.requests[1].request.messages).toHaveLength(4);
+    const failed = one({ primary: [bad] }, FOUR, store);
+    await expect(failed.result).rejects.toThrow(/no usable judgment/);
+    expect(failed.roles()).toHaveLength(2);
+    // No chief can step in, so a bad pair of answers mustn't use up every later attempt.
+    const again = one({}, FOUR, store);
+    expect((await final(again.result)).trace.route).toBe("single");
+    expect(again.requests[0].request.messages).toHaveLength(2);
+  });
+  it("a blip is asked again at once; an outage fails the run; too little time carries on later", async () => {
+    const blip = one({ primary: [new ServiceError("OpenAI 503", 503), {}] });
+    expect((await final(blip.result)).timings.retries).toBe(1);
+    await expect(one({ primary: [new ServiceError("OpenAI 503", 503)] }).result).rejects.toThrow("503");
+    expect(await one({ primary: [{ problem: "refused" }] }, FOUR, memoryStore(), () => 20_000).result).toEqual({ kind: "continue" });
+  });
+  it("an answer already paid for is used, whichever mode it was made in", async () => {
+    const store = memoryStore();
+    await run({ primary: [{ winner: "B" }], independent: [new ServiceError("OpenAI 503", 503)] }, FOUR, store).result.catch(() => {});
+    const r = one({}, FOUR, store);
+    expect((await final(r.result)).judgment.result.winner).toBe("B");
+    expect(r.requests).toEqual([]);
+  });
+  it("goes from reading to preparing, never to a third judge", async () => {
+    const seen: string[] = [];
+    await adjudicate(FOUR, { mode: "single", config: CONFIG, ask: scripted({}).ask, store: memoryStore(), timeLeft: () => 130_000, onStage: (x) => seen.push(x) });
+    expect(seen).toEqual(["reviewing", "preparing"]);
+  });
+});
+
+// Everything from here to "configuration" is the panel (JUDGE_MODE=panel), kept working for later.
 describe("agreement", () => {
   it("two calls, no chief, the primary’s judgment", async () => {
     const r = run({ primary: [{ winner: "B" }], independent: [{ winner: "B" }] });
@@ -176,7 +252,7 @@ describe("interruptions", () => {
   it("a saved call that can’t be written never costs the players their verdict", async () => {
     const store = { ...memoryStore(), save: () => Promise.reject(new Error("database away")) };
     const s = scripted({});
-    expect((await adjudicate(FOUR, { config: CONFIG, ask: s.ask, store, timeLeft: () => 130_000 })).kind).toBe("final");
+    expect((await adjudicate(FOUR, { mode: "panel", config: CONFIG, ask: s.ask, store, timeLeft: () => 130_000 })).kind).toBe("final");
   });
   it("answers made with other prompts aren’t reused", async () => {
     const store = memoryStore();
@@ -217,7 +293,11 @@ describe("what is published", () => {
 });
 
 describe("configuration", () => {
-  it("defaults to Luna, Luna, Sol and can be changed by settings", () => {
+  it("one judge unless the setting says exactly panel", () => {
+    expect([undefined, "", "single", "Panel", "on", "panel"].map((v) => loadMode(() => v))).toEqual(["single", "single", "single", "single", "single", "panel"]);
+    expect(loadMode((n) => ({ JUDGE_MODE: "panel" })[n])).toBe("panel");
+  });
+  it("the panel is Luna, Luna, Sol, and models can be changed by settings", () => {
     expect([CONFIG.primary.model, CONFIG.independent.model, CONFIG.chief.model]).toEqual(["gpt-6-luna", "gpt-6-luna", "gpt-6.2-sol"]);
     const c = loadConfig((n) => ({ JUDGE_PRIMARY_MODEL: "gpt-6.1-terra", JUDGE_CHIEF_EFFORT: "high", JUDGE_CHIEF_MAX_TOKENS: "bad" })[n]);
     expect(c.primary.model).toBe("gpt-6.1-terra");
@@ -230,7 +310,7 @@ describe("no avoidable waiting", () => {
   it("both first judges are asked before either answers", async () => {
     const s = scripted({}), gate = later(), asked: string[] = [];
     const ask: typeof s.ask = async (r) => { asked.push(r.schemaName); await gate.wait; return s.ask(r); };
-    const result = adjudicate(FOUR, { config: CONFIG, ask, store: memoryStore(), timeLeft: () => 130_000 });
+    const result = adjudicate(FOUR, { mode: "panel", config: CONFIG, ask, store: memoryStore(), timeLeft: () => 130_000 });
     await vi.waitFor(() => expect(asked.sort()).toEqual(["compact_judgment", "full_judgment"]));
     gate.go();
     await final(result);
@@ -240,7 +320,7 @@ describe("no avoidable waiting", () => {
     const s = scripted({ primary: [{ winner: "A" }], independent: [{ winner: "B" }], chief: [{ winner: "B" }] }), gate = later(), written: string[] = [];
     const store = { load: () => Promise.resolve([]), save: async (c: CallRecord) => { await gate.wait; written.push(c.role); } };
     let ended = false;
-    const result = adjudicate(FOUR, { config: CONFIG, ask: s.ask, store, timeLeft: () => 130_000 }).then((r) => { ended = true; return r; });
+    const result = adjudicate(FOUR, { mode: "panel", config: CONFIG, ask: s.ask, store, timeLeft: () => 130_000 }).then((r) => { ended = true; return r; });
     await vi.waitFor(() => expect(s.roles()).toContain("chief"));
     await new Promise((r) => setTimeout(r, 5));
     expect([ended, written]).toEqual([false, []]);
@@ -250,7 +330,7 @@ describe("no avoidable waiting", () => {
   });
   it("tells which stage has really begun, and measures it", async () => {
     const stages = async (steps: Parameters<typeof scripted>[0]) => {
-      const seen: string[] = [], r = await final(adjudicate(FOUR, { config: CONFIG, ask: scripted(steps).ask, store: memoryStore(), timeLeft: () => 130_000, onStage: (x) => seen.push(x) }));
+      const seen: string[] = [], r = await final(adjudicate(FOUR, { mode: "panel", config: CONFIG, ask: scripted(steps).ask, store: memoryStore(), timeLeft: () => 130_000, onStage: (x) => seen.push(x) }));
       expect(r.timings.total).toBeGreaterThanOrEqual(r.timings.first_judges);
       return seen;
     };

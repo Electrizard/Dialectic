@@ -28,7 +28,7 @@ export function scored(over: Partial<PublicJudgment> = {}, result: Partial<Publi
     },
     clashes: [{ id: 'C1', question: 'Does Player 1’s claim survive?', priority: 'decisive', winner: 'B', finding: 'It did not.', turns: [2] }],
     rating: { eligible: true, outcome: { A: 0, B: 1 } },
-    adjudication: { rubric_version: '1.0', review_status: 'agreement', requires_review: false },
+    adjudication: { rubric_version: '1.0', review_status: 'single', requires_review: false },
     ...over,
   };
 }

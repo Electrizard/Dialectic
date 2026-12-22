@@ -1,11 +1,12 @@
-// The adjudication of one debate: two independent judges at once, fixed rules on
-// whether they agree, and the chief only for a real dispute.
+// The adjudication of one debate. Normally one judge reads it and code works out the
+// margin from its findings. In panel mode (config.ts): two independent judges at once,
+// fixed rules on whether they agree, and the chief only for a real dispute.
 //
 // Every call is saved as it finishes, so a run that is cut short (Supabase stops
 // a function after 150 s on the Free plan) resumes without paying for it again.
 // Nothing waits for those writes except the end of the run.
 import {
-  CHIEF_MIN_MS, CORRECTION_MIN_MS, type JudgeConfig, type Role, TRANSIENT_MIN_MS, TRANSIENT_RETRY_MS, VERSIONS,
+  CHIEF_MIN_MS, CORRECTION_MIN_MS, type JudgeConfig, type JudgeMode, type Role, TRANSIENT_MIN_MS, TRANSIENT_RETRY_MS, VERSIONS,
 } from "./config.ts";
 import { type AskModel, type Message, type Request, ServiceError } from "./openai.ts";
 import { idsOf, type Labels, labelsFor, userMessage } from "./prepare.ts";
@@ -43,12 +44,13 @@ export interface CallStore {
 }
 
 export interface Trace {
-  route: "agreement" | "reviewed" | "insufficient_material";
+  /** "single": one judge decided. "agreement" and "reviewed": a panel did. */
+  route: "single" | "agreement" | "reviewed" | "insufficient_material";
   reasons: EscalationReason[];
   primary: { winner: string; margin: MarginLevel } | null;
   independent: { winner: string; margin: MarginLevel } | null;
   chief: { winner: string; margin: MarginLevel } | null;
-  /** How two agreeing judges' margins became one. Null when the chief decided, or for no contest. */
+  /** How two agreeing judges' margins became one. Null when one judge decided, or for no contest. */
   margin_basis: MarginBasis | null;
 }
 
@@ -56,7 +58,7 @@ export interface Trace {
 export interface Timings {
   /** Reading the saved calls. */
   load: number;
-  /** Both first judges, corrections and retries included. */
+  /** The only judge, or both first judges of a panel; corrections and retries included. */
   first_judges: number;
   chief: number;
   /** Checking answers, all judges together. */
@@ -78,6 +80,7 @@ export type Result =
   | { kind: "continue" };
 
 export interface Deps {
+  mode: JudgeMode;
   config: JudgeConfig;
   ask: AskModel;
   store: CallStore;
@@ -141,8 +144,9 @@ async function run(d: DebateInput, deps: Deps, timings: Timings, save: (call: Ca
     const mine = saved.filter((c) => c.role === role && c.error === null);
     const done = mine.find((c) => c.valid);
     if (done) return done.output as T;
-    // The two first judges get their two answers across all runs; the chief, in each run.
-    const used = role === "chief" ? 0 : mine.length;
+    // A judge whose answer decides alone gets its two answers in each run. A panel's first judges get
+    // theirs across all runs, because the chief steps in for one that can't answer.
+    const used = role === "chief" || deps.mode === "single" ? 0 : mine.length;
     const labels = labelsOf(role);
     const base: Message[] = [
       { role: "system", content: systemPrompt(role) },
@@ -199,6 +203,14 @@ async function run(d: DebateInput, deps: Deps, timings: Timings, save: (call: Ca
   try {
     deps.onStage?.("reviewing");
     const judging = performance.now();
+    if (deps.mode === "single") {
+      const only = await judge<FullJudgment>("primary", "", (c) => readFull(c, d, labelsOf("primary")));
+      timings.first_judges = since(judging);
+      // Not a draw: nobody judged the debate. The run fails and is tried again later.
+      if (!only) throw new Error("The judge gave no usable judgment");
+      deps.onStage?.("preparing");
+      return settle(d, only, marginOf(only), { route: "single", reasons: [], primary: brief(only), independent: null, chief: null, margin_basis: null });
+    }
     // Both at once. If one fails to arrive, the other's answer is still saved for the next run.
     const pair = await Promise.allSettled([
       judge<FullJudgment>("primary", "", (c) => readFull(c, d, labelsOf("primary"))),
@@ -245,5 +257,5 @@ function settle(d: DebateInput, j: FullJudgment, margin: MarginLevel, trace: Tra
       trace: { ...trace, route: "insufficient_material", margin_basis: null },
     };
   }
-  return { kind: "final", judgment: publicJudgment(d, j, margin, trace.route === "reviewed"), trace };
+  return { kind: "final", judgment: publicJudgment(d, j, margin, trace.route as "single" | "agreement" | "reviewed"), trace };
 }

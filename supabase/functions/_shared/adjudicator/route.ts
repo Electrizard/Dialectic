@@ -1,4 +1,4 @@
-// Stage 5: accept the two judges' agreement, or send the dispute to the chief.
+// Panel mode only: accept the two judges' agreement, or send the dispute to the chief.
 // Fixed rules, so the same pair of judgments always takes the same route.
 import type { Labels } from "./prepare.ts";
 import { credible, marginOf } from "./score.ts";

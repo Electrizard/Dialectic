@@ -2,14 +2,23 @@
 // value can be changed with a function secret; none depends on a player's plan.
 export type Role = "primary" | "independent" | "chief";
 
+/**
+ * Who judges a debate. "single": the primary judge alone (the owner's decision after the independent
+ * benchmark, December 2026). "panel": the primary and independent judges, and the chief for a real
+ * dispute. The panel is kept working and tested, but only JUDGE_MODE=panel turns it on.
+ */
+export type JudgeMode = "single" | "panel";
+/** Anything but exactly "panel" is the default, so a slip in a setting can't start the dearer judges. */
+export const loadMode = (env: (name: string) => string | undefined): JudgeMode => (env("JUDGE_MODE") === "panel" ? "panel" : "single");
+
 /** Bump when any of these change behaviour, and rerun the evaluations. docs/adjudicator.md lists what each version changed. */
 export const VERSIONS = {
   /** prompts.ts. Also decides whether a saved answer may be reused, so bump it with `schema` too. */
   prompt: "2026-12-21.3",
   /** What the scores and strengths mean. */
   rubric: "1.1",
-  /** Margins, agreement and escalation (score.ts, route.ts). */
-  policy: "1.1",
+  /** Margins, who judges, agreement and escalation (score.ts, pipeline.ts, route.ts). */
+  policy: "1.2",
   /** What the judges return (schemas.ts). Not the format the app reads. */
   schema: "2.0",
   motions: "1.0",
@@ -30,7 +39,7 @@ const DEFAULTS: JudgeConfig = {
   chief: { model: "gpt-6.2-sol", effort: "medium", maxOutputTokens: 16_000, timeoutMs: 110_000 },
 };
 
-/** JUDGE_PRIMARY_MODEL, JUDGE_PRIMARY_EFFORT, JUDGE_PRIMARY_MAX_TOKENS, and the same for INDEPENDENT and CHIEF. */
+/** JUDGE_PRIMARY_MODEL, JUDGE_PRIMARY_EFFORT, JUDGE_PRIMARY_MAX_TOKENS, and the same for INDEPENDENT and CHIEF (panel only). */
 export function loadConfig(env: (name: string) => string | undefined): JudgeConfig {
   const role = (r: Role): RoleConfig => {
     const prefix = `JUDGE_${r.toUpperCase()}`;

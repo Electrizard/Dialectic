@@ -50,8 +50,8 @@ audience, not a validated one.
    notes are private: they stay on your device and the judge never sees them.
 5. **The debate ends** when a clock runs out, both players agree to end, or someone concedes.
    A player can also cancel before sending their first argument, and then nobody wins or loses.
-6. **The verdict.** Judging usually takes under a minute, longer when the judges differ. The screen says
-   what is happening (reading, a third judge deciding, preparing the verdict), and you can leave and
+6. **The verdict.** Judging usually takes under a minute. The screen says
+   what is happening (reading, preparing the verdict), and you can leave and
    start another debate meanwhile: the result will be in your history.
    The result appears as a scale tipping towards the winner, further for a bigger win (narrow, clear,
    decisive or overwhelming), with the judge's main reason and your rating change.
@@ -117,8 +117,8 @@ The judge is an AI that reads the whole transcript and assesses each side on six
 | Weighing | Do they explain why their surviving points should decide it? |
 | Clarity | Can their position and reasons be followed? Grammar and style don't count. |
 
-Two judges read every debate separately. If they disagree about who won or why, a third, stronger one
-settles it. Free and Premium players get exactly the same judging.
+One AI judge reads the whole debate and decides it. Before anything is shown, the app checks that its quotes
+are real and that its verdict follows from its own findings. Free and Premium players get exactly the same judging.
 
 The winner is whoever's case holds up on the question that decides the debate. The scores describe
 how each player argued and don't decide the winner, so a player can score higher and still lose. If
