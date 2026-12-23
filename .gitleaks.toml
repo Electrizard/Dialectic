@@ -1,4 +1,7 @@
 # Gitleaks configuration: the default rules, plus one narrow allowlist entry.
+# The pre-commit hook (.githooks/pre-commit) uses it on staged changes. To scan the
+# whole history by hand:
+#   gitleaks git --redact
 #
 # The Supabase anon (public) key for project mwdtotrdypexuqvnfdka is meant to
 # ship in the browser bundle, so it is allowed. The regex matches only JWTs
