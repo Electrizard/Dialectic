@@ -1,57 +1,40 @@
 # Dialectic
 
-Live one-on-one debates on a clock, judged by AI, with an Elo rating.
+Live one-on-one debates on a chess-style clock, judged by AI, with Elo ratings.
 
-Two players are matched on a proposition, one arguing for and one against. They take turns
-against a chess-style clock, and when the debate ends an AI judge reads the transcript, scores
-both sides on six criteria and decides the result. Ranked debates move each player's rating.
+Two players are matched on a proposition—one arguing for, one against—and trade timed turns enforced by the server. When a debate finishes, a background AI judge evaluates the transcript across six criteria, validates quotes against the record, and updates ranked Elo ratings.
 
-Live site: https://dialectic-delta.vercel.app
+**Live preview:** https://dialectic-delta.vercel.app *(Stripe billing currently runs in sandbox mode)*
 
-For the product without the technical detail (what it is, who it's for, how it feels, the voice),
-see [`PRODUCT.md`](PRODUCT.md).
+<!-- Optional: add a single clean screenshot of an active debate room here -->
 
 ## Stack
 
-- **Frontend:** React 18, TypeScript, Vite, React Router, TanStack Query. The look comes from the
-  prototypes in `design-lab/` (shared styles in `src/styles/`, components in `src/components/ds/`,
-  visual engines in `src/visual/`).
-- **Backend:** Supabase: Postgres with every game rule in the database (matchmaking, turns,
-  clocks, timeouts, results and Elo), Auth, Realtime, and Edge Functions in `supabase/functions/`
-  (the AI judge, the timeout sweeper, and Stripe checkout, portal and webhook).
-- **Hosting:** Vercel, deployed from `main`.
+- **Frontend:** React 18, TypeScript, Vite, React Router, TanStack Query, custom CSS design system
+- **Backend:** Supabase (PostgreSQL, Auth, Realtime) and Deno Edge Functions (AI judge, timeout/retry sweeper, Stripe checkout/portal/webhooks)
+- **Testing & Hosting:** Vitest, pgTAP, Docker (local Supabase stack), Vercel
 
-## Working on it
+## Engineering Highlights
 
-Read [`AGENTS.md`](AGENTS.md) (the project's rules) and [`roadmap.md`](roadmap.md) (what's done
-and what's next) first.
+- **Server-Enforced Game Rules & Least-Privilege Data Layer:** Direct client writes (`INSERT`/`UPDATE`/`DELETE`) are revoked on public game tables. Row-Level Security scopes client reads, while caller-verified `SECURITY DEFINER` PostgreSQL RPCs enforce turn order, server-authoritative clocks, and all state transitions.
+- **Race-Safe Elo Finalization:** Debate finalization acquires a transactional row lock and checks a processed-result flag to guarantee at most one rating update per debate under concurrent requests. Rating mutations lock both players' profiles in a deterministic order to serialize updates across overlapping debates.
+- **Resilient Background AI Judging:** Judging runs asynchronously (`202 Accepted`) using 5-minute expiring worker claims, persisted intermediate progress, and scheduled retries—falling back to an unrated result after 5 failed attempts. Player text is escaped, returned quotes are verified against the transcript, and margins/ratings are computed in code.
+- **Serialized Ranked Matchmaking & Webhook Sync:** Ranked matchmaking serializes queue claims in PostgreSQL to prevent competing requests from matching the same player, and signed Stripe webhooks reconcile subscription state by re-reading authoritative data from Stripe to handle duplicate or out-of-order deliveries.
+
+## Local Development
+
+Running the full stack locally requires **Node.js** and **Docker**.
 
 ```sh
+# 1. Install dependencies
 npm install
-npm run dev            # the app against the live Supabase project, on http://localhost:8080
-```
 
-To work against a local copy of the backend instead (needs Docker):
-
-```sh
+# 2. Start the local Supabase stack (PostgreSQL, Auth, Realtime, Edge runtime)
 npx supabase start
-npx supabase status -o env     # copy API_URL and ANON_KEY into .env.localstack as
-                               # VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY
+
+# 3. Copy API_URL and ANON_KEY into .env.localstack as
+#    VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY
+npx supabase status -o env
+
+# 4. Launch the frontend against the local backend (http://localhost:8080)
 npm run dev:local
-```
-
-## Checks
-
-```sh
-npm test                    # unit tests
-npm run typecheck           # app types
-npm run typecheck:functions # Edge Function types
-npm run lint
-npm run build
-npx supabase db reset && npx supabase test db    # database rules (local stack)
-npm run test:integration    # end-to-end through the local stack's APIs
-```
-
-Integration tests need `npx supabase functions serve --env-file tests/integration/functions.env`
-running in another terminal. Database changes are migrations in `supabase/migrations`, tested on
-the local stack before they go live.
