@@ -162,6 +162,16 @@ describe("one judge, one story", () => {
     expect(open.value.verdict).toMatchObject({ defeated_burden_of: null, decided_by: "sole_credible_route" });
     expect(open.notes).toHaveLength(1);
   });
+  it("counts a burden as unmet when only the verdict calls it defeated", () => {
+    const unmet = (a: { routes: Record<string, { burden: string }> }) => { a.routes.player_2.burden = "not_established"; };
+    const neither = fixed({ strengths: [1, 1], defeated: true, decidedBy: "indispensable_burden", edit: unmet });
+    expect(neither.value.verdict).toMatchObject({ winner: "A", defeated_burden_of: null, decided_by: "indispensable_burden" });
+    expect(neither.notes.join()).toMatch(/counts as unmet/);
+    expect(fixed({ strengths: [2, 1], defeated: true, decidedBy: "indispensable_burden", edit: unmet }).value.verdict).toMatchObject({ defeated_burden_of: null, decided_by: "sole_credible_route" });
+    const really = fixed({ strengths: [1, 1], defeated: true, decidedBy: "indispensable_burden" });
+    expect(really.value.verdict).toMatchObject({ defeated_burden_of: "B", decided_by: "indispensable_burden" });
+    expect(really.notes).toEqual([]);
+  });
   it("notes strong weighing credit for a bare priority, and leaves the score to the judge", () => {
     const say = (assessment: string) => fixed({ edit: (a) => { a.criteria.player_1.weighing = { score: 3, assessment, turns: [1] }; } });
     const bare = say("They only asserted that safety matters more.");

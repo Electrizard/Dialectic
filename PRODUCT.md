@@ -124,7 +124,7 @@ had no turn left to answer, though a strong last argument still counts. Free and
 The winner is whoever's case holds up on the question that decides the debate. The scores describe
 how each player argued and don't decide the winner, so a player can score higher and still lose. If
 nothing separates the two, it's a draw. The size of a win says how convincingly one side prevailed in
-that debate, not how learned it sounded: it is narrow when both cases still stand, at least clear when
+that debate, not how learned it sounded: it is narrow when both cases still stand or neither does, at least clear when
 only one does, and decisive or overwhelming when the other side's case has fallen. It never changes
 the rating. "No contest" is kept for debates with too little to judge, or
 a technical failure, and never changes a rating.

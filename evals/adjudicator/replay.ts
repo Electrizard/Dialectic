@@ -9,7 +9,7 @@ import type { BenchmarkCase } from "./format.ts";
 import { margins, type Pair } from "./metrics/verdicts.ts";
 import type { Run } from "./reporting/files.ts";
 import { MARGIN } from "./reporting/words.ts";
-import { PANEL, type Row } from "./rows.ts";
+import { PANEL, SINGLE, type Row } from "./rows.ts";
 import { debateIn } from "./transformations.ts";
 
 /** Policy 1.0, exactly as Phase 1 ran it. Kept only so its figures can be reproduced. */
@@ -22,6 +22,19 @@ export function marginV1(j: CompactJudgment): MarginLevel {
   if (win >= 3 && lose <= 1) return 3;
   if (j.verdict.decided_by === "substantive_tiebreaker") return 1;
   return j.verdict.advantage === "material" ? 2 : 1;
+}
+
+/** Policy 1.1 and 1.2: the verdict's word alone could make an unmet burden a defeated one. */
+export function marginV12(j: CompactJudgment): MarginLevel {
+  const w = j.verdict.winner;
+  if (w !== "A" && w !== "B") return 0;
+  const l = other(w), win = j.routes[w].strength, lose = j.routes[l].strength;
+  const lost = !j.routes[l].independent_route_survives && lose < 2 && (j.verdict.defeated_burden_of === l || j.routes[l].burden === "defeated");
+  if (win >= 3 && lose === 0) return 4;
+  if (lost) return 3;
+  if (win >= 2 && lose < 2) return win >= 3 || lose === 0 ? 3 : 2;
+  if (j.verdict.decided_by === "substantive_tiebreaker") return 1;
+  return win >= 2 && j.verdict.advantage === "material" ? 2 : 1;
 }
 
 export interface Recalculated {
@@ -40,7 +53,7 @@ const say = (j: CompactJudgment) => {
 const BASIS = { same: "", higher_supported: " The judge with the smaller margin also found nothing of the loser's case standing, so the larger one stands.", lower_stands: " One judge still found something substantial on the loser's side, so the smaller one stands." };
 
 export function recalculate(run: Run) {
-  if (run.manifest.judges === "single") throw new Error("Only a panel's margins can be recalculated: a single judge's margin already comes from today's rules");
+  if (run.manifest.judges === "single") return recalculateSingle(run);
   const byId = new Map(run.cases.map((c) => [c.id, c])), list: Recalculated[] = [], left: string[] = [];
   const before: Pair[] = [], after: Pair[] = [];
   for (const row of run.rows.filter((r) => r.config === PANEL && r.variant === "original" && r.repeat === 0)) {
@@ -64,6 +77,26 @@ export function recalculate(run: Run) {
   return { list, left, before: margins(before), after: margins(after) };
 }
 
+/** One judge decided: every repeat counts, and nobody else would be asked. */
+function recalculateSingle(run: Run) {
+  const byId = new Map(run.cases.map((c) => [c.id, c])), list: Recalculated[] = [], left: string[] = [];
+  const before: Pair[] = [], after: Pair[] = [];
+  for (const row of run.rows.filter((r) => r.config === SINGLE && r.variant === "original")) {
+    const c = byId.get(row.case) as BenchmarkCase, id = row.repeat ? `${c.id} #${row.repeat + 1}` : c.id;
+    const j = row.calls.filter((x) => x.role === "primary" && x.valid).at(-1)?.judgment;
+    if (row.status !== "completed" || row.margin === null || !j) { left.push(id); continue; }
+    const old = marginV12(j), now = marginOf(j);
+    if (old !== row.margin) throw new Error(`${id}: the old rule gives ${old}, but the run recorded ${row.margin}. The saved findings can't be trusted for a recalculation.`);
+    list.push({
+      case: id, winner: row.verdict as PlayerKey | "draw", expected: c.reference.margin!, acceptable: c.reference.acceptable_margins, right: row.verdict === c.reference.winner,
+      judges: [{ role: "Luna", before: old, after: now }], before: old, after: now, sol: [false, false], reason: row.verdict === "draw" ? "A draw." : `Luna: ${say(j)}.`,
+    });
+    before.push({ c, row });
+    after.push({ c, row: { ...row, margin: now } satisfies Row });
+  }
+  return { list, left, before: margins(before), after: margins(after) };
+}
+
 export function recalculation(run: Run): string {
   const r = recalculate(run), name = (n: number | null) => (n === null ? "Sol would decide" : MARGIN[n]);
   const count = (f: (x: Recalculated) => number | null, n: number) => r.list.filter((x) => f(x) === n).length;
@@ -75,7 +108,7 @@ export function recalculation(run: Run): string {
 
 ## Overall
 
-Matches are counted over debates whose winner was right and wasn't a draw, against the developer-written reference answers.
+Matches are counted over debates whose winner was right and wasn't a draw, against the reference answers.
 
 | | Before | Recalculated |
 |---|---|---|

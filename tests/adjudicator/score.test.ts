@@ -9,10 +9,10 @@ import { CONFIG, FOUR, memoryStore, scripted } from "./helpers.ts";
 const scores = (e: Strength | null, r: Strength | null, j: Strength | null, b: Strength | null, w: Strength | null, c: Strength | null) => ({
   engagement: { score: e }, reasoning: { score: r }, justification: { score: j }, burden_fulfillment: { score: b }, weighing: { score: w }, clarity: { score: c },
 });
-function found(win: Strength, lose: Strength, over: Partial<CompactJudgment["verdict"]> = {}, independent = false) {
+function found(win: Strength, lose: Strength, over: Partial<CompactJudgment["verdict"]> = {}, independent = false, burden: CompactJudgment["routes"]["B"]["burden"] = "partly_established") {
   const route = (strength: Strength) => ({ summary: "", strength, burden: "partly_established" as const, independent_route_survives: independent });
   return {
-    routes: { A: route(win), B: route(lose) },
+    routes: { A: route(win), B: { ...route(lose), burden } },
     verdict: { winner: "A" as const, decided_by: "comparative_weighing" as const, defeated_burden_of: null, advantage: "material" as const, decisive_turns: [1], decisive_quotes: [], ...over },
   };
 }
@@ -33,7 +33,7 @@ describe("diagnostic score", () => {
 describe("margin", () => {
   it("follows the ordered rules", () => {
     expect(marginOf(found(3, 0))).toBe(4);
-    expect(marginOf(found(2, 1, { defeated_burden_of: "B" }))).toBe(3);
+    expect(marginOf(found(2, 1, { defeated_burden_of: "B" }, false, "defeated"))).toBe(3);
     expect(marginOf(found(2, 1))).toBe(2);
     expect(marginOf(found(3, 1))).toBe(3);
     expect(marginOf(found(3, 2, { decided_by: "substantive_tiebreaker" }))).toBe(1);
@@ -42,8 +42,15 @@ describe("margin", () => {
     expect(marginOf(found(3, 3, { winner: "draw" }))).toBe(0);
   });
   it("a defeated burden isn’t decisive while the loser keeps a credible route", () => {
-    expect(marginOf(found(3, 3, { defeated_burden_of: "B" }))).toBe(2);
-    expect(marginOf(found(2, 1, { defeated_burden_of: "B" }, true))).toBe(2);
+    expect(marginOf(found(3, 3, { defeated_burden_of: "B" }, false, "defeated"))).toBe(2);
+    expect(marginOf(found(2, 1, { defeated_burden_of: "B" }, true, "defeated"))).toBe(2);
+  });
+  it("a burden that was only never met isn’t a defeated one, whatever the verdict calls it", () => {
+    for (const burden of ["not_established", "partly_established"] as const) {
+      expect(marginOf(found(1, 1, { decided_by: "indispensable_burden", defeated_burden_of: "B" }, false, burden))).toBe(1);
+      expect(marginOf(found(2, 1, { decided_by: "indispensable_burden", defeated_burden_of: "B" }, false, burden))).toBe(2);
+    }
+    expect(marginOf(found(1, 1, { decided_by: "indispensable_burden", defeated_burden_of: "B" }, false, "defeated"))).toBe(3);
   });
   it("a sole credible route is at least clear, however cautious the word for the advantage", () => {
     for (const win of [2, 3, 4] as const) for (const lose of [0, 1] as const) for (const advantage of ["limited", "material", "none"] as const) for (const decided_by of ["sole_credible_route", "comparative_weighing", "substantive_tiebreaker"] as const) {

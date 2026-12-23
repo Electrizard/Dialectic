@@ -35,7 +35,7 @@ Strengths run from 0 (defeated) to 4 (compelling); a route is *credible* from 2 
 | Draw | No defensible advantage | 50 / 50 | 0° |
 | Narrow victory | Both have a credible route and the advantage is limited or came from a tie-breaker; or neither has one and the loser failed a burden | 55 / 45 | 4° |
 | Clear victory | Only the winner has a credible route; or both do, with a material advantage | 65 / 35 | 9° |
-| Decisive victory | The loser's indispensable burden was defeated with no other route left; or a strong case against a weak one; or a plausible case against one wholly defeated | 80 / 20 | 15° |
+| Decisive victory | The loser's indispensable burden was defeated (by the analysis of their case, not only the verdict's word) with no other route left; or a strong case against a weak one; or a plausible case against one wholly defeated | 80 / 20 | 15° |
 | Overwhelming victory | A strong case against nothing that survives | 95 / 5 | 22° |
 
 **In a panel, when the judges are one step apart** (`agreedMargin`), the larger margin stands only if the judge who gave the
@@ -77,7 +77,8 @@ Saved answers can be used in either mode, so changing the setting mid-debate nev
 | An argument "unanswered" although a reply to it is recorded | Repaired to "answered unsuccessfully": a failed reply is still a reply |
 | "Unanswered" or badly answered when nobody could reply any more; "no opportunity" when somebody could | Put right from the turn order. The argument's strength is left alone |
 | A sole credible route claimed while the loser's case is plausible; an indispensable burden "defeated" while a separate route is open | The reason is relabelled; the margin never relied on it |
-| The same, but the loser's case is rated strong, or a credible route is left | Sent back once |
+| A burden the verdict calls "defeated" although the analysis of the loser's case says it was only never met | Counts as unmet: narrow if neither side had a credible case, clear or more if the winner did |
+| The same as two rows up, but the loser's case is rated strong, or a credible route is left | Sent back once |
 | The explanation names another winner or calls a win a draw | Sent back once |
 | Strong weighing credit for a priority the judge itself calls merely asserted | Noted for audits. Code never changes a score |
 | A coaching example that is unfinished, is advice instead of an argument, invents evidence, gives up the player's side, states an amount nobody mentioned, or only repeats what the player had already sent (`coaching.ts`) | The example is dropped, the advice stays, and it is noted |
@@ -159,6 +160,7 @@ cost by route (`cost_usd_by_route`), and works out disagreement and escalation f
 | policy 1.2 | One judge by default. Prompts, rubric, schema, margins, model and effort unchanged |
 | prompt 2026-12-21.4 | Fairness on the last turn, reading motions by their form, coaching that repairs the named weakness, neutral references to players. Rubric, margins, schema, model and effort unchanged. First real run: the regression comparison of 2026-12-21 (`roadmap.md`) |
 | prompt 2026-12-22.2, schema 2.2 (22.1 and 2.1 for one small run) | Omissions and advice name the argument they are about, so code can check that it could be answered; "no opportunity to answer" is a status the judge gives; coaching names unsettled facts before the example. Rubric, margins, model and effort unchanged |
+| policy 1.3 | A burden counts as defeated only when the analysis of the loser's case says so, not on the verdict's word alone. Prompts, rubric, schema, winners and ratings unchanged |
 
 - Changing a model: add its price to `pricing.ts` from OpenAI's pricing page and run the evaluation.
 

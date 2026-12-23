@@ -93,7 +93,7 @@ has to accept, an even either-or choice). They are original, not reworked benchm
 ## Recalculating margins
 
 `eval:judge:replay` applies today's margin rules to the findings a run already recorded and writes the result to
-`runs/recalculations/`. It works on a panel's runs. It asks no model and leaves the run as it was. It is not an evaluation: the judges answered older
+`runs/recalculations/`. It works on single-judge runs (every repeat) and on panel runs from policy 1.0. It asks no model and leaves the run as it was. It is not an evaluation: the judges answered older
 instructions, and if the new rules would have asked Sol, it says so instead of guessing.
 
 ## Reviewing judgments

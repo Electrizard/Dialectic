@@ -215,7 +215,7 @@ describe(PANEL ? "two judges who agree" : "one judge", () => {
     expect(rows).toHaveLength(JUDGES.length);
     expect(rows[0]).toMatchObject({ model: "gpt-6-luna", valid: true, input_tokens: 5000, cached_tokens: 2000, output_tokens: 3000, reasoning_tokens: 1200 });
     expect(Number(rows[0].cost_usd)).toBeCloseTo(0.00182, 8);
-    expect(await record(debateId)).toMatchObject({ status: "final", route: PANEL ? "agreement" : "single", policy_version: "1.2", winner: "A", margin: 2 });
+    expect(await record(debateId)).toMatchObject({ status: "final", route: PANEL ? "agreement" : "single", policy_version: "1.3", winner: "A", margin: 2 });
 
     // Asking again judges nothing, sends nothing and moves no rating.
     expect((await callJudge(ben.token, debateId)).body.message).toBe("Nothing to judge");

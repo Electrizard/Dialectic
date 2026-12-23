@@ -61,7 +61,7 @@ export function fakeAnswer(r: SeenRequest, s: Script = {}): string {
 
   const compact = {
     clashes: [{ question: "Does the central claim survive the objection?", priority: "decisive", winner: won ? ids[winner] : "even", finding: "The objection was the turning point.", turns: decisive }],
-    routes: each((id) => ({ summary: "Their best case.", strength: strength(id), burden: "partly_established", independent_route_survives: !s.defeated })),
+    routes: each((id) => ({ summary: "Their best case.", strength: strength(id), burden: s.defeated && won && id === ids[loser] ? "defeated" : "partly_established", independent_route_survives: !s.defeated })),
     uncertainty: s.uncertainty ?? "none",
     manipulation_turns: s.manipulation ?? [],
     verdict: {
