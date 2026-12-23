@@ -16,5 +16,9 @@ describe('titleFor', () => {
     expect(titleFor('/terms')).toBe('Terms of Service · Dialectic');
     expect(titleFor('/privacy')).toBe('Privacy Policy · Dialectic');
   });
+  it('names old addresses that redirect, and ignores case as the routes do', () => {
+    for (const path of ['/debate-entry', '/topic-selection', '/queue']) expect(titleFor(path)).toBe('Dashboard · Dialectic');
+    expect(titleFor('/Privacy')).toBe('Privacy Policy · Dialectic');
+  });
   it('falls back to not found', () => expect(titleFor('/nope')).toBe('Not found · Dialectic'));
 });
