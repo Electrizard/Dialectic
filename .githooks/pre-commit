@@ -1,5 +1,6 @@
 #!/bin/sh
-# Blocks commits that contain secrets. Enable once per clone with:
+# Scans staged changes for secrets before each commit, and blocks the commit if it
+# finds one or can't check. The rules are in .gitleaks.toml. Enable once per clone with:
 #   git config core.hooksPath .githooks
 # Requires gitleaks (https://github.com/gitleaks/gitleaks), e.g.
 #   winget install Gitleaks.Gitleaks   |   brew install gitleaks
