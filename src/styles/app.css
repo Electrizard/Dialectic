@@ -223,6 +223,9 @@ dialog.dlg::backdrop { background: rgba(0, 0, 0, 0.62); }
 .dlg .check { margin-top: var(--s-5); }
 .notice.restricted { white-space: normal; max-width: min(40rem, calc(100vw - 2rem)); box-shadow: inset 2px 0 0 var(--ivory); }
 
+/* A page with this footer fills the window, so the footer rests at the bottom when there is little above it. */
+#root:has(> .site-foot) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
+#root > .site-foot { margin-top: auto; }
 .site-foot { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-3) var(--s-5); padding: var(--s-5) var(--gutter) var(--s-7); font-size: var(--t-sm); color: var(--ash); border-top: 1px solid var(--line); }
 .site-foot nav { display: flex; flex-wrap: wrap; gap: var(--s-5); }
 .site-foot a { color: var(--ash); }
