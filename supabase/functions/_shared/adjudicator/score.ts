@@ -21,10 +21,13 @@ type Findings = Pick<CompactJudgment, "verdict" | "routes">;
 /** A route to victory a reasonable judge could accept: plausible (2) or better. */
 export const credible = (j: Findings, p: PlayerKey): boolean => j.routes[p].strength >= 2;
 
-/** Something `p`'s side cannot do without was defeated, and nothing else is left standing for them. */
+/**
+ * Something `p`'s side cannot do without was defeated, and nothing else is left standing for them.
+ * The analysis of their case decides, not the verdict's label: a burden nobody met is not one that was defeated.
+ */
 export function burdenLost(j: Findings, p: PlayerKey): boolean {
   const r = j.routes[p];
-  return !r.independent_route_survives && !credible(j, p) && (j.verdict.defeated_burden_of === p || r.burden === "defeated");
+  return !r.independent_route_survives && !credible(j, p) && r.burden === "defeated";
 }
 
 /**

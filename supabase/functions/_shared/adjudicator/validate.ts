@@ -211,13 +211,15 @@ class Checker {
         if (routes[l].strength >= 3) this.problems.push(`verdict: decided by a sole credible route, yet ${name[l]}'s case is rated strong`);
         else { v.decided_by = "comparative_weighing"; this.notes.push(`verdict: ${name[l]} also has a credible route, so this was decided by weighing`); }
       }
-      if (v.defeated_burden_of === l && (routes[l].independent_route_survives || routes[l].strength >= 2)) {
-        // A defeated requirement settles nothing while another credible route is open.
+      if (v.defeated_burden_of === l && (routes[l].independent_route_survives || routes[l].strength >= 2 || routes[l].burden !== "defeated")) {
+        // A defeated requirement settles nothing while another credible route is open, and one that was only never met wasn't defeated.
         if (routes[l].strength >= 2) this.problems.push(`verdict: ${name[l]}'s indispensable burden is marked defeated, yet a credible route is left to them`);
         else {
           v.defeated_burden_of = null;
-          if (v.decided_by === "indispensable_burden") v.decided_by = "sole_credible_route";
-          this.notes.push(`verdict: ${name[l]} keeps an independent route, so no indispensable burden was defeated`);
+          // With no credible route on either side, the unmet burden is still what decided it.
+          if (v.decided_by === "indispensable_burden" && credible.length === 1) v.decided_by = "sole_credible_route";
+          this.notes.push(routes[l].independent_route_survives ? `verdict: ${name[l]} keeps an independent route, so no indispensable burden was defeated`
+            : `verdict: ${name[l]}'s burden is marked defeated, but their case only as ${routes[l].burden}, so it counts as unmet`);
         }
       }
       if (v.decided_by === "indispensable_burden" && v.defeated_burden_of === null && routes[l].burden === "defeated" && !routes[l].independent_route_survives) v.defeated_burden_of = l;

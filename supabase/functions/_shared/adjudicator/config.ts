@@ -18,7 +18,7 @@ export const VERSIONS = {
   /** What the scores and strengths mean. */
   rubric: "1.1",
   /** Margins, who judges, agreement and escalation (score.ts, pipeline.ts, route.ts). */
-  policy: "1.2",
+  policy: "1.3",
   /** What the judges return (schemas.ts). Not the format the app reads. */
   schema: "2.2",
   motions: "1.0",

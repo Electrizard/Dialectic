@@ -32,6 +32,13 @@ describe("recalculating margins", () => {
     expect(text).toContain("retrospective recalculation, not a new evaluation"); expect(text).toContain("only the winner had a credible route");
   });
   it("refuses findings that don’t reproduce the recorded margin", () => { expect(() => recalculate(run(["x", j(2, 1), j(2, 1), 3]))).toThrow(/can't be trusted/); });
+  it("recalculates a single judge’s run, every repeat of it", () => {
+    const claimed = (win: Strength): CompactJudgment => { const x = j(win, 1); return { ...x, verdict: { ...x.verdict, decided_by: "indispensable_burden", defeated_burden_of: "B" } }; };
+    const c = debate("one", "A", 2), one = (repeat: number, x: CompactJudgment, m: number) => row(c, "A", m, { config: "luna-single", repeat, calls: [call({ role: "primary", judgment: x })] });
+    const r = { cases: [c], reviews: [], manifest: { run_id: "S", date: "2026-01-01", judges: "single", versions: { prompt: "p", policy: "1.2" } } as unknown as Manifest, rows: [one(0, claimed(1), 3), one(1, claimed(2), 3), one(2, j(2, 1), 2)] } as Run;
+    expect(recalculate(r).list.map((x) => [x.case, x.before, x.after])).toEqual([["one", 3, 1], ["one #2", 3, 2], ["one #3", 2, 2]]);
+    expect(recalculation(r)).toContain("neither had a credible route");
+  });
   it("never guesses what Sol would have said", () => {
     const [x] = recalculate(run(["gap", j(3, 0), j(2, 2, "limited", { burden: "partly_established" }), 1])).list;
     // The old rule had this two or more levels apart as well, so a real run would have asked Sol.
