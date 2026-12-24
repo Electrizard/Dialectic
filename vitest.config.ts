@@ -6,7 +6,7 @@ import viteConfig from "./vite.config";
 export default defineConfig((env) =>
   mergeConfig(viteConfig(env), {
     test: {
-      include: ["src/**/*.test.{ts,tsx}", "tests/adjudicator/**/*.test.ts", "tests/evals/**/*.test.ts"],
+      include: ["src/**/*.test.{ts,tsx}", "tests/adjudicator/**/*.test.ts", "tests/evals/**/*.test.ts", "tests/alerts/**/*.test.ts"],
     },
   }),
 );

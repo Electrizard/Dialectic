@@ -91,6 +91,20 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"admin_alerts": {
+                  Row: {
+                    "claimed_at": string,"kind": string,"ref": string,"sent_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "claimed_at"?: string,"kind": string,"ref": string,"sent_at"?: string | null
+                  }
+                  Update: {
+                    "claimed_at"?: string,"kind"?: string,"ref"?: string,"sent_at"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"age_check_states": {
                   Row: {
                     "state_code": string
@@ -438,6 +452,11 @@ isOneToOne: true
 "cancel_custom_game":
 { Args: { "p_invite_code": string }; Returns: boolean
                            },
+"claim_alerts":
+{ Args: { "p_limit"?: number }; Returns: {
+              "info": string,"kind": string,"ref": string,"urgent": boolean
+            }[]
+                           },
 "claim_debate_judging":
 { Args: { "p_debate_id": string }; Returns: Json
                            },
@@ -519,6 +538,9 @@ isOneToOne: true
                            },
 "link_stripe_customer":
 { Args: { "p_customer_id": string,"p_user_id": string }; Returns: string
+                           },
+"mark_alerts_sent":
+{ Args: { "p_kind": string,"p_refs": (string)[] }; Returns: undefined
                            },
 "mark_deletion_billing_cleared":
 { Args: { "p_user_id": string }; Returns: undefined

@@ -7,6 +7,7 @@
 //      timeouts, and retries of failed judging).
 //   4. Finish account deletions whose subscription couldn't be canceled because
 //      Stripe was unreachable, in the background so debates never wait for it.
+//   5. Tell the owner on Discord about new problems, also in the background.
 // Every step is idempotent, so extra invocations are harmless.
 //
 // Callers: the cron job only. It must send either the header
@@ -15,6 +16,7 @@
 // (The production cron job's headers are set in the Supabase dashboard: see
 // docs/admin-runbook.md, "Scheduled jobs".)
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { sendAlerts } from "../_shared/alerts.ts";
 import { MAX_JUDGING_ATTEMPTS } from "../_shared/adjudicator/config.ts";
 import { isServiceRole, safeEqual } from "../_shared/billing.ts";
 import { retryPendingClosures } from "../_shared/closure.ts";
@@ -52,7 +54,9 @@ Deno.serve(async (req) => {
 
   const closures = retryPendingClosures(admin)
     .catch((e) => console.error("Retrying account deletions failed", e instanceof Error ? e.message : e));
-  if (runtime?.waitUntil) runtime.waitUntil(closures);
+  const alerts = sendAlerts(admin, Deno.env.get("DISCORD_ALERT_WEBHOOK_URL") ?? "")
+    .catch((e) => console.error("Sending alerts failed", e instanceof Error ? e.message : e));
+  if (runtime?.waitUntil) runtime.waitUntil(Promise.all([closures, alerts]));
 
   try {
     // 1. First-move inactivity.

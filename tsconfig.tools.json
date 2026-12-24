@@ -12,5 +12,5 @@
     "noEmit": true,
     "strict": true
   },
-  "include": ["evals", "scripts/*.ts", "tests/adjudicator", "tests/evals"]
+  "include": ["evals", "scripts/*.ts", "tests/adjudicator", "tests/evals", "tests/alerts"]
 }

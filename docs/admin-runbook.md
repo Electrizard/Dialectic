@@ -23,6 +23,24 @@ account twice.** Answer from the support address, keep the email thread, and not
 - **Find a user**: `select id, email, created_at from auth.users where email = '<email>';` or, by
   username, `select user_id, username, deleted_at from public.profiles where username ilike '<name>';`
 
+## Alerts
+
+The every-minute job posts new problems to a private Discord channel (`_shared/alerts.ts`), each once: open reports and
+automatic flags, billing alerts, deletions unfinished after a day, debates the judge gave up on, and verdicts more than 10
+minutes late. The two about the judge come at most once every half hour each, with OpenAI's error code. Messages hold an ID
+and a reason only; look the ID up here:
+
+- Report: `select * from public.reports where id = '<id>';`
+- Billing alert: `select * from public.billing_alerts where id = <id>;`
+- Account: `select * from public.account_deletions where user_id = '<id>';`
+- Debate: `select * from public.adjudications where debate_id = '<id>';` `OpenAI 429 insufficient_quota` means no credit,
+  `OpenAI 401` a bad key, `OpenAI 404` a retired model.
+
+Silence isn't proof that all is well: if Supabase or the job itself is down, nothing can be sent. Alerts are off without the
+function secret `DISCORD_ALERT_WEBHOOK_URL`. Its address works like a password. If it leaks, delete the webhook in Discord,
+make a new one and set the secret again. To see the "alerts are on" message again:
+`delete from public.admin_alerts where kind = 'alerts_on';`
+
 ## Daily
 
 1. **Reports**: `select * from public.reports where status = 'open' order by created_at;`
