@@ -4,7 +4,7 @@ This page describes what Dialectic is and how it feels to use, with no technical
 pitches, landing-page copy, briefing a designer or writer, or giving another AI the context.
 For the code, see `README.md`. For what's done and what's next, see `roadmap.md`.
 
-Last updated: 2026-12-21.
+Last updated: 2026-12-23.
 
 ## In one line
 
@@ -152,10 +152,10 @@ judgment page comes from the judge; the app adds no generic commentary of its ow
 ## Where things stand (December 2026)
 
 - Live at https://dialectic-delta.vercel.app.
-- **The AI judge is currently down.** Its model was retired by OpenAI in October 2026, so finished
-  debates end as "no contest". The new judge described above is built. A first try on the real AI models
-  picked the expected winner in 18 of 19 test debates, but took about 30 seconds and made wins look too
-  small. It has been improved since; those changes haven't been tried on the real models or switched on yet.
+- **The new AI judge is live** (since 22 December 2026). In a test on 60 debates written for the
+  purpose, a single judge picked the winner the author expected in 54. The misses among such debates were mostly close calls.
+  It has been refined since, so that figure doesn't describe today's version exactly. A verdict takes about half a minute.
+  How big it makes a win is less reliable than who it says won, and no person has yet reviewed its written feedback in full.
 - **Payments are in test mode.** Stripe is set up and working in its sandbox but doesn't take real
   money yet.
 - **No ads.** Nothing in the product shows ads, and nothing should promise an ad-free plan.
