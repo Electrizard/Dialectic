@@ -71,7 +71,7 @@ What still stands between the live site and a public launch (reviewed 2026-12-20
 6. **Description line** — item 5 of "Next, in order", before the link preview image is shared widely.
 7. **Name the operator in the legal documents** — for now they say only "Dialectic" and give no email; players use Report in a debate (owner's choice, 2026-12-22). **A public support email should come before a public launch**: a parent or copyright owner without an account can't reach us. Before real payments: a company or legal name, mailing address, phone and copyright contact, checked by the lawyer. *(added 2026-12-22)*
 8. [x] Add the site's URL with `/**` to Supabase's Redirect URLs. *(found done, 2026-12-23)*
-9. [ ] **Alerts to the owner on Discord** *(requested by the owner; built and tested locally 2026-12-23)* — reports, billing problems, stuck deletions, and a judge that fails or is over 10 minutes late, posted once each by the every-minute job; IDs and reasons only. Migration `20261224000000_admin_alerts.sql`. **Not live yet:** needs the owner's webhook as the function secret `DISCORD_ALERT_WEBHOOK_URL`, then approval to push the migration and deploy `auto-abort-check` (in that order). Doesn't notice Supabase itself being down.
+9. [x] **Alerts to the owner on Discord** *(requested by the owner; deployed 2026-12-23, commit `ad99735`)* — reports, billing problems, stuck deletions, and a judge that fails or is over 10 minutes late, posted once each by the every-minute job; IDs and reasons only. Migration `20261224000000_admin_alerts.sql`. Live check: Discord accepted the "alerts are on" message; no real problem has gone through yet. Doesn't notice Supabase itself being down.
 
 ## Next, in order
 
