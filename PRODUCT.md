@@ -90,7 +90,7 @@ audience, not a validated one.
 
 - Players must be 13 or older and live in the US; 13 to 17 year olds need a parent's permission.
   The Terms say so, and sign-up has one checkbox to accept them and the Privacy Policy. No birthday is asked, except
-  where a state's law requires an age question (none switched on yet).
+  where a state's law requires an age question (Mississippi and Tennessee since December 2026).
 - The Terms of Service and Privacy Policy are at `/terms` and `/privacy`, linked from sign-up,
   checkout and the footer. When they change, players accept the new version
   before playing again.

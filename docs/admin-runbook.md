@@ -183,8 +183,9 @@ When we learn a player is under 13 (a report, a message, their own words):
   period; failed payments retried, then the subscription canceled; customer emails (receipts) on.
 - **OpenAI**: Data controls with API call logging not enabled for all projects, and no sharing for
   training.
-- **Age checks** are for Mississippi and Tennessee, as the documents say, and stay off until the states are added
-  (`insert into public.age_check_states values ('MS'), ('TN');`). Players elsewhere are checked silently and see no question.
-  Before that, set the same random secret as Vercel's `REGION_TOKEN_SECRET` and
+- **Age checks** are on for Mississippi and Tennessee since 2026-12-23, as the documents say. Players elsewhere are
+  checked silently and see no question. Every new player needs `/api/region` to work. If players say their location can't be
+  checked, `delete from public.age_check_states;` lets everyone play; put it right the same day, then
+  `insert into public.age_check_states values ('MS'), ('TN');`.
+  The secret must be the same in Vercel (`REGION_TOKEN_SECRET`, then redeploy) and in the database:
   `insert into private.app_settings (key, value) values ('region_token_secret', '<secret>') on conflict (key) do update set value = excluded.value;`
-  (without it, every age check is refused).
