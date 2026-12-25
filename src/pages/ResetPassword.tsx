@@ -19,12 +19,14 @@ import '@/styles/pages/reset.css';
  */
 export default function ResetPassword() {
   usePageClass('reset');
-  const { user, loading, updatePassword } = useAuth();
+  const { user, loading, updatePassword, emailLink } = useAuth();
   const { profile } = useAccount();
   const openAuth = useAuthDialog();
   // Read once: the auth client may clear the URL after reading it.
-  const [linkError] = useState(() => authRedirectError(window.location.hash, window.location.search));
-  const [fromLink] = useState(() => /type=recovery|access_token|[?&]code=/.test(window.location.hash + window.location.search));
+  const [urlError] = useState(() => authRedirectError(window.location.hash, window.location.search));
+  const linkError = emailLink?.problem ?? urlError;
+  const [oldLink] = useState(() => /type=recovery|access_token|[?&]code=/.test(window.location.hash + window.location.search));
+  const fromLink = emailLink ? emailLink.type === 'recovery' && !emailLink.problem : oldLink;
   const [pw1, setPw1] = useState('');
   const [pw2, setPw2] = useState('');
   const [errors, setErrors] = useState<{ pw1?: string; pw2?: string; form?: string }>({});
@@ -92,7 +94,7 @@ export default function ResetPassword() {
       <h1>{changing ? 'Change your password' : 'Choose a new password'}</h1>
       <p className="lead">
         {changing
-          ? <>You’re signed in as <b>{profile?.username ?? user.email}</b>. Other devices stay signed in.</>
+          ? <>{linkError && `${linkError} `}You’re signed in as <b>{profile?.username ?? user.email}</b>. Other devices stay signed in.</>
           : <>For <b>{user.email}</b>. You’ll be signed in when it’s saved.</>}
       </p>
       <form id="form" noValidate onSubmit={submit}>

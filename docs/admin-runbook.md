@@ -196,6 +196,10 @@ When we learn a player is under 13 (a report, a message, their own words):
 - **Function secrets**: `CRON_SECRET`, `ALLOWED_ORIGINS` (the site's addresses, main one
   first: `https://dialectic.online,https://dialectic-delta.vercel.app`), plus the existing
   Stripe and OpenAI ones.
+- **Emails**: sent through Resend from `no-reply@dialectic.online` (Authentication -> Emails -> SMTP
+  Settings). The texts are in `supabase/templates/`; the dashboard has its own copy, so paste a
+  changed one in by hand (never `config push`). Their links need the site version that reads them
+  (`src/lib/emailLink.ts`): deploy the site first.
 - **Stripe**: webhook events `checkout.session.completed`, `customer.subscription.*`,
   `charge.succeeded`, `charge.dispute.created`; customer portal set to cancel at the end of the
   period; failed payments retried, then the subscription canceled; customer emails (receipts) on.

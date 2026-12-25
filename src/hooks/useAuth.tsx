@@ -2,13 +2,17 @@ import { createContext, useCallback, useContext, useEffect, useState, useRef } f
 import type { AuthError, User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { RESET_PASSWORD_PATH } from '@/lib/authRedirect';
+import { emailLinkProblem, readEmailLink, type EmailLinkType } from '@/lib/emailLink';
 import { LEGAL_VERSIONS } from '@/lib/legal';
 import { clearLocalPlayerData } from '@/lib/notes';
+import { toast } from '@/hooks/use-toast';
 
 interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  /** The kind of email link this page was opened from, if any, and why it was refused. */
+  emailLink: { type: EmailLinkType; problem: string | null } | null;
   /**
    * Ask the server to reconcile the user's plan with Stripe (the webhook
    * normally keeps profiles.is_premium current). Pass the Checkout session ID
@@ -40,6 +44,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  // Read once: the token is taken out of the address before it is used.
+  const [link] = useState(() => readEmailLink(window.location.hash));
+  const [linkProblem, setLinkProblem] = useState<string | null>(null);
   const loadingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const checkSubscription = useCallback(async (checkoutSessionId?: string) => {
@@ -55,6 +62,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     let isMounted = true;
+    let checkingLink = !!link;
 
     // Set loading timeout to prevent infinite loading
     loadingTimeoutRef.current = setTimeout(() => {
@@ -72,6 +80,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         if (!isMounted) return;
+        // Whoever was signed in before (or no one) isn't the answer until the link is checked.
+        if (checkingLink && event === 'INITIAL_SESSION') return;
 
         // Clear loading timeout since we got a response
         if (loadingTimeoutRef.current) {
@@ -108,6 +118,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     // Refresh session on mount to ensure token is valid
     const initializeAuth = async () => {
       try {
+        if (link) {
+          window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+          const { error } = await supabase.auth.verifyOtp({ token_hash: link.tokenHash, type: link.type });
+          checkingLink = false;
+          if (!isMounted) return;
+          if (!error) {
+            // The auth listener has the new session.
+            if (link.type === 'email') toast({ title: 'Email confirmed', description: 'You’re signed in.' });
+            return;
+          }
+          const problem = emailLinkProblem(link.type, error.code);
+          setLinkProblem(problem);
+          if (link.type === 'email') toast({ title: 'Link not accepted', description: problem, variant: 'destructive' });
+        }
+
         // First try to refresh the session
         const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
         
@@ -161,7 +186,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         clearTimeout(loadingTimeoutRef.current);
       }
     };
-  }, []);
+  }, [link]);
 
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({
@@ -208,6 +233,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     user,
     session,
     loading,
+    emailLink: link && { type: link.type, problem: linkProblem },
     checkSubscription,
     signIn,
     signUp,

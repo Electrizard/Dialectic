@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { authRedirectError, RESET_PASSWORD_PATH } from "@/lib/authRedirect";
+import { readEmailLink } from "@/lib/emailLink";
 
 const url = process.env.LOCAL_SUPABASE_URL!;
 const anonKey = process.env.LOCAL_SUPABASE_ANON_KEY!;
@@ -74,6 +75,35 @@ describe("password reset", () => {
   it("a used link comes back with an error the page explains", async () => {
     const target = await follow(actionLink);
     expect(authRedirectError(target.hash, target.search)).toMatch(/expired or was already used/);
+  });
+
+  it("our own email's link signs in once, without Supabase's address", async () => {
+    const { data, error } = await admin.auth.admin.generateLink({ type: "recovery", email });
+    if (error) throw error;
+    const link = readEmailLink(`#token_hash=${data.properties.hashed_token}&type=recovery`)!;
+    const client = createClient(url, anonKey, { auth: { persistSession: false } });
+    const first = await client.auth.verifyOtp({ token_hash: link.tokenHash, type: link.type });
+    expect(first.error).toBeNull();
+    expect(first.data.user?.id).toBe(userId);
+    const again = await client.auth.verifyOtp({ token_hash: link.tokenHash, type: link.type });
+    expect(again.error?.code).toBe("otp_expired");
+  });
+
+  it("our own sign-up email's link confirms the address", async () => {
+    const newcomer = `confirm-${randomUUID().slice(0, 8)}@test.local`;
+    const { data, error } = await admin.auth.admin.generateLink({
+      type: "signup", email: newcomer, password: oldPassword,
+      options: { data: { username: `conf_${randomUUID().slice(0, 8)}`, terms_version: "2026-12-22", privacy_version: "2026-12-22" } },
+    });
+    if (error) throw error;
+    try {
+      const client = createClient(url, anonKey, { auth: { persistSession: false } });
+      const confirmed = await client.auth.verifyOtp({ token_hash: data.properties.hashed_token, type: "email" });
+      expect(confirmed.error).toBeNull();
+      expect(confirmed.data.user?.email_confirmed_at).toBeTruthy();
+    } finally {
+      await admin.auth.admin.deleteUser(data.user.id);
+    }
   });
 
   it("asking for a reset does not reveal whether an account exists", async () => {
