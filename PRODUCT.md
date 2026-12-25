@@ -151,7 +151,7 @@ judgment page comes from the judge; the app adds no generic commentary of its ow
 
 ## Where things stand (December 2026)
 
-- Live at https://dialectic-delta.vercel.app.
+- Live at https://dialectic.online.
 - **The new AI judge is live** (since 22 December 2026). In a test on 60 debates written for the
   purpose, a single judge picked the winner the author expected in 54. The misses among such debates were mostly close calls.
   It has been refined since, so that figure doesn't describe today's version exactly. A verdict takes about half a minute.

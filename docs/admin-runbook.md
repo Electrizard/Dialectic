@@ -193,8 +193,8 @@ When we learn a player is under 13 (a report, a message, their own words):
   Deploy the function and change the job together, or maintenance stops.
 - **`finalize-account-deletions`** (every 5 minutes) and **`cleanup-cron-run-details`** (daily) are
   created by migrations.
-- **Function secrets**: `CRON_SECRET`, `ALLOWED_ORIGINS` (the site's address, e.g.
-  `https://dialectic-delta.vercel.app`; add the custom domain when there is one), plus the existing
+- **Function secrets**: `CRON_SECRET`, `ALLOWED_ORIGINS` (the site's addresses, main one
+  first: `https://dialectic.online,https://dialectic-delta.vercel.app`), plus the existing
   Stripe and OpenAI ones.
 - **Stripe**: webhook events `checkout.session.completed`, `customer.subscription.*`,
   `charge.succeeded`, `charge.dispute.created`; customer portal set to cancel at the end of the

@@ -4,7 +4,7 @@ Live one-on-one debates on a chess-style clock, judged by AI, with Elo ratings.
 
 Two players are matched on a proposition—one arguing for, one against—and trade timed turns enforced by the server. When a debate finishes, a background AI judge evaluates the transcript across six criteria, validates quotes against the record, and updates ranked Elo ratings.
 
-**Live preview:** https://dialectic-delta.vercel.app *(Stripe billing currently runs in sandbox mode)*
+**Live preview:** https://dialectic.online *(Stripe billing currently runs in sandbox mode)*
 
 <!-- Optional: add a single clean screenshot of an active debate room here -->
 
