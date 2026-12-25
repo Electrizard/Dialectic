@@ -162,11 +162,15 @@ export const AuthModal = ({ isOpen, onClose, defaultMode = 'signin' }: AuthModal
         </div>
       </>)}
 
+      {/* Supabase gives the same answer for an address that already has an account, and sends it nothing. */}
       {pane === 'confirm' && (<>
-        <h2 id="auth-title">Confirm your email</h2>
-        <p className="a-lead">We sent a link to <b>{email.trim()}</b>. Open it to confirm your account, then sign in.</p>
-        <p className="a-note">Not there? Check your spam folder, or try again in a minute.</p>
-        <div className="a-acts"><button className="btn btn-secondary" type="button" onClick={() => go('signin')}>Back to sign in</button></div>
+        <h2 id="auth-title">Check your email</h2>
+        <p className="a-lead">If <b>{email.trim()}</b> is new here, a link to confirm it is on its way. Open it to finish creating your account.</p>
+        <p className="a-note">Not there? Check your spam folder. If you already have an account, no email will come: sign in, or reset your password.</p>
+        <div className="a-acts">
+          <button className="btn btn-secondary" type="button" onClick={() => go('signin')}>Sign in</button>
+          <button className="btn btn-quiet" type="button" onClick={() => go('forgot')}>Reset password</button>
+        </div>
       </>)}
     </Dialog>
   );
