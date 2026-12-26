@@ -224,7 +224,7 @@ html.home-page body { background: #000; }
 :where(html.home-page) .cta .btn { opacity: var(--co, 0); }
 
 :where(html.home-page) .foot { display: flex; justify-content: space-between; gap: var(--s-5); padding: var(--s-6) var(--gutter) var(--s-8); color: var(--ash); font-size: var(--t-sm); background: #000; }
-:where(html.home-page) .foot-links { display: flex; gap: var(--s-5); }
+:where(html.home-page) .foot-links { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); }
 :where(html.home-page) .foot-links a { color: var(--ash); }
 :where(html.home-page) .foot-links a:hover { color: var(--ivory); }
 
