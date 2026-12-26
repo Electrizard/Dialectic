@@ -41,6 +41,14 @@ ending, 5 seconds into the zoom-out (open the page at the debate, e.g. with `?y=
 On round-six pages, `?state=` opens one state of the screen (the bar at the bottom right lists
 them), e.g. `/room-a/?state=time-low` or `/result-a/?state=no-contest`.
 
+## Sounds
+
+`sounds/index.html` (also works opened straight from disk) plays the sound prototypes: ten moments,
+three styles each. All are made in `sounds/synth.js` from sine waves and noise, with no recordings,
+and follow the app's own animation timings (marked `[ui]`). After a change, run
+`node design-lab/sounds/check.mjs`: it fails on clipping, clicks, uneven loudness, or a sound too
+deep for laptop speakers. The page isn't in the design lab's build, only in its dev server.
+
 ## Why it is isolated this way
 
 - Plain HTML, CSS and ES modules, served by the Vite already in `devDependencies`. No new

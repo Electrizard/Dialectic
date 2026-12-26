@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dialectic sound prototypes</title>
+<meta name="claude:search" content="A listening page for a debate game's interface sounds: ten moments, such as match found, entering the room and the verdict, each in three styles called Stone, Bronze and Void. Play each one beside a small animation of its moment, hear a whole debate in one style, pick favourites and copy the picks. Black background with a glowing black hole. Also known as a sound board or audio audition page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#01020a;--ink:#ece6d8;--ink2:#bdb7aa;--ash:#9a968d;--line:rgba(236,230,216,.15);--line2:rgba(236,230,216,.34);--against:#93a4f0;--serif:"Cormorant Garamond",Georgia,serif;--sans:"IBM Plex Sans",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.08;margin:0;text-wrap:balance}
+p{margin:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:1.5px solid var(--against);outline-offset:3px}
+.page{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);max-width:1400px;margin:auto}
+.stage{position:sticky;top:0;height:100vh;height:100svh;display:grid;grid-template-rows:minmax(0,1fr) auto;padding:0 0 28px 28px}
+.stage canvas{width:100%;height:100%;display:block}
+.now{min-height:5.2em}
+.now h2{font-size:30px}
+.now p{color:var(--ink2);max-width:36em}
+main{padding:clamp(28px,6vh,72px) 28px 72px}
+h1{font-size:clamp(34px,4.4vw,52px)}
+.lead b{font-weight:500;color:var(--ink)}
+.lead{margin-top:14px;color:var(--ink2);max-width:38em}
+.debate{margin:30px 0 0;padding:22px 0;border-block:1px solid var(--line2)}
+.debate h2{font-size:26px}
+.debate p{color:var(--ink2);font-size:15px;margin-top:4px}
+.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.solid{min-height:46px;border-radius:3px;background:var(--ink);color:#000;font-weight:500;padding:0 8px}
+.solid:hover{background:#fff}
+.solid.on{background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.vol{display:flex;align-items:center;gap:14px;margin-top:16px;color:var(--ink2);font-size:15px}
+input[type=range]{flex:1;max-width:260px;height:44px;accent-color:var(--ink);cursor:pointer}
+.m{padding:24px 0;border-bottom:1px solid var(--line)}
+.m h3{font-size:27px}
+.m>p{color:var(--ink2);font-size:15px;margin-top:3px;max-width:42em}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.opt{border:1px solid var(--line2);border-radius:3px;display:grid;transition:border-color 160ms}
+.opt:hover{border-color:var(--ink2)}
+.opt:has(input:checked){border-color:var(--ink);background:rgba(236,230,216,.05)}
+.play{display:grid;gap:2px;text-align:left;padding:12px 13px 8px;min-height:92px;align-content:start}
+.play b{font-weight:500;display:flex;align-items:center;gap:8px}
+.play b::before{content:"";width:0;height:0;border:5px solid transparent;border-left:8px solid var(--ink);border-right:0}
+.play.on b::before{width:8px;height:8px;border:0;border-radius:50%;background:var(--ink)}
+.play span{font-size:14px;line-height:1.35;color:var(--ash)}
+.pick{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 13px;font-size:14px;color:var(--ink2);border-top:1px solid var(--line);cursor:pointer}
+.pick input{accent-color:var(--ink);width:16px;height:16px;margin:0}
+.out{margin-top:34px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.out .solid{padding:0 22px}
+.out p{color:var(--ink2);font-size:15px}
+#text{width:100%;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink2);font:15px/1.6 var(--sans);margin:0}
+.notes{margin-top:56px;display:grid;gap:14px}
+.notes h2{font-size:30px}
+.notes ul{margin:0;padding-left:1.1em;color:var(--ink2);display:grid;gap:8px;max-width:44em}
+.notes b{color:var(--ink);font-weight:500}
+.notes a{color:var(--ink)}
+@media(max-width:900px){.page{display:block}.stage{height:min(40svh,330px);padding:0 16px 8px;background:var(--bg);z-index:2;border-bottom:1px solid var(--line)}.now{min-height:0}.now h2{font-size:21px}.now p{display:none}main{padding:26px 16px 56px}html{scroll-padding-top:min(42svh,340px)}}
+@media(max-width:520px){.row{grid-template-columns:repeat(2,minmax(0,1fr))}.play{padding:11px 9px 8px}.pick{padding:0 9px}.play span{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+  <section class="stage" aria-label="What is on screen">
+    <canvas id="screen" aria-hidden="true"></canvas>
+    <div class="now" aria-live="polite"><h2 id="nowName">Press play on any sound</h2><p id="nowWhen">Each one plays with a small version of what is on screen at that moment.</p></div>
+  </section>
+  <main>
+    <h1>How Dialectic could sound</h1>
+    <p class="lead">Ten moments, three styles. <b>Stone</b> is dry and physical, like a chess piece made of slate. <b>Bronze</b> is a struck bowl. <b>Void</b> is breath and deep tones.</p>
+    <section class="debate" aria-labelledby="dh">
+      <h2 id="dh">Hear a whole debate</h2>
+      <p>Every sound in order, from the search to the verdict. About half a minute.</p>
+      <div class="row" id="row"></div>
+      <div class="vol"><label for="volume">Volume</label><input id="volume" type="range" min="0" max="100" value="80"></div>
+    </section>
+    <div id="list"></div>
+    <div class="out">
+      <button class="solid" id="copy" type="button">Copy my picks</button>
+      <p id="copied" role="status">The picks already marked are a starting mix.</p>
+      <pre id="text" hidden></pre>
+    </div>
+    <section class="notes" aria-labelledby="nh">
+      <h2 id="nh">What the other sites taught</h2>
+      <ul>
+        <li><b>Keep it short.</b> Lichess’s move is heard for under 0.1 seconds and its capture for just over 0.1. Here, whatever you’ll hear most is shortest and quietest.</li>
+        <li><b>Don’t celebrate.</b> Lichess’s standard set plays one neutral sound for a win, a loss and a draw. The verdict here does the same, as Dialectic has no colour for good or bad.</li>
+        <li><b>Avoid novelty.</b> Chess.com players have compared some of its puzzle sounds to a slot machine, and asked for an off switch. So: no jingles, and the real site needs a sound setting.</li>
+      </ul>
+      <h2>Where there is no sound</h2>
+      <ul>
+        <li>Typing, hovering, scrolling, links, tabs and opening menus.</li>
+        <li>Your opponent writing, and the seconds counting down. One warning at 20 seconds, never a ticking clock.</li>
+        <li>The homepage, history, leaderboard and reading a judgment. These are for reading.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+<script src="./synth.js"></script>
+<script>
+{
+const { MOMENTS, STYLES, ENTER, WEIGH, render } = DialecticSounds, $ = (i) => document.getElementById(i);
+const LABEL = { stone: 'Stone', bronze: 'Bronze', void: 'Void' };
+const INFO = {
+  press: ['Only on the main button of a screen: Find an opponent, Argue for or against, End the debate.', 'A fingertip on slate', 'A bowl, touched and stopped', 'A soft, deep tap'],
+  search: ['You press Find an opponent and the black hole draws itself in.', 'Stone slides, then seats', 'A note gathers, then rests', 'A breath in, sinking'],
+  found: ['The names fly out to either side. It has to reach you in another tab, so it’s the loudest.', 'Two knocks, then one below', 'Two bowls, a fifth apart', 'Two tones cross and meet'],
+  enter: ['The proposition is pulled in, the screen goes black, then the room opens.', 'A slab grinds, then shuts', 'A reversed swell, one deep bowl', 'Falling in, silence, air'],
+  sent: ['Your argument joins the record and your clock stops. Dialectic’s version of moving a piece.', 'A stone set down', 'A short, damped note', 'A push of air, then a thud'],
+  turn: ['Their argument appears and your clock starts. Brighter than your own, so you can tell them apart.', 'A knock, answered higher', 'Two notes, rising', 'A tone comes toward you'],
+  low: ['Once, when your clock reaches 20 seconds and the box lights up.', 'Three dry knocks', 'Two notes that rub', 'A heartbeat'],
+  ask: ['They ask to end the debate, or your connection drops while a clock is running.', 'A knock at the door', 'A step up, left open', 'A tone that lifts, like a question'],
+  over: ['The clocks stop and the judge starts reading.', 'A heavy slab laid down', 'One deep bowl', 'A long breath out'],
+  verdict: ['The beam is drawn, dots drop into both pans, and it comes to rest. The same whoever wins.', 'Pebbles, then a slab', 'Small bells, then a deep fifth', 'Soft drops, then a low hum'],
+};
+const START = { press: 'stone', search: 'void', found: 'bronze', enter: 'void', sent: 'stone', turn: 'bronze', low: 'stone', ask: 'stone', over: 'bronze', verdict: 'bronze' };
+const KEY = 'dialectic-sound-picks';
+let picks = { ...START };
+try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const k in START) if (STYLES.includes(s[k])) picks[k] = s[k]; } catch { /* no storage */ }
+
+/* ---------- Playing ---------- */
+let ctx, out, live = [], timers = [], playing = null;
+const cache = {};
+const buffer = (id, st) => cache[id + st] ??= (() => { const { L, R, rate } = render(id, st), b = ctx.createBuffer(2, L.length, rate); b.copyToChannel(L, 0); b.copyToChannel(R, 1); return b; })();
+const level = () => (Number($('volume').value) / 100) ** 1.6 * 1.45;
+function wake() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)(); out = ctx.createGain(); out.gain.value = level();
+    const guard = ctx.createDynamicsCompressor(); guard.threshold.value = -4; guard.ratio.value = 12; guard.attack.value = 0.002; guard.knee.value = 3;
+    out.connect(guard).connect(ctx.destination);
+  }
+  return ctx.resume();
+}
+function stop() {
+  timers.forEach(clearTimeout); timers = [];
+  live.forEach(({ n, g }) => { g.gain.setTargetAtTime(0, ctx.currentTime, 0.02); n.stop(ctx.currentTime + 0.15); }); live = [];
+  document.querySelectorAll('.on').forEach((b) => { b.classList.remove('on'); if (b.dataset.t) b.textContent = b.dataset.t; });
+  playing = null;
+}
+function sound(id, st) {
+  const n = ctx.createBufferSource(), g = ctx.createGain(); n.buffer = buffer(id, st); n.connect(g).connect(out); n.start(); live.push({ n, g });
+  $('nowName').textContent = MOMENTS[id].name + ', ' + LABEL[st].toLowerCase(); $('nowWhen').textContent = INFO[id][0]; scene(id);
+  return n.buffer.duration;
+}
+$('volume').addEventListener('input', () => { if (out) out.gain.setTargetAtTime(level(), ctx.currentTime, 0.02); });
+
+/* A whole debate: when each sound starts, in seconds. */
+const SCORE = [['press', 0], ['search', 0.12], ['found', 3], ['enter', 5.95], ['sent', 10], ['turn', 12.4], ['sent', 14.6], ['turn', 16.8], ['low', 18.8], ['sent', 21], ['ask', 23], ['press', 25], ['over', 25.4], ['verdict', 28.8]];
+
+$('row').innerHTML = [...STYLES, 'mine'].map((s) => `<button class="solid" type="button" data-debate="${s}" data-t="${s === 'mine' ? 'My picks' : LABEL[s]}">${s === 'mine' ? 'My picks' : LABEL[s]}</button>`).join('');
+$('list').innerHTML = Object.keys(MOMENTS).map((id) => `<section class="m" aria-labelledby="h-${id}"><h3 id="h-${id}">${MOMENTS[id].name}</h3><p>${INFO[id][0]}</p><div class="three">${STYLES.map((s, i) => `<div class="opt"><button class="play" type="button" data-id="${id}" data-s="${s}" aria-label="Play ${MOMENTS[id].name}, ${LABEL[s]}"><b>${LABEL[s]}</b><span>${INFO[id][i + 1]}</span></button><label class="pick"><input type="radio" id="p-${id}-${s}" name="p-${id}" value="${s}"${picks[id] === s ? ' checked' : ''}>My pick</label></div>`).join('')}</div></section>`).join('');
+
+document.addEventListener('click', async (e) => {
+  const one = e.target.closest('.play'), all = e.target.closest('[data-debate]');
+  if (!one && !all) return;
+  const again = all && all.classList.contains('on');
+  await wake(); stop();
+  if (again) { scene(null); $('nowName').textContent = 'Stopped'; return; }
+  if (one) {
+    one.classList.add('on');
+    const d = sound(one.dataset.id, one.dataset.s);
+    timers.push(setTimeout(() => one.classList.remove('on'), d * 1000));
+    return;
+  }
+  const st = (id) => (all.dataset.debate === 'mine' ? picks[id] : all.dataset.debate);
+  all.classList.add('on'); all.textContent = 'Stop';
+  SCORE.slice(0, 4).forEach(([id]) => buffer(id, st(id)));
+  setTimeout(() => SCORE.forEach(([id]) => buffer(id, st(id))), 400);
+  SCORE.forEach(([id, t]) => timers.push(setTimeout(() => sound(id, st(id)), t * 1000 + 60)));
+  timers.push(setTimeout(() => { all.classList.remove('on'); all.textContent = all.dataset.t; }, 35000));
+});
+document.addEventListener('change', (e) => {
+  if (e.target.type !== 'radio') return;
+  picks[e.target.name.slice(2)] = e.target.value;
+  try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch { /* no storage */ }
+});
+$('copy').addEventListener('click', async () => {
+  const t = 'My sound picks:\n' + Object.keys(MOMENTS).map((id) => `${MOMENTS[id].name}: ${LABEL[picks[id]]}`).join('\n');
+  try { await navigator.clipboard.writeText(t); $('copied').textContent = 'Copied. Paste it into the chat.'; }
+  catch { $('text').textContent = t; $('text').hidden = false; $('copied').textContent = 'Select this text and copy it:'; }
+});
+
+/* ---------- The screen: a small version of each moment, on the app's own timings ---------- */
+const cv = $('screen'), c = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)');
+const INK = '236,230,216', BLUE = '147,164,240';
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, k) => a + (b - a) * k, seg = (t, a, b) => clamp((t - a) / (b - a));
+const ease = (k) => (k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2), off = (k) => 1 - (1 - k) ** 3;
+let W = 0, H = 0, now = null, t0 = 0, raf = 0;
+const END = { press: 0.8, search: 2.4, found: 3, enter: 3, sent: 1.6, turn: 2, low: 2.2, ask: 2.2, over: 2.6, verdict: 4.4 };
+function text(s, x, y, size, a, { serif, rgb = INK, align = 'center' } = {}) { c.font = `${serif ? 500 : 400} ${size}px ${serif ? '"Cormorant Garamond",Georgia,serif' : '"IBM Plex Sans",system-ui,sans-serif'}`; c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = `rgba(${rgb},${a})`; c.fillText(s, x, y); }
+function hole(x, y, r, glow = 1, dust = 0) {
+  if (r <= 0) return;
+  const g = c.createRadialGradient(x, y, r, x, y, r + Math.max(26, r * 0.55));
+  g.addColorStop(0, `rgba(${INK},${0.5 * glow})`); g.addColorStop(0.16, `rgba(${INK},${0.17 * glow})`); g.addColorStop(1, `rgba(${INK},0)`);
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, r + Math.max(26, r * 0.55), 0, 7); c.fill();
+  if (dust > 0) for (let i = 0; i < 90; i++) { const a = i * 2.39996 + dust * 0.35, d = r * (1.08 + ((i * 0.618 + 1 - dust * 0.5) % 1 + 1) % 1 * 0.62); c.fillStyle = `rgba(${INK},${0.5 * (1.75 - d / r)})`; c.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 1.5, 1.5); }
+  c.fillStyle = '#000'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  c.strokeStyle = `rgba(${INK},${0.8 * glow})`; c.lineWidth = 1.3; c.stroke();
+}
+function lines(x, y, w, n, a, rgb) { for (let i = 0; i < n; i++) { c.fillStyle = `rgba(${rgb},${a * 0.75})`; c.fillRect(x, y + i * 14, w * (i === n - 1 ? 0.6 : 1 - (i % 2) * 0.05), 3); } }
+function ticks(x, y, w, n, lit, a = 1) { for (let i = 0; i < n; i++) { c.fillStyle = `rgba(${INK},${(i < lit ? 0.9 : 0.16) * a})`; c.fillRect(x + (w / n) * i, y, 1.5, 11); } }
+const headY = () => Math.max(34, H / 2 - 120);
+/* The debate room: both clocks, the small black hole, the record. mine/theirs: 0 dim, 1 running. */
+function room(mine, theirs, { secs = '02:41', lit = 22, collapse = 0, a = 1 } = {}) {
+  const w = Math.min(W - 40, 520), x = (W - w) / 2, y = headY();
+  text(secs, x, y, 31, lerp(0.42, 1, mine) * a, { align: 'left' }); text('03:12', x + w, y, 31, lerp(0.42, 1, theirs) * a, { align: 'right' });
+  ticks(x, y + 24, w * 0.34, 24, lit, a); ticks(x + w * 0.66, y + 24, w * 0.34, 24, 16, a);
+  hole(W / 2, y + 8, 21 - collapse * 3, a * (1 - collapse * 0.25), collapse ? collapse * 2 : 0);
+  return { x, w, y: y + 70 };
+}
+const SCENE = {
+  idle() { const r = Math.min(W, H) * 0.27; hole(W / 2, H / 2, r, 0.95); text('Dialectic', W / 2, H / 2, r * 0.3, 0.95, { serif: 1 }); },
+  press(t) { const r = Math.min(W, H) * 0.27, p = Math.exp(-t * 7); hole(W / 2, H / 2, r, 0.75 + p * 0.3); text('Quick play', W / 2, H / 2 - r * 0.28, r * 0.24, 0.95, { serif: 1 }); const w = Math.min(172, r * 1.5), s = 1 - 0.05 * p; c.fillStyle = `rgba(${INK},${0.86 + p * 0.14})`; c.fillRect(W / 2 - w * s / 2, H / 2 + r * 0.12, w * s, 38 * s); text('Find an opponent', W / 2, H / 2 + r * 0.12 + 19, 14, 1, { rgb: '0,0,0' }); },
+  search(t) { const r = Math.min(W, H) * 0.27, k = off(seg(t, 0, 0.9)); hole(W / 2, H / 2, r * lerp(1, 0.86, k), 0.9, 0.01 + t * k); text('Searching', W / 2, H / 2 - 18, 17, k, { rgb: BLUE }); text('0:0' + Math.floor(t), W / 2, H / 2 + 14, 30, k); },
+  found(t) {
+    const r = Math.min(W, H) * 0.25, k = off(seg(t, 0, 0.8)), wide = W > 520, d = (wide ? r * 1.38 : 0) * k; hole(W / 2, H / 2, r * lerp(0.88, 1.02, k), 0.95 + 0.2 * Math.exp(-(((t - 0.5) * 5) ** 2)));
+    text('Opponent found', W / 2, H / 2 - 12, 19, k, { serif: 1 }); ticks(W / 2 - r * 0.55, H / 2 + 14, r * 1.1, 24, seg(t, 0.8, 3) * 24, k);
+    const yy = wide ? H / 2 : H / 2 + r + 22;
+    [['For', 'you', -1, INK], ['Against', 'theo.v', 1, BLUE]].forEach(([s, n, side, rgb]) => { const x = wide ? W / 2 + side * d : side < 0 ? 24 : W - 24, al = side < 0 ? (wide ? 'right' : 'left') : (wide ? 'left' : 'right'); text(s, x, yy - 20, 14, k * 0.85, { rgb, align: al }); text(n, x, yy + 4, 29, k, { serif: 1, align: al }); });
+  },
+  enter(t) {
+    const r = Math.min(W, H) * 0.25, far = Math.hypot(W, H) * 0.62;
+    if (t < ENTER.black) { const pull = seg(t, 0, 0.62) ** 2, push = seg(t, ENTER.push, ENTER.black - 0.05) ** 3; hole(W / 2, H / 2, lerp(r * (1 - 0.05 * Math.sin(Math.PI * seg(t, 0, 0.5))), far, push), 1, 0); if (pull < 1) { c.save(); c.translate(W / 2, H / 2); c.scale(1 - 0.95 * pull, 1 - 0.95 * pull); text('Privacy is a', 0, -13, 25, 1 - pull, { serif: 1 }); text('fundamental human right', 0, 14, 25, 1 - pull, { serif: 1 }); c.restore(); } return; }
+    if (t < ENTER.open) return;
+    const k = ease(seg(t, ENTER.open, ENTER.land)), b = room(1, 0, { secs: '05:00', lit: 24 }), hy = b.y - 62, R = lerp(far * 1.5, 21, k);
+    text('You argue for. theo.v argues against.', W / 2, b.y + 34, 18, 0.95, { serif: 1 });
+    c.fillStyle = '#000'; c.beginPath(); c.arc(W / 2, hy, R, 0, 7); c.fill(); c.strokeStyle = `rgba(${INK},${0.3 + 0.5 * k})`; c.lineWidth = 1.5; c.stroke();
+  },
+  sent(t) { const k = off(seg(t, 0, 0.28)), b = room(1 - k, k); lines(b.x + b.w * 0.08, b.y + 8, b.w * 0.8, 3, 0.45, BLUE); lines(b.x, b.y + 72 + (1 - k) * 46, b.w * 0.8, 3, lerp(0.35, 1, k), INK); },
+  turn(t) { const k = off(seg(t, 0, 0.42)), b = room(k, 1 - k); lines(b.x, b.y + 8, b.w * 0.8, 3, 0.45, INK); lines(b.x + b.w * 0.08, b.y + 72 + (1 - k) * 10, b.w * 0.8, 3, k, BLUE); text('Your turn', b.x, b.y + 138, 15, k, { align: 'left' }); },
+  low(t) { const k = off(seg(t, 0, 0.4)), b = room(1, 0, { secs: '00:' + (20 - Math.floor(t)), lit: 2, collapse: k }); lines(b.x, b.y + 8, b.w * 0.8, 2, 0.35, BLUE); c.strokeStyle = `rgba(${INK},${lerp(0.25, 1, k)})`; c.lineWidth = 1.2; c.strokeRect(b.x, b.y + 58, b.w, 66); lines(b.x + 14, b.y + 76, b.w * 0.55, 2, 0.8, INK); },
+  ask(t) { const k = off(seg(t, 0, 0.35)), b = room(1, 0); lines(b.x, b.y + 8, b.w * 0.8, 2, 0.3, INK); const y = b.y + 58 + (1 - k) * 12; c.strokeStyle = `rgba(${INK},${0.5 * k})`; c.lineWidth = 1; c.strokeRect(b.x, y, b.w, 92); text('theo.v asked to end the debate here.', W / 2, y + 27, 15, k); c.fillStyle = `rgba(${INK},${0.92 * k})`; c.fillRect(W / 2 - 128, y + 48, 122, 30); text('End the debate', W / 2 - 67, y + 63, 13, k, { rgb: '0,0,0' }); c.strokeRect(W / 2 + 6, y + 48, 122, 30); text('Keep debating', W / 2 + 67, y + 63, 13, k); },
+  over(t) { const k = ease(seg(t, 0, 0.9)); if (k < 1) room(1 - k, 0, { a: 1 - k }); const r = lerp(21, Math.min(W, H) * 0.24, k); hole(W / 2, lerp(headY() + 8, H / 2, k), r, 0.8, 0.01 + t * k); text('The judge is', W / 2, H / 2 - 11, 20, seg(t, 0.7, 1.3), { serif: 1 }); text('reading the debate', W / 2, H / 2 + 11, 20, seg(t, 0.7, 1.3), { serif: 1 }); },
+  verdict(t) {
+    const m = ease(seg(t, WEIGH.move, 1)), y = lerp(H / 2, H * 0.36, m), r0 = Math.min(W, H) * 0.24, w = Math.min(W * 0.38, 250), rv = ease(seg(t, WEIGH.draw, WEIGH.drawn)), k = seg(t, WEIGH.drop, 2.75), tilt = 0.17 * ease(k);
+    [-1, 1].forEach((s) => { const ex = W / 2 + Math.cos(tilt) * w * s * rv, ey = y + Math.sin(tilt) * w * s * rv; const rgb = s < 0 ? INK : BLUE; c.strokeStyle = `rgba(${INK},.85)`; c.lineWidth = 1.5; c.beginPath(); c.moveTo(W / 2, y); c.lineTo(ex, ey); c.stroke(); if (rv < 1) return; const py = ey + H * 0.2; c.strokeStyle = `rgba(${INK},.3)`; c.lineWidth = 1; c.beginPath(); c.moveTo(ex, ey); c.lineTo(ex, py); c.stroke(); c.strokeStyle = `rgba(${INK},.85)`; c.beginPath(); c.moveTo(ex - 34, py); c.lineTo(ex + 34, py); c.stroke(); const n = Math.round((s < 0 ? 7 : 13) * k); for (let i = 0; i < n; i++) { c.fillStyle = `rgba(${rgb},.95)`; c.beginPath(); c.arc(ex - 25 + (i % 6) * 10, py - 6 - Math.floor(i / 6) * 9, 3.3, 0, 7); c.fill(); } text(s < 0 ? 'you' : 'theo.v', ex, py + 18, 14, 0.85, { rgb }); });
+    hole(W / 2, y, lerp(r0, 24, m), 0.9); text('theo.v wins', W / 2, H * 0.9, 27, seg(t, WEIGH.rest, WEIGH.rest + 0.6), { serif: 1 });
+  },
+};
+function draw() { const t = now ? (still.matches ? END[now] : (performance.now() - t0) / 1000) : 0; c.clearRect(0, 0, W, H); (SCENE[now] || SCENE.idle)(Math.min(t, now ? END[now] : 0)); raf = now && t < END[now] ? requestAnimationFrame(draw) : 0; }
+function scene(id) { now = id; t0 = performance.now(); cancelAnimationFrame(raf); draw(); }
+const fit = new ResizeObserver(() => { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); draw(); });
+fit.observe(cv); document.fonts?.ready.then(draw);
+window.soundLab = { SCENE, END, set: (id, t) => { now = id; cancelAnimationFrame(raf); c.clearRect(0, 0, W, H); SCENE[id](t); }, state: () => ctx && ctx.state };
+}
+</script>
+</body>
+</html>
