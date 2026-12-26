@@ -4,7 +4,7 @@ import { Dialog } from './Dialog';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { CONSENT_DISCLOSURE, type AccountState } from '@/lib/legal';
+import { CONSENT_DISCLOSURE, SUPPORT_EMAIL, type AccountState } from '@/lib/legal';
 
 const DocLinks = () => (
   <>
@@ -154,7 +154,7 @@ export function AgeCheckDialog({ onDone }: { onDone: () => void }) {
       <h2 id="age-title">One question first</h2>
       {answeredNo ? (
         <>
-          <p>This browser answered that its player is under 18. In your state, Dialectic can only accept adults. If that answer was a mistake, see how to contact us in <DocLinks />.</p>
+          <p>This browser answered that its player is under 18. In your state, Dialectic can only accept adults. If that answer was a mistake, email <a className="linkish" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</p>
           <div className="acts"><button className="btn btn-quiet" type="button" onClick={leave}>Sign out</button></div>
         </>
       ) : (

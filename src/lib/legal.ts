@@ -1,6 +1,9 @@
 // The legal documents and consents the app asks for, and the account rules the
 // server enforces, in words a player can act on.
 
+/** Where anyone can reach us, with or without an account. Forwards to the owner's inbox. */
+export const SUPPORT_EMAIL = 'support@dialectic.online';
+
 /**
  * The versions a new account accepts at sign-up. They must match the current
  * rows of public.legal_documents: if they don't, sign-up still works and the
@@ -66,11 +69,11 @@ export interface AccountState {
 export function accountRestriction(s: AccountState | null | undefined, now = Date.now()): string | null {
   if (!s) return null;
   if (s.deletion_requested_at) return 'Your account is being deleted. You can\u2019t start new debates.';
-  if (s.banned) return 'This account has been banned for breaking the rules. You can appeal with Report on any of your debates.';
+  if (s.banned) return `This account has been banned for breaking the rules. To appeal, email ${SUPPORT_EMAIL}.`;
   if (s.ineligible) return 'This account can\u2019t play because of the age requirements in our Terms of Service.';
   if (s.suspended_until && new Date(s.suspended_until).getTime() > now) {
     const until = new Date(s.suspended_until).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-    return `Your account is suspended until ${until}. You can still read your history; you can appeal with Report on any of your debates.`;
+    return `Your account is suspended until ${until}. You can still read your history. To appeal, email ${SUPPORT_EMAIL}.`;
   }
   return null;
 }

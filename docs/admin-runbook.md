@@ -51,9 +51,11 @@ make a new one and set the secret again. To see the "alerts are on" message agai
 3. **Stuck closures**: `select * from public.account_deletions where completed_at is null;`
    When a player asked for it (`requested_by = 'user'`) and Stripe failed, it is tried again every 5 minutes: act only if it's
    more than a day old. One an admin started needs a retry by hand (see "Closing an account").
-4. **Requests about a player's own account**: there is no support email yet, so the documents send players to **Report**, "Something
-   else". Read `details` before acting on any `other` report: it may be a refund, privacy or appeal request, not a complaint about
-   the opponent it names. Reply to the reporter's account email.
+4. **Support email**: `support@dialectic.online` (Porkbun forwards it to the owner's inbox; replies come from that inbox).
+   Expect refund, privacy, copyright, parent and appeal requests. Before acting on an account, check that the message comes
+   from its email address (a sender can be faked, so for anything that can't be undone, reply and wait for an answer), or
+   that the writer is the player's parent or guardian. Some players still use **Report**, "Something else", for this: read
+   `details` before acting on any `other` report.
 
 ## The judge
 
