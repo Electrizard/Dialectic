@@ -1,7 +1,7 @@
 # Privacy Policy
 
-**Effective date:** December 22, 2026
-**Version:** 2026-12-22
+**Effective date:** December 25, 2026
+**Version:** 2026-12-25
 
 Dialectic is an online game of one-on-one debates judged by AI. In this policy, "we" and "us" mean Dialectic. This policy explains what we collect, why, who receives it, and what you can ask us to do with it.
 
@@ -76,7 +76,9 @@ We can't control what another player does with what they see, such as taking a s
 
 | Company | What it does | What it receives |
 | --- | --- | --- |
-| Supabase | Database, sign-in and account emails | Account, debate, game and subscription information, age-check records, and technical data |
+| Supabase | Database and sign-in | Account, debate, game and subscription information, age-check records, and technical data |
+| Resend | Delivers account emails, such as sign-up confirmations and password resets | Your email address and the content of those emails |
+| Porkbun and our email provider | Deliver messages sent to our support address | Your email address and what you write to us |
 | Vercel | Hosts the website | Technical data from your visit, including the approximate location of your connection |
 | OpenAI | Provides the AI judge and checks content for safety | The proposition, the sides and the full debate text, under neutral labels instead of usernames, and the judge's verdict |
 | Stripe | Payments and subscriptions | Your email address, our ID for your account, and the payment details given to Stripe by whoever pays |
@@ -132,13 +134,13 @@ If you're 13 to 17, you need a parent or legal guardian's permission to use Dial
 
 **Removing what you wrote.** If you're under 18, you can ask us to remove any argument, proposition or username you've posted, for any reason. Contact us, and tell us which debate it's in, or that you want everything removed. We'll take it out of the debate, so your opponent will no longer see it there. Removal may not erase every trace. For example, your opponent may have copied it, a saved verdict may describe it, and we may have to keep some records by law.
 
-**Parents and guardians.** Contact us from your child's account if you want to:
+**Parents and guardians.** Email us at [support@dialectic.online](mailto:support@dialectic.online) with your child's username. You don't need an account. You can ask us to:
 
-- ask what personal information we have about your child, see their debates, or have their information corrected or deleted;
-- have your child's account deleted;
-- withdraw your permission;
+- tell you what personal information we have about your child, show you their debates, or correct or delete their information;
+- delete your child's account;
+- end your child's access because you withdraw your permission;
 - cancel a Premium subscription paid with your payment method;
-- report something that worries you.
+- look into something that worries you.
 
 We'll need to confirm that you're the player's parent or guardian. We may let the player know about a request. We may also limit what we share if the law requires it, or if we believe sharing it could put them at risk.
 
@@ -164,4 +166,4 @@ If we change this policy, we'll post the new version here with a new effective d
 
 ## Contact
 
-We don't have a public email address yet. Until we do, open one of your debates and choose **Report**, then "Something else". Say what it's about, and untick the box that blocks your opponent. We'll reply to the email address on your account.
+Email us at [support@dialectic.online](mailto:support@dialectic.online). You don't need an account. If you're writing about your own account, use the email address on it, so we can tell it's yours.

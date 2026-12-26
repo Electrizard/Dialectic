@@ -12,8 +12,8 @@ create function pg_temp.act_as(uid uuid) returns void language sql as $$
 $$;
 
 insert into auth.users (id, email, raw_user_meta_data, aud, role) values
-  ('a8000000-0000-0000-0000-00000000000a', 'ora@test.local', '{"username":"ora","terms_version":"2026-12-22","privacy_version":"2026-12-22"}', 'authenticated', 'authenticated'),
-  ('b8000000-0000-0000-0000-00000000000b', 'pat@test.local', '{"username":"pat","terms_version":"2026-12-22","privacy_version":"2026-12-22"}', 'authenticated', 'authenticated');
+  ('a8000000-0000-0000-0000-00000000000a', 'ora@test.local', '{"username":"ora","terms_version":"2026-12-25","privacy_version":"2026-12-25"}', 'authenticated', 'authenticated'),
+  ('b8000000-0000-0000-0000-00000000000b', 'pat@test.local', '{"username":"pat","terms_version":"2026-12-25","privacy_version":"2026-12-25"}', 'authenticated', 'authenticated');
 delete from public.matchmaking_queue;
 insert into public.billing_customers (user_id, stripe_customer_id) values ('a8000000-0000-0000-0000-00000000000a', 'cus_ora');
 

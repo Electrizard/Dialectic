@@ -1,7 +1,7 @@
 # Terms of Service
 
-**Effective date:** December 22, 2026
-**Version:** 2026-12-22
+**Effective date:** December 25, 2026
+**Version:** 2026-12-25
 
 These terms are an agreement between you and Dialectic ("we", "us") about your use of Dialectic, including its website, debates and Premium subscription. By creating an account or agreeing to these terms when asked, you accept them. If you don't agree, don't use Dialectic.
 
@@ -70,7 +70,7 @@ Use **Report** on a debate or verdict and tell us what happened. You can also **
 
 **You don't have to finish a debate that feels wrong.** You can leave it and report it. If leaving cost you rating points, tell us and we'll review the result.
 
-We look first at reports involving a risk to someone's safety or to anyone under 18. Parents and guardians can report a concern the same way, from their child's account.
+We look first at reports involving a risk to someone's safety or to anyone under 18. Parents and guardians can report a concern by email, as section 18 explains, without an account.
 
 We may review debates when we receive a report, investigate abuse or a fault, or need to meet a legal obligation. Dialectic also checks usernames, propositions and arguments automatically, for example for contact details, and flags debates and verdicts that may break these rules so we can review them. We don't review everything players write, and we aren't responsible for it. Discussing a difficult subject in good faith is not against these rules; attacking or endangering a person is.
 
@@ -196,6 +196,6 @@ These terms and the documents they link to are our whole agreement about Dialect
 
 ## 18. Contact
 
-We don't have a public email address yet. Until we do, open one of your debates and choose **Report**, then "Something else". Say what it's about, and untick the box that blocks your opponent. We'll reply to the email address on your account.
+Email us at [support@dialectic.online](mailto:support@dialectic.online). You don't need an account. If you're writing about your own account, use the email address on it, so we can tell it's yours. To report something that happened in a debate, **Report** on that debate is quickest.
 
 **California users:** you may also contact the Complaint Assistance Unit of the Division of Consumer Services, California Department of Consumer Affairs, at 1625 North Market Blvd., Suite N 112, Sacramento, CA 95834, or (800) 952-5210.

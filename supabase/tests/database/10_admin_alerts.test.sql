@@ -13,8 +13,8 @@ delete from public.adjudications;
 update public.debates set result_processed = true;
 
 insert into auth.users (id, email, raw_user_meta_data, aud, role) values
-  ('aa000000-0000-0000-0000-00000000000a', 'ona@test.local', '{"username":"ona","terms_version":"2026-12-22","privacy_version":"2026-12-22"}', 'authenticated', 'authenticated'),
-  ('aa000000-0000-0000-0000-00000000000b', 'pip@test.local', '{"username":"pip","terms_version":"2026-12-22","privacy_version":"2026-12-22"}', 'authenticated', 'authenticated');
+  ('aa000000-0000-0000-0000-00000000000a', 'ona@test.local', '{"username":"ona","terms_version":"2026-12-25","privacy_version":"2026-12-25"}', 'authenticated', 'authenticated'),
+  ('aa000000-0000-0000-0000-00000000000b', 'pip@test.local', '{"username":"pip","terms_version":"2026-12-25","privacy_version":"2026-12-25"}', 'authenticated', 'authenticated');
 
 select is(has_function_privilege('authenticated', 'public.claim_alerts(integer)', 'execute'), false, 'players cannot claim alerts');
 select is(has_function_privilege('anon', 'public.claim_alerts(integer)', 'execute'), false, 'nor can visitors');

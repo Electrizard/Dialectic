@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -26,10 +26,17 @@ describe('checkout consent', () => {
 });
 
 describe('legal versions', () => {
-  it('match the versions the database seeds', () => {
-    const sql = read('supabase/migrations/20261220000000_accounts_legal_safety.sql');
-    expect(sql).toContain(`('terms', '${LEGAL_VERSIONS.terms_version}'`);
-    expect(sql).toContain(`('privacy', '${LEGAL_VERSIONS.privacy_version}'`);
+  it('match the newest versions in the migrations and the documents themselves', () => {
+    const dir = path.join(root, 'supabase/migrations');
+    const sql = readdirSync(dir).sort().map((f) => readFileSync(path.join(dir, f), 'utf8')).join('\n');
+    for (const [kind, file, version] of [
+      ['terms', 'terms-of-service', LEGAL_VERSIONS.terms_version],
+      ['privacy', 'privacy-policy', LEGAL_VERSIONS.privacy_version],
+    ]) {
+      const seeded = [...sql.matchAll(new RegExp(`\\('${kind}', '(\\d{4}-\\d{2}-\\d{2})'`, 'g'))].map((m) => m[1]);
+      expect(seeded.sort().at(-1)).toBe(version);
+      expect(read(`legal/${file}.md`)).toContain(`**Version:** ${version}`);
+    }
   });
 });
 
